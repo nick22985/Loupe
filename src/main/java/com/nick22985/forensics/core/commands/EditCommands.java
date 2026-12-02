@@ -1,5 +1,6 @@
 package com.nick22985.forensics.core.commands;
 
+import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.Forensics;
 import com.nick22985.forensics.api.PlayerFilter;
 import com.nick22985.forensics.api.ServerClock;
@@ -72,7 +73,7 @@ public final class EditCommands {
 		Session session = ForensicsCommandUtil.session(this.ctx);
 		String player = context.string("player");
 		if (hide) {
-			session.filter().hide(player);
+			this.ctx.services().get(Undo.class).hide(session, player, ForensicsCommandUtil.message("undo.hide", player));
 		} else {
 			session.filter().show(player);
 		}
@@ -82,7 +83,7 @@ public final class EditCommands {
 	private void remove(CommandContext context) throws CommandException {
 		Session session = ForensicsCommandUtil.session(this.ctx);
 		String player = context.string("player");
-		context.feedback(this.ctx.tr("edits.removed", session.store().removePlayer(player), player));
+		context.feedback(this.ctx.tr("edits.removed", this.ctx.services().get(Undo.class).removePlayer(session, player, ForensicsCommandUtil.message("undo.remove_player", player)), player));
 	}
 
 	private void filterList(CommandContext context) throws CommandException {
@@ -95,7 +96,7 @@ public final class EditCommands {
 	}
 
 	private void filterClear(CommandContext context) throws CommandException {
-		ForensicsCommandUtil.session(this.ctx).filter().clearAccepted();
+		this.ctx.services().get(Undo.class).clearAccepted(ForensicsCommandUtil.session(this.ctx), ForensicsCommandUtil.message("undo.filter"));
 		context.feedback(this.ctx.tr("filter.everyone"));
 	}
 

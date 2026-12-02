@@ -1,5 +1,7 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.PlayerColours;
 import com.nick22985.forensics.api.PlayerFilter;
@@ -100,12 +102,12 @@ public final class PlayersTab implements ForensicsTab {
 		row.tooltip(() -> List.of(Text.literal(player), this.ctx.tr("players.colour_hint")));
 		int right = 2;
 		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("players.remove"), () -> ModalUtil.confirmDanger(this.screen.screen(), this.ctx.tr("players.remove.title"),
-			this.ctx.tr("players.remove.message", count, player), this.ctx.tr("players.remove"), () -> this.session.store().removePlayer(player))).labelColor(Theme.RED), right);
+			this.ctx.tr("players.remove.message", count, player), this.ctx.tr("players.remove"), () -> this.ctx.services().get(Undo.class).removePlayer(this.session, player, ForensicsCommandUtil.message("undo.remove_player", player)))).labelColor(Theme.RED), right);
 		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr(hidden ? "players.show" : "players.hide"), () -> {
 			if (hidden) {
 				filter.show(player);
 			} else {
-				filter.hide(player);
+				this.ctx.services().get(Undo.class).hide(this.session, player, ForensicsCommandUtil.message("undo.hide", player));
 			}
 		}), right);
 		TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("players.only"), () -> {

@@ -1,5 +1,6 @@
 package com.nick22985.forensics.core.commands;
 
+import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.Annotation;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.Forensics;
@@ -93,7 +94,7 @@ public final class AnnotationCommands {
 
 	private void remove(CommandContext context) throws CommandException {
 		Annotation annotation = this.annotation(context);
-		ForensicsCommandUtil.session(this.ctx).annotations().remove(context.integer("n") - 1);
+		this.ctx.services().get(Undo.class).removeNote(ForensicsCommandUtil.session(this.ctx), context.integer("n") - 1, ForensicsCommandUtil.message("undo.note", EditTextUtil.coords(annotation.pos())));
 		context.feedback(this.ctx.tr("anno.removed", EditTextUtil.coords(annotation.pos())));
 	}
 
@@ -105,7 +106,7 @@ public final class AnnotationCommands {
 	private void clear(CommandContext context) throws CommandException {
 		Session session = ForensicsCommandUtil.session(this.ctx);
 		int size = session.annotations().size();
-		session.annotations().clear();
+		this.ctx.services().get(Undo.class).clearNotes(session, ForensicsCommandUtil.message("undo.notes", size));
 		context.feedback(this.ctx.tr("anno.cleared", size));
 	}
 }

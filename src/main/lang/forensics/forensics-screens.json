@@ -133,5 +133,9 @@
   "sources.none": "No log sources are loaded",
   "sources.waiting": "held for the next line",
   "sources.no_match": "no match",
-  "sources.note": "Testing %s. Nothing here touches your sessions"
+  "sources.note": "Testing %s. Nothing here touches your sessions",
+  "undo": "Undo",
+  "undone": "Undone",
+  "undo.none": "Nothing to undo",
+  "undo.next": "Undo %s"
 }

@@ -149,5 +149,15 @@
   "insight.beeline": "%s of the steps before each deposit headed for it",
   "insight.suspicious": "(worth a closer look)",
   "config.title": "Forensics settings",
-  "calc.copy": "Click to copy"
+  "calc.copy": "Click to copy",
+  "command.undo": "Undoes the last removed player, edit, note, hide or clear",
+  "undone": "Undid: %s",
+  "error.nothing_to_undo": "Nothing to undo.",
+  "undo.remove_player": "remove %s",
+  "undo.remove_edit": "remove an edit by %s",
+  "undo.hide": "hide %s",
+  "undo.filter": "show everyone",
+  "undo.note": "delete note at %s",
+  "undo.notes": "clear %s notes",
+  "undo.clear": "clear %s edits"
 }

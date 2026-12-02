@@ -1,5 +1,7 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.Annotation;
 import com.nick22985.forensics.api.Annotations;
 import com.nick22985.forensics.api.Edit;
@@ -86,7 +88,7 @@ public final class AnnotationsTab implements ForensicsTab {
 		this.list = screen.add(new RowList());
 		this.list.bounds(area.x(), top, area.width(), area.bottom() - top);
 		this.clear = screen.footer(this.ctx.tr("notes.clear"), () -> ModalUtil.confirmDanger(screen.screen(), this.ctx.tr("notes.clear.title"),
-			this.ctx.tr("notes.clear.message", this.session.annotations().size()), this.ctx.tr("notes.clear"), () -> this.session.annotations().clear()));
+			this.ctx.tr("notes.clear.message", this.session.annotations().size()), this.ctx.tr("notes.clear"), () -> this.ctx.services().get(Undo.class).clearNotes(this.session, ForensicsCommandUtil.message("undo.notes", this.session.annotations().size()))));
 		screen.footerNote(() -> this.ctx.tr("notes.count", this.session.annotations().size()));
 		this.refresh();
 	}
@@ -116,7 +118,7 @@ public final class AnnotationsTab implements ForensicsTab {
 		Row row = new Row(ROW_HEIGHT);
 		Annotations annotations = this.session.annotations();
 		int right = 2;
-		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("notes.delete"), () -> annotations.remove(index)).labelColor(Theme.RED), right);
+		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("notes.delete"), () -> this.ctx.services().get(Undo.class).removeNote(this.session, index, ForensicsCommandUtil.message("undo.note", EditTextUtil.coords(annotation.pos())))).labelColor(Theme.RED), right);
 		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("notes.edit"), () -> ModalUtil.input(this.screen.screen(), this.ctx.tr("notes.edit.title", index + 1),
 			annotation.text(), value -> value.isBlank() ? this.ctx.tr("notes.edit.blank") : null,
 			value -> annotations.set(index, new Annotation(annotation.pos(), annotation.world(), annotation.created(), value)))), right);

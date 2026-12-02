@@ -1,5 +1,7 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.Display;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.Session;
@@ -37,6 +39,7 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	private Session session;
 	private long revision;
 	private int togglesLeft;
+	private Button undo;
 
 	public ForensicsScreen(ModuleContext ctx, ScreenLauncher launcher, String tab) {
 		super(ctx.tr("screen.title"));
@@ -129,9 +132,11 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 
 	private void buildToggles() {
 		this.toggles.clear();
+		this.undo = null;
 		this.togglesLeft = this.width - Theme.PAD;
 		Display display = this.ctx.services().find(Display.class).orElse(null);
 		if (display == null) {
+			this.undoButton();
 			return;
 		}
 		List<String> layers = new ArrayList<>(display.layers());
@@ -140,6 +145,28 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 			this.toggle("layer." + layer, () -> display.layer(layer), on -> display.layer(layer, on));
 		}
 		this.toggle("layer.shown", display::shown, display::shown);
+		this.undoButton();
+	}
+
+	private void undoButton() {
+		Undo undo = this.ctx.services().get(Undo.class);
+		Text label = this.ctx.tr("undo");
+		int width = this.host().textWidth(label) + TOGGLE_PAD;
+		this.togglesLeft -= width + TOGGLE_GAP * 3;
+		Button button = new Button(label, () -> {
+			Text undone = undo.undo();
+			if (undone != null) {
+				this.host().toast(this.ctx.tr("undone"), undone);
+			}
+		}).style(ButtonStyle.FLAT);
+		button.tooltip(() -> {
+			Text next = undo.peek();
+			return List.of(next == null ? this.ctx.tr("undo.none") : this.ctx.tr("undo.next", next));
+		});
+		this.add(button).bounds(this.togglesLeft, Theme.PAD, width, Theme.BUTTON_HEIGHT);
+		this.togglesLeft -= TOGGLE_GAP;
+		this.undo = button;
+		button.enabled(undo.size() > 0);
 	}
 
 	private void toggle(String key, BooleanSupplier state, Consumer<Boolean> set) {
@@ -157,6 +184,9 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	protected void onTick() {
 		for (ScreenToggle toggle : this.toggles) {
 			toggle.button().selected(toggle.state().getAsBoolean());
+		}
+		if (this.undo != null) {
+			this.undo.enabled(this.ctx.services().get(Undo.class).size() > 0);
 		}
 		if (this.active() != this.session) {
 			this.rebuild();

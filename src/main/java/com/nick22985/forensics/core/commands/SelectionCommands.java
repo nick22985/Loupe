@@ -1,5 +1,7 @@
 package com.nick22985.forensics.core.commands;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.lib.text.Text;
 import com.nick22985.forensics.api.Cursor;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.Forensics;
@@ -43,6 +45,7 @@ public final class SelectionCommands {
 			.then(CommandNode.literal("tp").executes(context -> this.pick(context, true)));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("pick").then(CommandUtil.coordinates(null, CommandNode.argument("time", ArgSpec.word()).then(pick))));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("clear").executes(this::clear));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("undo").executes(this::undo));
 	}
 
 	public void teleport(Edit edit) {
@@ -103,10 +106,17 @@ public final class SelectionCommands {
 	private void clear(CommandContext context) throws CommandException {
 		Session session = ForensicsCommandUtil.session(this.ctx);
 		int size = session.store().size();
-		session.store().clear();
-		session.annotations().clear();
+		this.ctx.services().get(Undo.class).clear(session, ForensicsCommandUtil.message("undo.clear", size));
 		this.ctx.services().get(Selection.class).clear();
 		context.feedback(this.ctx.tr("cleared", size));
+	}
+
+	private void undo(CommandContext context) throws CommandException {
+		Text undone = this.ctx.services().get(Undo.class).undo();
+		if (undone == null) {
+			throw new CommandException(ForensicsCommandUtil.error("nothing_to_undo"));
+		}
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("undone", undone)));
 	}
 
 	private void report(CommandContext context) {

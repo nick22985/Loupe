@@ -1,5 +1,7 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfile;
@@ -180,8 +182,7 @@ public final class SessionsTab implements ForensicsTab {
 		Row row = new Row(ROW_HEIGHT);
 		int buttonsLeft = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("sessions.clear"), () -> ModalUtil.confirmDanger(this.screen.screen(),
 			this.ctx.tr("sessions.clear.title"), this.ctx.tr("sessions.clear.message", session.store().size(), ScreenUtil.dimension(session.key().dimension())), this.ctx.tr("sessions.clear"), () -> {
-				session.store().clear();
-				session.annotations().clear();
+				this.ctx.services().get(Undo.class).clear(session, ForensicsCommandUtil.message("undo.clear", session.store().size()));
 			})).labelColor(Theme.RED), 2);
 		Text counts = this.ctx.tr("sessions.counts", session.store().size(), session.annotations().size());
 		row.decorate((canvas, self) -> {

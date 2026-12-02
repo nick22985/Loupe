@@ -1,5 +1,7 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.Undo;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.PlayerColours;
@@ -143,7 +145,7 @@ public final class EditsTab implements ForensicsTab {
 		}
 		Selection selection = this.ctx.services().get(Selection.class);
 		Edit next = this.session.store().next(edit);
-		this.session.store().remove(edit);
+		this.ctx.services().get(Undo.class).remove(this.session, edit, ForensicsCommandUtil.message("undo.remove_edit", edit.player()));
 		if (next != null && !next.equals(edit)) {
 			selection.select(this.session, next);
 		} else {

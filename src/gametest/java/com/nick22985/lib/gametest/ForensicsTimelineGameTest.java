@@ -82,6 +82,15 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 				throw new AssertionError("The timeline kept running after /forensics timeline stop");
 			}
 			this.expect(context, kernel, "after stop", AIR, AIR, AIR);
+
+			this.run(context, kernel, "forensics edits remove Griefer");
+			this.run(context, kernel, "forensics edits hide Alex");
+			this.run(context, kernel, "forensics undo");
+			this.run(context, kernel, "forensics undo");
+			int restored = context.computeOnClient(client -> services.get(Sessions.class).active().store().size());
+			if (restored != 3) {
+				throw new AssertionError("/forensics undo brought back " + restored + " edits instead of 3");
+			}
 		}
 	}
 

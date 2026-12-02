@@ -13,6 +13,7 @@ import com.nick22985.forensics.api.ServerProfiles;
 import com.nick22985.forensics.api.SessionArchive;
 import com.nick22985.forensics.api.SessionFiles;
 import com.nick22985.forensics.api.Sessions;
+import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.Sources;
 import com.nick22985.forensics.api.Teleporter;
 import com.nick22985.forensics.api.WorldMap;
@@ -66,6 +67,7 @@ public final class ForensicsModule implements Module {
 		Sessions sessions = ctx.services().provide(Sessions.class, new Sessions());
 		sessions.worlds(settings.worldMap());
 		Selection selection = ctx.services().provide(Selection.class, new Selection());
+		Undo undo = ctx.services().provide(Undo.class, new Undo());
 		BlockNames names = ctx.services().provide(BlockNames.class, this.blockNames(ctx));
 		SessionFiles files = ctx.services().provide(SessionFiles.class, new SessionFiles(ctx.dataDir().resolve(SESSIONS)));
 		ServerProfiles profiles = ctx.services().provide(ServerProfiles.class, new ServerProfiles(ctx.dataDir().resolve(SERVERS)));
@@ -92,7 +94,10 @@ public final class ForensicsModule implements Module {
 		settings.worldMapSetting().onChange(rules -> selector.applyWorlds());
 		new ChatIntake(ctx, new ChatRewriter(ctx)).register();
 		ctx.hooks().on(CoreHooks.CLIENT_TICK, event -> driver.tick());
-		ctx.hooks().on(CoreHooks.WORLD_LEAVE, event -> selection.clear());
+		ctx.hooks().on(CoreHooks.WORLD_LEAVE, event -> {
+			selection.clear();
+			undo.clear();
+		});
 
 		new QueryCommands(ctx, time, selector).register();
 		new SelectionCommands(ctx).register();
