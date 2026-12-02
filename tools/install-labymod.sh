@@ -13,13 +13,13 @@ if [ ! -d "$MODS_DIR" ]; then
 	exit 1
 fi
 
-if [ ! -d "platform/versions/$MC_VERSION" ]; then
+if [ ! -d "versions/$MC_VERSION" ]; then
 	echo "Unknown Minecraft version: $MC_VERSION" >&2
 	exit 1
 fi
 
 property() {
-	grep -E "^\s*$1\s*=" platform/stonecutter.properties.toml | head -n1 | cut -d= -f2 | tr -d '[:space:]"'
+	grep -E "^\s*$1\s*=" stonecutter.properties.toml | head -n1 | cut -d= -f2 | tr -d '[:space:]"'
 }
 
 MOD_ID="$(property mod.id)"
@@ -27,19 +27,23 @@ VERSION="$(property mod.version)"
 
 chmod +x ./gradlew
 if command -v mise >/dev/null 2>&1; then
-	mise exec java@25 -- ./gradlew --project-cache-dir "$CACHE_DIR" ":platform:$MC_VERSION:build"
+	mise exec java@25 -- ./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build"
 else
-	./gradlew --project-cache-dir "$CACHE_DIR" ":platform:$MC_VERSION:build"
+	./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build"
 fi
 
-JAR="platform/versions/$MC_VERSION/build/libs/$MOD_ID-$VERSION+$MC_VERSION.jar"
-if [ ! -f "$JAR" ]; then
-	echo "Built jar not found: $JAR" >&2
-	exit 1
-fi
+JARS=()
+for group in src/main/mods/*/mod.properties; do
+	JAR="versions/$MC_VERSION/build/libs/$(basename "$(dirname "$group")")-$VERSION+$MC_VERSION.jar"
+	if [ ! -f "$JAR" ]; then
+		echo "Built jar not found: $JAR" >&2
+		exit 1
+	fi
+	JARS+=("$JAR")
+done
 
 shopt -s nullglob nocaseglob
-OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
+OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/forensics-*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
 shopt -u nullglob nocaseglob
 if [ ${#OLD_JARS[@]} -gt 0 ]; then
 	mkdir -p "$BACKUP_DIR"
@@ -50,5 +54,7 @@ if [ ${#OLD_JARS[@]} -gt 0 ]; then
 	done
 fi
 
-cp "$JAR" "$MODS_DIR/"
-echo "Installed $(basename "$JAR") to $MODS_DIR"
+for jar in "${JARS[@]}"; do
+	cp "$jar" "$MODS_DIR/"
+	echo "Installed $(basename "$jar") to $MODS_DIR"
+done

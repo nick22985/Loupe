@@ -23,9 +23,9 @@ jobs:
       - id: tag
         run: |
           tag="${{ github.event.inputs.tag || github.ref_name }}"
-          version="$(sed -n 's/^mod.version = "\(.*\)"/\1/p' platform/stonecutter.properties.toml)"
+          version="$(sed -n 's/^mod.version = "\(.*\)"/\1/p' stonecutter.properties.toml)"
           if [ "$tag" != "v$version" ]; then
-            echo "Tag $tag doesn't match mod.version $version in platform/stonecutter.properties.toml" >&2
+            echo "Tag $tag doesn't match mod.version $version in stonecutter.properties.toml" >&2
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -43,7 +43,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - run: ./gradlew checkStructure checkLang :core:test test --stacktrace
+      - run: ./gradlew checkStructure checkLang :26.3:test --stacktrace
 
   build:
     needs: [version, checks]
@@ -60,7 +60,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - run: ./gradlew :platform:${{ matrix.version }}:buildAndCollect --stacktrace
+      - run: ./gradlew :${{ matrix.version }}:buildAndCollect --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.version }}

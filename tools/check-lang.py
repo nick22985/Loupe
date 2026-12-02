@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-MOD_ID = "nbtedit"
+LIB = "nick22985lib"
 META = {"@language", "@translators"}
 placeholder = re.compile(r"%(?:(\d+)\$)?(.?)")
 locale_name = re.compile(r"^[a-z]{2,3}_[a-z0-9]{2,}$")
@@ -56,20 +56,39 @@ def placeholders(path, key, value):
 
 
 def short_key(full):
-    return full if full.startswith("key.") else full[len(MOD_ID) + 1:]
+    return full if full.startswith("key.") else full.split(".", 1)[1]
 
 
 def full_key(key, module):
     if key.startswith("key."):
         return key
-    return MOD_ID + "." + (key if module is None else module + "." + key)
+    if module is None:
+        module = key.split(".", 1)[0]
+        if module in groups:
+            return groups[module] + "." + key
+        return LIB + "." + key
+    return groups[module] + "." + module + "." + key
 
 
 english = {}
-sources = [(None, os.path.join(root, "platform/src/main/lang/en_us.json"))]
-for props in sorted(glob.glob(os.path.join(root, "modules/**/module.properties"), recursive=True)):
-    directory = os.path.dirname(props)
-    sources.append((os.path.basename(directory), os.path.join(directory, "src/main/lang/en_us.json")))
+groups = {}
+namespaces = {LIB}
+lang_dir = os.path.join(root, "src", "main", "lang")
+mods_dir = os.path.join(root, "src", "main", "mods")
+sources = [(None, os.path.join(lang_dir, LIB + ".json"))]
+mods = sorted(d for d in os.listdir(mods_dir) if os.path.isfile(os.path.join(mods_dir, d, "mod.properties")))
+for mod in mods:
+    namespaces.add(mod)
+    with open(os.path.join(mods_dir, mod, "mod.properties"), encoding="utf-8") as f:
+        for line in f:
+            key = line.partition("=")[0].strip()
+            if key.startswith("module."):
+                module = key[len("module."):]
+                groups[module] = mod
+                sources.append((module, os.path.join(lang_dir, mod, module + ".json")))
+    for path in sorted(glob.glob(os.path.join(lang_dir, mod, "*.json"))):
+        if os.path.basename(path)[:-5] not in groups:
+            errors.append("%s: no module %s in %s" % (rel(path), os.path.basename(path)[:-5], rel(os.path.join(mods_dir, mod, "mod.properties"))))
 for module, path in sources:
     if not os.path.exists(path):
         continue
@@ -77,10 +96,13 @@ for module, path in sources:
         if not isinstance(value, str):
             errors.append("%s: %s must be a string" % (rel(path), key))
             continue
-        if key.startswith(MOD_ID + "."):
-            errors.append("%s: %s should be written without the %s. prefix" % (rel(path), key, MOD_ID if module is None else MOD_ID + "." + module))
-        if key.startswith("key.") and not (key.startswith("key." + MOD_ID + ".") or key.startswith("key.category." + MOD_ID + ".")):
-            errors.append("%s: %s must start with key.%s. or key.category.%s." % (rel(path), key, MOD_ID, MOD_ID))
+        owner = LIB if module is None else groups[module]
+        if key.split(".", 1)[0] in namespaces:
+            errors.append("%s: %s should be written without the %s. prefix" % (rel(path), key, owner if module is None else owner + "." + module))
+        if module is None and not key.startswith("key.") and key.split(".", 1)[0] in groups:
+            errors.append("%s: %s starts with the module id %s" % (rel(path), key, key.split(".", 1)[0]))
+        if key.startswith("key.") and not (key.startswith("key." + owner + ".") or key.startswith("key.category." + owner + ".")):
+            errors.append("%s: %s must start with key.%s. or key.category.%s." % (rel(path), key, owner, owner))
         full = full_key(key, module)
         if full in english:
             errors.append("%s: %s is already defined in %s" % (rel(path), full, rel(english[full][1])))

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "nick22985lib",
+  "version": "${version}",
+
+  "name": "${mod_name}",
+  "description": "Shared base for nick22985's mods: modules, settings, UI, commands and keybinds.",
+  "authors": [
+    "nick22985"
+  ],
+  "contact": {
+    "sources": "https://github.com/nick22985/NBT-Editor"
+  },
+
+  "license": "MIT",
+  "icon": "assets/nick22985lib/icon.png",
+
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.nick22985.lib.fabric.LibMod"
+    ],
+    "client": [
+      "com.nick22985.lib.fabric.LibClient"
+    ],
+    "modmenu": [
+      "com.nick22985.lib.fabric.compat.ModMenuEntry"
+    ]
+  },
+  "mixins": [
+    "nick22985lib.mixins.json"
+  ],
+
+  "accessWidener": "nick22985lib.accesswidener",
+
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "${fabric_api}": "*",
+    "minecraft": "${minecraft}",
+    "java": ">=${java}"
+  },
+  "custom": {
+    "modmenu": {
+      "badges": ["library"]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "nick22985lib-gametest",
+  "version": "1.0.0",
+  "name": "nick22985 Lib gametests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.nick22985.lib.gametest.SmokeGameTest",
+      "com.nick22985.lib.gametest.LocaleGameTest",
+      "com.nick22985.lib.gametest.EditorGameTest",
+      "com.nick22985.lib.gametest.WorldGameTest",
+      "com.nick22985.lib.gametest.FactoryGameTest",
+      "com.nick22985.lib.gametest.InventoryGameTest",
+      "com.nick22985.lib.gametest.CommandGameTest",
+      "com.nick22985.lib.gametest.KeybindGameTest",
+      "com.nick22985.lib.gametest.HeadDbGameTest",
+      "com.nick22985.lib.gametest.ModelsGameTest",
+      "com.nick22985.lib.gametest.TabGameTest",
+      "com.nick22985.lib.gametest.FileGameTest",
+      "com.nick22985.lib.gametest.SettingsGameTest"
+    ]
+  },
+  "depends": {
+    "nick22985lib": "*",
+    "nbteditor": "*"
+  }
+}

@@ -8,7 +8,7 @@ It's a new mod, written from scratch, that covers what [mega12345mega's NBT Edit
 
 Grab the jar for your Minecraft version from the Releases page and put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api). You need Fabric Loader 0.18 or newer. [Mod Menu](https://modrinth.com/mod/modmenu) and [NBT Autocomplete](https://modrinth.com/mod/nbt-autocomplete) are optional.
 
-There's one jar per version: 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.19.4, 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3.
+The NBT Editor jar has nick22985 Lib, the shared base, inside it, so it's the only jar you need. There's one jar per version: 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.19.4, 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3.
 
 ## Editing
 
@@ -99,7 +99,7 @@ In the file browser, right-click a file to delete it. Image imports take a width
 
 ## Settings
 
-Open them with `/nbt config` or through Mod Menu. The search box at the top finds a setting in any tab. Modules with settings get their own tab, and any module can be turned off from the Modules tab. Long chat input, under Commands, lets you type past the 256 character chat limit. NBT Editor commands get the whole text, and a warning shows when a message to the server will be cut. Settings are saved in `config/nbtedit/config.json`. Client chest pages, lost items and exports go in `nbtedit/` in the game folder.
+Open them with `/nbt config` or through Mod Menu. The search box at the top finds a setting in any tab. Modules with settings get their own tab, and any module can be turned off from the Modules tab. Long chat input, under Commands, lets you type past the 256 character chat limit. NBT Editor commands get the whole text, and a warning shows when a message to the server will be cut. Settings are saved in `config/nick22985lib/config.json`. Client chest pages, lost items and exports go in `nbteditor/` in the game folder.
 
 ## Translating
 
@@ -120,55 +120,80 @@ Each language other than English is a single file in `lang/`, named by its Minec
 
 To start a new language, run `./gradlew checkLang`. It writes all the English strings to `build/lang/en_us.json` in this same format. Copy that to `lang/<locale>.json`, fill in the two `@` fields and translate the values. Run `./gradlew checkLang` again to see how far along each language is. It fails on keys English doesn't have, on bad `@` fields and on placeholders that don't match English. Putting `%2$s` before `%1$s` is fine. When English gets new strings, `python3 tools/check-lang.py . --missing <locale>` prints the ones a language is missing, with the English text, ready to paste in.
 
-English itself lives next to the code that uses it, in `<module>/src/main/lang/en_us.json` and `platform/src/main/lang/en_us.json`. Keys there are short and the build adds the prefix, so `"add"` in the potion module becomes `nbtedit.potion.add`. A module's `module.name` is its name in the settings and `config.<setting>` (plus `.desc`) labels its settings. Keys starting with `key.` are keybind names and categories and are used as written.
+English lives in `src/main/lang/`: one file per module in `src/main/lang/<mod>/<module id>.json`, and the lib's own strings in `src/main/lang/nick22985lib.json`. Keys there are short and the build adds the prefix, so `"add"` in `src/main/lang/nbteditor/potion.json` becomes `nbteditor.potion.add` and `"settings.title"` in the lib's file becomes `nick22985lib.settings.title`. A module's `module.name` is its name in the settings and `config.<setting>` (plus `.desc`) labels its settings. Keys starting with `key.` are keybind names and categories and are used as written.
 
 ## Development
 
 Builds use [Stonecutter](https://stonecutter.kikugie.dev/) and Java 25.
 
 ```
-./gradlew :platform:26.3:build                           # one version, jar in platform/versions/26.3/build/libs/
-./gradlew :platform:26.3:buildAndCollect                 # same, copied to build/libs/<mod version>/
-./gradlew checkStructure checkLang test                  # structure and translation checks plus unit tests
-./gradlew :platform:26.3:runClientGameTest               # client gametests, 1.21.4 and later
-./gradlew :platform:1.17.1:runSmoke                      # smoke run of the built jar, before 1.21.4
-tools/install-labymod.sh                                 # builds 26.3 and copies it into the LabyMod Fabric mods folder
+./gradlew :26.3:build                         # one version with its unit tests, jars in versions/26.3/build/libs/
+./gradlew :26.3:buildAndCollect               # same, copied to build/libs/<mod version>/
+./gradlew checkStructure checkLang :26.3:test # structure and translation checks plus unit tests
+./gradlew :26.3:runClientGameTest             # client gametests, 1.21.4 and later
+./gradlew :1.17.1:runSmoke                    # smoke run of the built jar, before 1.21.4
+tools/install-labymod.sh                      # builds 26.3 and copies the mod jars into the LabyMod Fabric mods folder
 ```
 
 The gametests and the smoke run open a real client. On a machine without a display, run them under `xvfb-run`.
 
-Gametests need Fabric's client gametest API, which starts at 1.21.4. Older versions get the smoke run instead. It loads the built jar, opens the settings, creates a world, opens every editor tab and runs the main commands. It writes `PASS` or `FAIL` per step to `platform/versions/<version>/build/run/smoke/smoke-result.txt`, with screenshots in `screenshots/` next to it, then closes the game.
+Gametests need Fabric's client gametest API, which starts at 1.21.4. Older versions get the smoke run instead. It loads the built jar, opens the settings, creates a world, opens every editor tab and runs the main commands. It writes `PASS` or `FAIL` per step to `versions/<version>/build/run/smoke/smoke-result.txt`, with screenshots in `screenshots/` next to it, then closes the game.
 
-`tools/install-labymod.sh` moves older NBT Editor jars out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two copies. Set `MC_VERSION` to install another version and `MODS_DIR` to use another folder.
+`tools/install-labymod.sh` installs every mod jar (each one carries the lib). It first moves older NBT Editor, Forensics and nick22985 Lib jars out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two copies. Set `MC_VERSION` to install another version and `MODS_DIR` to use another folder.
 
 ### Layout
 
+The repo is set up for three mods that share one version number. Forensics is planned and has no modules yet, so a build makes the lib jar and the NBT Editor jar.
+
+| | mod id | package | jar |
+|---|---|---|---|
+| nick22985 Lib | `nick22985lib` | `com.nick22985.lib` | `nick22985lib-<version>+<mc>.jar` |
+| NBT Editor | `nbteditor` | `com.nick22985.nbteditor` | `nbteditor-<version>+<mc>.jar`, with the lib jar nested inside |
+| Forensics | `forensics` | `com.nick22985.forensics` | `forensics-<version>+<mc>.jar`, with the lib jar nested inside |
+
+All the code is in one source tree, built once per Minecraft version:
+
 ```
-core/            NBT and text models, SNBT, binary NBT and region files, item fields per version,
-                 the UI toolkit, the module system and the platform API. No Minecraft classes.
-modules/<id>/    one Gradle project per feature. Sees core and nothing else.
-modules/tabs/    the editor tab modules (display, enchantments, potion, mob and the rest)
-lang/            translations, one file per language
-platform/        Fabric and Stonecutter. Implements the platform API for each version, holds every
-                 mixin and bundles core and the modules into the mod jar.
-tools/           the structure and translation checks and the LabyMod install script
+src/main/java/com/nick22985/lib/          nick22985 Lib: NBT and text models, SNBT, binary NBT and region files, item
+                                          fields per version, the UI toolkit, the module system and the platform API.
+                                          No Minecraft classes.
+src/main/java/com/nick22985/lib/fabric/   the lib's Minecraft side: implements the platform API with Fabric, holds
+                                          every mixin. The only code with Stonecutter //? blocks.
+src/main/java/com/nick22985/nbteditor/    NBT Editor: api/ (what its modules share), one package per module,
+                                          tabs/<id>/ for the editor tabs
+src/main/java/com/nick22985/forensics/    Forensics, once it exists (see FORENSICS.md)
+src/main/resources/                       the lib's fabric.mod.json, mixins, access widener and assets
+src/main/lang/                            English, one file per module
+src/main/mods/<mod>/                      mod.properties and icon.png for each mod built on the lib
+src/test/, src/gametest/, src/smoke/      unit tests, client gametests and the smoke run
+versions/<mc>/                            per-version build output and run folders
+lang/                                     translations, one file per language
+tools/                                    the structure and translation checks and the LabyMod install script
 ```
 
-`core` and the modules can't use `net.minecraft`, `com.mojang` or `net.fabricmc`. Minecraft and Fabric aren't on their classpath, so the build fails if they try. Differences in data between versions, like where an item's name is stored on 1.17 and on 1.21.5, are plain data in `core` that's checked at runtime and unit tested.
+Gradle project paths are the Minecraft versions: `:26.3`, `:1.17.1`.
+
+A mod is a folder in `src/main/mods/` with a `mod.properties`: its name, description, contributors, suggested mods and one `module.<id>=<class>` line per module. Each module owns the package of its class. A mod's classes (`com/nick22985/<mod>/**`) go into its own jar, its modules use its id as their translation prefix and keep their files in a folder of that name in the game folder.
+
+`checkStructure` runs with every build and enforces what separate projects used to:
+
+- Only `com.nick22985.lib.fabric` can use Minecraft, Mojang, Fabric or any other library. The rest of the lib and every module use only `java.*` and the lib, so they don't change between Minecraft versions. Differences in data between versions, like where an item's name is stored on 1.17 and on 1.21.5, are plain data in the lib that's checked at runtime and unit tested.
+- The lib can't use any mod.
+- A module can use the lib, its mod's `api` package and its own package, nothing else. Forensics can't use NBT Editor and NBT Editor can't use Forensics.
 
 ### Modules and addons
 
-A module is a class that implements `com.nick22985.nbteditor.module.Module`. It registers its commands, editor tabs, targets, settings, hooks and network handlers through the `ModuleContext` it gets. The build finds the built-in modules from their `module.properties` files under `modules/` and `modules/tabs/`. Other mods can add modules with the `nbtedit:module` entrypoint in their `fabric.mod.json`:
+A module is a class that implements `com.nick22985.lib.module.Module`. It registers its commands, editor tabs, targets, settings, hooks and network handlers through the `ModuleContext` it gets. The build finds the built-in modules from the `module.<id>` lines in each mod's `mod.properties`. Other mods can add modules with the `nick22985lib:module` entrypoint in their `fabric.mod.json`, and depend on `nick22985lib`. Their translation keys and data folder use their own mod id:
 
 ```json
 "entrypoints": {
-  "nbtedit:module": ["com.example.MyModule"]
+  "nick22985lib:module": ["com.example.MyModule"]
 }
 ```
 
 ### Releasing
 
-Set `mod.version` in `platform/stonecutter.properties.toml`, add a section for it to `CHANGELOG.md` and push the tag `v<version>`. The release workflow builds every version and publishes a GitHub release with the jars and that changelog section.
+Set `mod.version` in `stonecutter.properties.toml`, add a section for it to `CHANGELOG.md` and push the tag `v<version>`. The release workflow builds every version and publishes a GitHub release with every jar and that changelog section. All three mods share `mod.version`.
 
 ## Credits
 

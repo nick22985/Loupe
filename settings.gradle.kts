@@ -13,21 +13,10 @@ plugins {
 	id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "nbtedit"
-
-include(":core")
-
-val modulesDir = file("modules")
-modulesDir.walkTopDown().maxDepth(2)
-	.filter { it.isDirectory && it.resolve("build.gradle.kts").exists() }
-	.map { ":modules:" + it.relativeTo(modulesDir).invariantSeparatorsPath.replace('/', ':') }
-	.sorted()
-	.forEach { include(it) }
-
-include(":platform")
+rootProject.name = "nick22985"
 
 stonecutter {
-	create(":platform") {
+	create(rootProject) {
 		versions("1.17.1", "1.18.2", "1.19.2", "1.19.3", "1.19.4", "1.20.1", "1.20.2", "1.20.4", "1.20.6", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3")
 		vcsVersion = "26.3"
 	}
