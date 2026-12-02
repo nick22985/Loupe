@@ -28,6 +28,7 @@ public final class ScreensModule implements Module {
 	public void init(ModuleContext ctx) {
 		ctx.register(ForensicsTab.REGISTRY, "edits", new EditsTab(ctx), 100);
 		ctx.register(ForensicsTab.REGISTRY, "players", new PlayersTab(ctx), 200);
+		ctx.register(ForensicsTab.REGISTRY, "map", new MapTab(ctx), 250);
 		ctx.register(ForensicsTab.REGISTRY, "ores", new OresTab(ctx), 300);
 		ctx.register(ForensicsTab.REGISTRY, "notes", new AnnotationsTab(ctx), 400);
 		ctx.register(ForensicsTab.REGISTRY, "sessions", new SessionsTab(ctx), 500);
