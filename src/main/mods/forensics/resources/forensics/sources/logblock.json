@@ -1,0 +1,89 @@
+{
+  "id": "logblock",
+  "name": "LogBlock",
+  "commands": ["lb", "logblock"],
+  "dateFormats": ["yy-MM-dd HH:mm:ss", "MM-dd HH:mm:ss", "MM-dd HH:mm"],
+  "verbs": {
+    "created": "CREATED",
+    "destroyed": "DESTROYED",
+    "replaced": "REPLACED"
+  },
+  "queries": {
+    "page": "/lb page {page}",
+    "pre": "/lb player {player} before {time} coords limit {count}",
+    "post": "/lb player {player} since {time} coords limit {count}",
+    "sum": "/lb player {player} since {from} before {to} block {blocks} sum blocks",
+    "probe": "/lb coords limit 1",
+    "timeFormat": "dd.MM.yyyy HH:mm:ss",
+    "blockSeparator": " "
+  },
+  "rules": [
+    {
+      "id": "lb-replaced",
+      "kind": "edit",
+      "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) (?<verb>replaced) (?<block>.+?) with (?<replaced>.+?)(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?$",
+      "examples": ["11-02 13:05:11 Steve replaced stone with diamond_ore at 1:2:3"]
+    },
+    {
+      "id": "lb-sign",
+      "kind": "edit",
+      "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) (?<verb>created|destroyed) (?<block>\\S*sign) (?<extra>\\[.*\\])(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?$",
+      "examples": ["11-02 13:05:11 Steve created oak_sign [line1] [line2] [] [] at 1:2:3"]
+    },
+    {
+      "id": "lb-edit",
+      "kind": "edit",
+      "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) (?<verb>created|destroyed) (?<block>[^\\[\\]]+?)(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?$",
+      "examples": ["(12) 24-11-02 13:05:11 Steve destroyed diamond_ore at 104:12:-330", "11-02 13:05:11 Steve created stone at 1:2:3", "11-02 13:05:11 Steve created stone"]
+    },
+    {
+      "id": "lb-kill",
+      "kind": "edit",
+      "action": "KILLED",
+      "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) killed (?<block>.+?)(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?(?: with (?<extra>.+))?$",
+      "examples": ["11-02 13:05:11 Steve killed Zombie at 1:2:3 with diamond_sword"]
+    },
+    {
+      "id": "lb-header-at",
+      "kind": "header",
+      "pattern": "^(?:Block changes|Block destroys|Block creations|Kills).* at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+)(?: in (?<world>\\S+?))?:$",
+      "examples": ["Block changes in the last 5 minutes at 10:64:10 in world:"]
+    },
+    {
+      "id": "lb-header",
+      "kind": "header",
+      "pattern": "^(?:Block changes|Block destroys|Block creations|Kills)(?!.* at -?\\d+:-?\\d+:-?\\d+).*?(?: in (?<world>\\S+?))?:$",
+      "examples": ["Block changes from player Steve in world:", "Block changes:"]
+    },
+    {
+      "id": "lb-page",
+      "kind": "page",
+      "pattern": "^Page (?<page>\\d+)/(?<pages>\\d+)$",
+      "examples": ["Page 2/7"]
+    },
+    {
+      "id": "lb-sum-header",
+      "kind": "header",
+      "pattern": "^Created - Destroyed - Block$",
+      "examples": ["Created - Destroyed - Block"]
+    },
+    {
+      "id": "lb-sum",
+      "kind": "sum",
+      "pattern": "^(?<created>\\d+) - (?<destroyed>\\d+) - (?<block>.+)$",
+      "examples": ["5 - 123 - stone"]
+    },
+    {
+      "id": "lb-teleport",
+      "kind": "teleport",
+      "pattern": "^Teleported to (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+)$",
+      "examples": ["Teleported to 104:12:-330"]
+    },
+    {
+      "id": "lb-end",
+      "kind": "end",
+      "pattern": "^No results found\\.?$",
+      "examples": ["No results found."]
+    }
+  ]
+}

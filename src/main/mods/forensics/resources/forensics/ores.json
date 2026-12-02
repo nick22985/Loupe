@@ -1,0 +1,14 @@
+{
+  "kinds": [
+    { "id": "diamond", "priority": 1, "blocks": ["diamond_ore", "deepslate_diamond_ore"] },
+    { "id": "ancient_debris", "priority": 2, "blocks": ["ancient_debris"] },
+    { "id": "emerald", "priority": 3, "blocks": ["emerald_ore", "deepslate_emerald_ore"] },
+    { "id": "iron", "priority": 4, "blocks": ["iron_ore", "deepslate_iron_ore"] },
+    { "id": "gold", "priority": 5, "blocks": ["gold_ore", "deepslate_gold_ore", "nether_gold_ore"] },
+    { "id": "lapis", "priority": 6, "blocks": ["lapis_ore", "deepslate_lapis_ore"] },
+    { "id": "redstone", "priority": 7, "blocks": ["redstone_ore", "deepslate_redstone_ore"] },
+    { "id": "copper", "priority": 8, "blocks": ["copper_ore", "deepslate_copper_ore"] },
+    { "id": "coal", "priority": 9, "blocks": ["coal_ore", "deepslate_coal_ore"] },
+    { "id": "quartz", "priority": 10, "blocks": ["nether_quartz_ore"] }
+  ]
+}

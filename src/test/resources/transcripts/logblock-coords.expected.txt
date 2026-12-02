@@ -1,0 +1,6 @@
+header lb-header
+edit lb-edit 2024-11-02T13:05:11Z exact Steve DESTROYED minecraft:diamond_ore - 104 12 -330 world
+edit lb-edit 2024-11-02T13:05:12Z exact Steve DESTROYED minecraft:deepslate_diamond_ore - 104 11 -330 world
+edit lb-edit 2024-11-02T13:04:59Z exact Steve CREATED minecraft:stone - 1 2 3 world
+edit lb-edit 2024-11-02T13:04:00Z minute Alex DESTROYED minecraft:stone - 1 2 4 world
+page lb-page 1/3

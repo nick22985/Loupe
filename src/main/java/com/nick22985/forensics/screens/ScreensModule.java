@@ -1,0 +1,39 @@
+package com.nick22985.forensics.screens;
+
+import com.nick22985.forensics.api.ForensicsTab;
+import com.nick22985.lib.module.Module;
+import com.nick22985.lib.module.ModuleContext;
+import java.util.List;
+
+/**
+ * @author nick22985 Created on 12/2/26 for NBT-Editor
+ */
+public final class ScreensModule implements Module {
+	@Override
+	public String id() {
+		return "forensics-screens";
+	}
+
+	@Override
+	public List<String> dependencies() {
+		return List.of("forensics");
+	}
+
+	@Override
+	public boolean clientOnly() {
+		return true;
+	}
+
+	@Override
+	public void init(ModuleContext ctx) {
+		ctx.register(ForensicsTab.REGISTRY, "edits", new EditsTab(ctx), 100);
+		ctx.register(ForensicsTab.REGISTRY, "players", new PlayersTab(ctx), 200);
+		ctx.register(ForensicsTab.REGISTRY, "ores", new OresTab(ctx), 300);
+		ctx.register(ForensicsTab.REGISTRY, "notes", new AnnotationsTab(ctx), 400);
+		ctx.register(ForensicsTab.REGISTRY, "sessions", new SessionsTab(ctx), 500);
+		ctx.register(ForensicsTab.REGISTRY, "sources", new SourcesTab(ctx), 600);
+		ScreenLauncher launcher = new ScreenLauncher(ctx);
+		new ScreenCommands(ctx, launcher).register();
+		new ScreenKeys(ctx, launcher).register();
+	}
+}

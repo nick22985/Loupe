@@ -1,0 +1,6 @@
+11-02 13:05:11 Steve replaced stone with diamond_ore at 1:2:3
+11-02 13:05:12 Steve created oak_sign [line1] [line2] [] [] at 1:2:4
+11-02 13:05:13 Steve killed Zombie at 5:6:7 with diamond_sword
+11-02 13:05:14 Steve destroyed #56 (Diamond Ore). at 8:9:10
+Teleported to 104:12:-330
+No results found.

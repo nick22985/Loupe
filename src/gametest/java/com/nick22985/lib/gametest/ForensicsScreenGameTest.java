@@ -1,0 +1,209 @@
+package com.nick22985.lib.gametest;
+
+import com.nick22985.forensics.api.ForensicsTab;
+import com.nick22985.forensics.api.PlayerFilter;
+import com.nick22985.forensics.api.ServerClock;
+import com.nick22985.forensics.api.ServerProfiles;
+import com.nick22985.forensics.api.Session;
+import com.nick22985.forensics.api.SessionFiles;
+import com.nick22985.forensics.api.Sessions;
+import com.nick22985.forensics.api.Sources;
+import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.screens.ForensicsScreen;
+import com.nick22985.lib.fabric.LibRuntime;
+import com.nick22985.lib.module.Kernel;
+import com.nick22985.lib.module.Services;
+import com.nick22985.lib.ui.UiScreen;
+import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.WidgetGroup;
+import com.nick22985.lib.ui.widget.Button;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+
+/**
+ * @author nick22985 Created on 12/2/26 for NBT-Editor
+ */
+public class ForensicsScreenGameTest implements FabricClientGameTest {
+	private static final String PLAYER = "Griefer";
+	private static final String KEY = "forensics.forensics-screens.";
+	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
+	private static final int EDITS = 7;
+	private static final int TIMEOUT = 400;
+	private final Instant start = Instant.now().minus(2, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
+
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		Kernel kernel = LibRuntime.INSTANCE.kernel();
+		Services services = kernel.services();
+		this.forget(services.get(ServerProfiles.class).path(Sessions.SINGLEPLAYER));
+		this.forget(services.get(SessionFiles.class).path(Sessions.SINGLEPLAYER, "screens"));
+		FakeLogServer lb = new FakeLogServer("lb", this::reply);
+		context.runOnClient(client -> services.get(Sessions.class).clear(Sessions.SINGLEPLAYER));
+		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
+			context.waitTicks(20);
+			world.getServer().runCommand("gamemode creative @a");
+			world.getServer().runOnServer(lb::install);
+			context.waitTicks(20);
+			this.until(context, client -> {
+				LogSource active = services.get(Sources.class).active();
+				return active != null && active.id().equals("logblock") && !services.get(ServerClock.class).probing();
+			}, "LogBlock was never detected");
+			this.run(context, kernel, "lb player " + PLAYER + " coords");
+			this.until(context, client -> this.size(services) == EDITS, "The store never filled");
+			this.run(context, kernel, "lb player Helper coords");
+			this.until(context, client -> this.size(services) == EDITS + 2, "The second player's edits never arrived");
+			this.run(context, kernel, "forensics select 2");
+			this.run(context, kernel, "forensics anno add &eLook here");
+			this.run(context, kernel, "forensics file save screens");
+
+			for (String tab : kernel.registries().get(ForensicsTab.REGISTRY).ids()) {
+				this.open(context, kernel, tab);
+				if (tab.equals("sources")) {
+					this.press(context, "sources.examples");
+					context.waitTicks(5);
+				}
+				context.takeScreenshot("screen-" + tab);
+			}
+
+			this.open(context, kernel, "players");
+			this.press(context, "players.only");
+			context.waitTicks(3);
+			PlayerFilter filter = context.computeOnClient(client -> services.get(Sessions.class).active().filter());
+			if (filter.accepted().size() != 1) {
+				throw new AssertionError("Only didn't narrow the filter: " + filter.accepted());
+			}
+			context.takeScreenshot("screen-players-only");
+			this.press(context, "players.show_all");
+			context.waitTicks(3);
+			if (!filter.accepted().isEmpty()) {
+				throw new AssertionError("Show everyone left " + filter.accepted());
+			}
+
+			this.open(context, kernel, "edits");
+			this.press(context, "edits.delete");
+			context.waitTicks(3);
+			if (this.size(context, services) != EDITS + 1) {
+				throw new AssertionError("Delete didn't remove the selected edit");
+			}
+			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
+			this.run(context, kernel, "forensics file delete screens");
+		}
+	}
+
+	private void open(ClientGameTestContext context, Kernel kernel, String tab) {
+		context.runOnClient(client -> kernel.platform().client().screens().closeAll());
+		this.run(context, kernel, "forensics screen " + tab);
+		this.until(context, client -> this.screen(kernel) != null && this.screen(kernel).selected().equals(tab), "/forensics screen " + tab + " didn't open that tab");
+		context.waitTicks(5);
+	}
+
+	private ForensicsScreen screen(Kernel kernel) {
+		UiScreen screen = kernel.platform().client().screens().current();
+		return screen instanceof ForensicsScreen forensics ? forensics : null;
+	}
+
+	private void press(ClientGameTestContext context, String key) {
+		Kernel kernel = LibRuntime.INSTANCE.kernel();
+		boolean pressed = context.computeOnClient(client -> {
+			Button button = this.find(this.screen(kernel), KEY + key);
+			if (button == null || !button.enabled()) {
+				return false;
+			}
+			button.press();
+			return true;
+		});
+		if (!pressed) {
+			throw new AssertionError("No enabled button for " + key);
+		}
+	}
+
+	private Button find(WidgetGroup group, String key) {
+		if (group == null) {
+			return null;
+		}
+		for (Widget child : group.children()) {
+			if (child instanceof Button button && button.label().plain().equals(key)) {
+				return button;
+			}
+			if (child instanceof WidgetGroup inner) {
+				Button found = this.find(inner, key);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	private List<String> reply(String args) {
+		List<String> lines = new ArrayList<>();
+		if (args.equals("coords limit 1")) {
+			lines.add("Block changes:");
+			lines.add("(1) " + TIME.format(Instant.now()) + " Probe destroyed stone at 0:-60:0");
+		} else if (args.equals("player " + PLAYER + " coords")) {
+			lines.add("Block changes:");
+			lines.add(this.line(1, PLAYER, 0, "destroyed diamond_ore", 10, 10));
+			lines.add(this.line(2, PLAYER, 20, "destroyed diamond_ore", 11, 10));
+			lines.add(this.line(3, PLAYER, 50, "destroyed stone", 12, 10));
+			lines.add(this.line(4, PLAYER, 60, "created torch", 14, 10));
+			lines.add(this.line(5, PLAYER, 180, "destroyed iron_ore", 20, 10));
+			lines.add(this.line(6, PLAYER, 200, "destroyed iron_ore", 21, 11));
+			lines.add(this.line(7, PLAYER, 360, "destroyed deepslate_diamond_ore", 30, 10));
+		} else if (args.equals("player Helper coords")) {
+			lines.add("Block changes:");
+			lines.add(this.line(1, "Helper", 400, "created oak_planks", 5, 6));
+			lines.add(this.line(2, "Helper", 420, "replaced grass_block with dirt", 6, 6));
+		} else {
+			lines.add("No results found.");
+		}
+		return lines;
+	}
+
+	private String line(int number, String player, int seconds, String change, int x, int z) {
+		return "(" + number + ") " + TIME.format(this.start.plusSeconds(seconds)) + " " + player + " " + change + " at " + x + ":-60:" + z;
+	}
+
+	private int size(Services services) {
+		Session session = services.get(Sessions.class).active();
+		return session == null ? -1 : session.store().size();
+	}
+
+	private int size(ClientGameTestContext context, Services services) {
+		return context.computeOnClient(client -> this.size(services));
+	}
+
+	private void run(ClientGameTestContext context, Kernel kernel, String command) {
+		context.runOnClient(client -> kernel.platform().client().commands().send(command));
+		context.waitTicks(15);
+	}
+
+	private void until(ClientGameTestContext context, Predicate<Minecraft> check, String failure) {
+		for (int i = 0; i < TIMEOUT; i++) {
+			if (context.computeOnClient(check::test)) {
+				return;
+			}
+			context.waitTicks(1);
+		}
+		throw new AssertionError(failure);
+	}
+
+	private void forget(Path path) {
+		try {
+			Files.deleteIfExists(path);
+		} catch (IOException e) {
+			throw new AssertionError("Couldn't delete " + path, e);
+		}
+	}
+}

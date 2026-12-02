@@ -1,0 +1,5 @@
+Block changes in the last 5 minutes at 10:64:10 in world_nether:
+11-02 13:05:11 Steve created netherrack
+11-02 13:06:00 Alex destroyed netherrack
+Block changes:
+11-02 13:07:00 Steve created stone

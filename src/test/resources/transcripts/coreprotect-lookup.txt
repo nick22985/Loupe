@@ -1,0 +1,10 @@
+----- CoreProtect Lookup Results -----
+1.25/h ago - Steve broke diamond_ore.
+                 ^ (x3/y12/z-7/world)
+1.26/h ago - Steve broke deepslate_diamond_ore.
+^ (x4/y12/z-7/world)
+0.10/h ago - Steve clicked oak_door.
+^ (x0/y64/z0/world)
+0.20/h ago - Steve killed zombie.
+^ (x1/y64/z1/world)
+◀ Page 2/4 ▶ (1 | 2 | 3 | 4)

@@ -1,0 +1,5 @@
+coords lb-header-at 10 64 10 world_nether
+header lb-header-at
+edit lb-edit 2024-11-02T13:05:11Z exact Steve CREATED minecraft:netherrack - 10 64 10 world_nether
+edit lb-edit 2024-11-02T13:06:00Z exact Alex DESTROYED minecraft:netherrack - 10 64 10 world_nether
+header lb-header

@@ -1,0 +1,96 @@
+package com.nick22985.forensics.api.source;
+
+import com.nick22985.forensics.api.util.SourceUtil;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * @author nick22985 Created on 12/2/26 for NBT-Editor
+ */
+public final class QueryTemplates {
+	public static final String PAGE = "page";
+	public static final String PRE = "pre";
+	public static final String POST = "post";
+	public static final String SUM = "sum";
+	public static final String PROBE = "probe";
+	public static final String DEFAULT_TIME_FORMAT = "dd.MM.yyyy HH:mm:ss";
+	private final Map<String, String> templates;
+	private final DateTimeFormatter timeFormat;
+	private final String blockSeparator;
+
+	public QueryTemplates(Map<String, String> templates, String timeFormat, String blockSeparator) {
+		this.templates = Map.copyOf(templates);
+		this.timeFormat = DateTimeFormatter.ofPattern(timeFormat, Locale.ROOT);
+		this.blockSeparator = blockSeparator;
+	}
+
+	public boolean supports(String name) {
+		return this.templates.containsKey(name);
+	}
+
+	public String template(String name) {
+		return this.templates.get(name);
+	}
+
+	public Map<String, String> templates() {
+		return this.templates;
+	}
+
+	public String page(int page) {
+		return this.fill(PAGE, Map.of("page", Integer.toString(page)));
+	}
+
+	public String pre(String player, Instant time, int count, ZoneId zone, Instant now) {
+		return this.around(PRE, player, time, count, zone, now);
+	}
+
+	public String post(String player, Instant time, int count, ZoneId zone, Instant now) {
+		return this.around(POST, player, time, count, zone, now);
+	}
+
+	public String sum(String player, Instant from, Instant to, List<String> blocks, ZoneId zone, Instant now) {
+		List<String> names = new ArrayList<>();
+		for (String block : blocks) {
+			int colon = block.indexOf(':');
+			names.add(colon < 0 ? block : block.substring(colon + 1));
+		}
+		Map<String, String> values = new HashMap<>();
+		values.put("player", player);
+		values.put("from", this.timeFormat.format(from.atZone(zone)));
+		values.put("to", this.timeFormat.format(to.atZone(zone)));
+		values.put("from_ago", this.ago(from, now));
+		values.put("to_ago", this.ago(to, now));
+		values.put("blocks", String.join(this.blockSeparator, names));
+		return this.fill(SUM, values);
+	}
+
+	public String probe() {
+		return this.fill(PROBE, Map.of());
+	}
+
+	private String around(String name, String player, Instant time, int count, ZoneId zone, Instant now) {
+		Map<String, String> values = new HashMap<>();
+		values.put("player", player);
+		values.put("time", this.timeFormat.format(time.atZone(zone)));
+		values.put("count", Integer.toString(count));
+		values.put("ago", this.ago(time, now));
+		values.put("window", this.ago(time.minus(Duration.ofHours(1)), now));
+		return this.fill(name, values);
+	}
+
+	private String ago(Instant time, Instant now) {
+		return Math.max(1, Duration.between(time, now).getSeconds()) + "s";
+	}
+
+	private String fill(String name, Map<String, String> values) {
+		String template = this.templates.get(name);
+		return template == null ? null : SourceUtil.fill(template, values);
+	}
+}

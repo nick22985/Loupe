@@ -31,6 +31,8 @@ public interface RegistryService {
 
 	Map<String, List<String>> blockProperties(String blockId);
 
+	List<String> blockTag(String tagId);
+
 	Map<String, String> defaultBlockState(String blockId);
 
 	Set<EntityTrait> entityTraits(String entityId);

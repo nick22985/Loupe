@@ -30,6 +30,13 @@ public final class McClientUtil {
 		//mc().setScreen(screen);
 	}
 
+	public static boolean hudHidden() {
+		//? if >=26.2 {
+		return mc().gui.hud.isHidden();
+		//?} else
+		//return mc().options.hideGui;
+	}
+
 	public static void toast(Component title, Component message) {
 		//? if >=26.2 {
 		SystemToast.add(mc().gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, message);

@@ -1,0 +1,125 @@
+package com.nick22985.forensics.api.query;
+
+import com.nick22985.forensics.api.source.PageInfo;
+import com.nick22985.forensics.api.source.ParseResult;
+import com.nick22985.forensics.api.source.QueryEnd;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+
+/**
+ * @author nick22985 Created on 12/2/26 for NBT-Editor
+ */
+public final class QueryDriver {
+	private final LongSupplier clock;
+	private final Consumer<String> sender;
+	private final Supplier<DriverConfig> config;
+	private final Deque<Query> queue = new ArrayDeque<>();
+	private Query current;
+	private long lastSent = Long.MIN_VALUE / 2;
+	private long lastActivity;
+	private int pagesSent;
+	private int nextPage = -1;
+	private boolean results;
+	private long revision;
+
+	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config) {
+		this.clock = clock;
+		this.sender = sender;
+		this.config = config;
+	}
+
+	public void submit(Query query) {
+		this.queue.addLast(query);
+		this.revision++;
+	}
+
+	public void tick() {
+		long now = this.clock.getAsLong();
+		DriverConfig config = this.config.get();
+		if (this.current != null) {
+			if (this.nextPage > 0 && now - this.lastSent >= config.minIntervalMs()) {
+				this.sender.accept(this.current.pages().apply(this.nextPage));
+				this.pagesSent++;
+				this.nextPage = -1;
+				this.lastSent = now;
+				this.lastActivity = now;
+				return;
+			}
+			long quiet = this.results ? config.quietMs() : config.timeoutMs();
+			if (this.nextPage < 0 && now - this.lastActivity >= quiet) {
+				this.finish(this.results ? QueryStatus.FINISHED : QueryStatus.TIMED_OUT);
+			}
+			return;
+		}
+		if (this.queue.isEmpty() || now - this.lastSent < config.minIntervalMs()) {
+			return;
+		}
+		Query next = this.queue.pollFirst();
+		this.sender.accept(next.command());
+		this.lastSent = now;
+		this.revision++;
+		if (!next.waits()) {
+			next.done().accept(QueryStatus.FINISHED);
+			return;
+		}
+		this.current = next;
+		this.lastActivity = now;
+		this.pagesSent = 1;
+		this.nextPage = -1;
+		this.results = false;
+	}
+
+	public void accept(List<ParseResult> parsed) {
+		if (this.current == null || parsed.isEmpty()) {
+			return;
+		}
+		Query query = this.current;
+		this.lastActivity = this.clock.getAsLong();
+		for (ParseResult result : parsed) {
+			query.results().accept(result);
+			if (result instanceof QueryEnd) {
+				this.finish(QueryStatus.FINISHED);
+				return;
+			}
+			this.results = true;
+			if (result instanceof PageInfo info) {
+				DriverConfig config = this.config.get();
+				if (info.page() < info.pages() && config.autoPage() && query.pages() != null && this.pagesSent < config.maxPages()) {
+					this.nextPage = info.page() + 1;
+				}
+			}
+		}
+	}
+
+	public void cancel() {
+		this.queue.clear();
+		if (this.current != null) {
+			this.finish(QueryStatus.CANCELLED);
+		}
+		this.revision++;
+	}
+
+	public boolean busy() {
+		return this.current != null;
+	}
+
+	public int pending() {
+		return this.queue.size() + (this.current != null ? 1 : 0);
+	}
+
+	public long revision() {
+		return this.revision;
+	}
+
+	private void finish(QueryStatus status) {
+		Query query = this.current;
+		this.current = null;
+		this.nextPage = -1;
+		this.revision++;
+		query.done().accept(status);
+	}
+}

@@ -1,0 +1,6 @@
+edit lb-replaced 2024-11-02T13:05:11Z exact Steve REPLACED minecraft:stone minecraft:diamond_ore 1 2 3 minecraft:overworld
+edit lb-sign 2024-11-02T13:05:12Z exact Steve CREATED minecraft:oak_sign - 1 2 4 minecraft:overworld [line1] [line2] [] []
+edit lb-kill 2024-11-02T13:05:13Z exact Steve KILLED minecraft:zombie - 5 6 7 minecraft:overworld diamond_sword
+edit lb-edit 2024-11-02T13:05:14Z exact Steve DESTROYED minecraft:diamond_ore - 8 9 10 minecraft:overworld
+teleport lb-teleport 104 12 -330
+end lb-end

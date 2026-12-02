@@ -3,6 +3,8 @@ package com.nick22985.lib.fabric;
 import com.nick22985.lib.fabric.client.FabricClientHooks;
 import com.nick22985.lib.fabric.client.FabricClientPlatform;
 import com.nick22985.lib.fabric.net.FabricClientChannel;
+import com.nick22985.lib.fabric.render.McHudRender;
+import com.nick22985.lib.fabric.render.McWorldRender;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 
@@ -18,6 +20,8 @@ public final class LibClient implements ClientModInitializer {
 		FabricClientPlatform platform = new FabricClientPlatform();
 		FabricClientHooks hooks = new FabricClientHooks(runtime::hooks, runtime::kernel, runtime::net, runtime.scheduler(), platform.world());
 		hooks.register();
+		new McWorldRender(runtime::kernel, runtime.log()).register();
+		new McHudRender(runtime::hooks).register();
 		runtime.chatHandler(hooks::chat);
 		runtime.dropHandler(hooks::filesDropped);
 		runtime.clickHandler(hooks::slotClicked);

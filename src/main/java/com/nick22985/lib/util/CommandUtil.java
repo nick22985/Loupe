@@ -10,6 +10,7 @@ import com.nick22985.lib.command.HelpTopic;
 import com.nick22985.lib.data.Feature;
 import com.nick22985.lib.data.GameVersion;
 import com.nick22985.lib.module.ModuleContext;
+import com.nick22985.lib.module.RegistryEntry;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.nbt.SnbtDialect;
 import com.nick22985.lib.platform.GameItem;
@@ -44,6 +45,24 @@ public final class CommandUtil {
 	public static CommandContribution contribute(ModuleContext ctx, String group, CommandNode node, String alias, Text description) {
 		CommandContribution contribution = new CommandContribution(group, node, description, alias);
 		return ctx.register(CommandContribution.REGISTRY, contribution.id(), contribution);
+	}
+
+	public static List<CommandContribution> contributions(ModuleContext ctx) {
+		return owned(ctx, ctx.registry(CommandContribution.REGISTRY).entries());
+	}
+
+	public static List<HelpTopic> helpTopics(ModuleContext ctx) {
+		return owned(ctx, ctx.registry(HelpTopic.REGISTRY).entries());
+	}
+
+	private static <T> List<T> owned(ModuleContext ctx, List<RegistryEntry<T>> entries) {
+		List<T> out = new ArrayList<>();
+		for (RegistryEntry<T> entry : entries) {
+			if (ctx.namespace().equals(ctx.kernel().namespace(entry.owner()))) {
+				out.add(entry.value());
+			}
+		}
+		return out;
 	}
 
 	public static HelpTopic helpTopic(ModuleContext ctx, String group, String name, Supplier<List<Text>> lines) {

@@ -27,12 +27,12 @@ public final class HelpPrinter {
 	public void print(CommandContext context, String group) {
 		boolean all = CommandContribution.NBT.equals(group);
 		context.feedback(this.ctx.tr(all ? "help.title" : "help.group", "/" + group).withStyle(Style.EMPTY.withColor(Formatting.GOLD).withBold(true)));
-		for (CommandContribution contribution : this.ctx.registry(CommandContribution.REGISTRY).values()) {
+		for (CommandContribution contribution : CommandUtil.contributions(this.ctx)) {
 			if (contribution.group().equals(group) || all && contribution.root()) {
 				context.feedback(this.line(contribution));
 			}
 		}
-		for (HelpTopic topic : this.ctx.registry(HelpTopic.REGISTRY).values()) {
+		for (HelpTopic topic : CommandUtil.helpTopics(this.ctx)) {
 			if (topic.group().equals(group)) {
 				context.feedback(this.topicLine(topic));
 			}

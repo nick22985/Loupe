@@ -1,0 +1,9 @@
+coords cp-inspect-header 2 63 -6
+header cp-inspect-header
+edit cp-edit 2024-11-03T00:00:01Z relative Steve CREATED minecraft:cobblestone - 2 63 -6 minecraft:overworld
+edit cp-edit 2024-11-02T23:30:02Z relative Alex DESTROYED minecraft:stone - 2 63 -6 minecraft:overworld
+edit cp-edit 2024-11-02T00:00:03Z relative #tnt DESTROYED minecraft:dirt - 2 63 -6 minecraft:overworld
+coords cp-inspect-header 5 12 -40 world_nether
+header cp-inspect-header
+edit cp-edit 2024-11-02T23:58:05Z relative Steve DESTROYED minecraft:netherrack - 5 12 -40 world_nether
+page cp-page 1/2

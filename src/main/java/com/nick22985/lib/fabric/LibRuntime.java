@@ -4,6 +4,7 @@ import com.nick22985.lib.config.ConfigStore;
 import com.nick22985.lib.fabric.slot.SlotGuard;
 import com.nick22985.lib.fabric.net.FabricTransport;
 import com.nick22985.lib.fabric.server.FabricServerPlatform;
+import com.nick22985.lib.hook.ChatKind;
 import com.nick22985.lib.hook.Hooks;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.Module;
@@ -11,6 +12,7 @@ import com.nick22985.lib.module.ModuleSource;
 import com.nick22985.lib.net.NetService;
 import com.nick22985.lib.platform.ClientPlatform;
 import com.nick22985.lib.platform.PickListener;
+import com.nick22985.lib.platform.PlayerInfo;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +51,7 @@ public final class LibRuntime {
 	private final Hooks hooks = new Hooks(this.log.child("hooks"));
 	private final NetService net = new NetService(this.transport, this.log.child("net"));
 	private final SlotGuard slots = new SlotGuard(this.hooks);
-	private BiPredicate<Component, Boolean> chatHandler = (message, overlay) -> false;
+	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
 	private BiPredicate<Screen, Slot> clickHandler = (screen, slot) -> false;
@@ -98,13 +100,13 @@ public final class LibRuntime {
 		return this.kernel;
 	}
 
-	public void chatHandler(BiPredicate<Component, Boolean> handler) {
+	public void chatHandler(ChatHandler handler) {
 		this.chatHandler = handler;
 	}
 
-	public boolean chatReceived(Component message, boolean overlay) {
+	public boolean chatReceived(Component message, ChatKind kind, PlayerInfo sender) {
 		try {
-			return this.chatHandler.test(message, overlay);
+			return this.chatHandler.handle(message, kind, sender);
 		} catch (RuntimeException e) {
 			this.log.error("Chat hook failed", e);
 			return false;

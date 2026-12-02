@@ -7,14 +7,17 @@ import com.nick22985.nbteditor.api.editor.EditorService;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.compat.ModMenuEntry;
 import com.nick22985.lib.fabric.ui.HostScreen;
+import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.ModuleInfo;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.platform.BlockData;
 import com.nick22985.lib.platform.BlockPos;
+import com.nick22985.lib.platform.CameraView;
 import com.nick22985.lib.platform.Hand;
 import com.nick22985.lib.platform.PlayerService;
 import com.nick22985.nbteditor.api.target.ItemTargets;
+import com.nick22985.lib.render.WorldLayer;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.util.ItemStackUtil;
 import java.util.List;
@@ -87,6 +90,7 @@ public class SmokeRun implements Runnable {
 					this.context.step("/" + screen[0], () -> this.screen(screen[0], screen[1]));
 				}
 				this.context.step("chat", this::chat);
+				this.context.step("render layers", this::renderLayers);
 			}
 		} catch (Throwable t) {
 			this.context.step("setup", () -> {
@@ -242,6 +246,44 @@ public class SmokeRun implements Runnable {
 		this.context.waitTicks(10);
 		this.context.screenshot("chat");
 		this.close();
+	}
+
+	private void renderLayers() {
+		BlockPos at = this.context.compute(client -> this.player().position().block());
+		int x = at.x();
+		int y = at.y();
+		int z = at.z();
+		this.command("fill " + (x - 5) + " " + y + " " + (z + 1) + " " + (x + 5) + " " + (y + 4) + " " + (z + 10) + " minecraft:air");
+		this.command("fill " + (x - 5) + " " + (y - 1) + " " + (z - 1) + " " + (x + 5) + " " + (y - 1) + " " + (z + 10) + " minecraft:grass_block");
+		this.command("fill " + (x - 2) + " " + y + " " + (z + 5) + " " + (x + 2) + " " + (y + 2) + " " + (z + 5) + " minecraft:stone");
+		this.command("tp @s " + x + ".5 " + y + " " + z + ".5 0 10");
+		BlockPos origin = new BlockPos(x, y, z);
+		SmokeWorldLayer depth = new SmokeWorldLayer(origin, true);
+		SmokeWorldLayer xray = new SmokeWorldLayer(origin, false);
+		this.kernel.registries().get(WorldLayer.REGISTRY).register("editor", "smoke_depth", depth, 0);
+		this.kernel.registries().get(WorldLayer.REGISTRY).register("editor", "smoke_xray", xray, 1);
+		boolean[] hud = {true};
+		this.kernel.hooks().on(CoreHooks.HUD_RENDER, event -> {
+			if (hud[0]) {
+				event.canvas().fill(2, 2, 120, 14, 0xA0000000);
+				event.canvas().text("HUD hook " + event.canvas().width() + "x" + event.canvas().height(), 4, 4, 0xFFFFFF55, true);
+			}
+		});
+		try {
+			this.context.waitTicks(40);
+			CameraView camera = this.context.compute(client -> this.kernel.platform().client().world().camera());
+			if (camera == null || Math.abs(camera.look().z() - 0.98) > 0.05) {
+				throw new AssertionError("Camera view was " + camera);
+			}
+			this.context.screenshot("render-layers");
+			if (depth.builds() != 1 || xray.builds() != 1) {
+				throw new AssertionError("Layers rebuilt without a revision change: " + depth.builds() + ", " + xray.builds());
+			}
+		} finally {
+			depth.hide();
+			xray.hide();
+			hud[0] = false;
+		}
 	}
 
 	private void screen(String command, String name) {

@@ -1,0 +1,6 @@
+Block changes from player Steve in world:
+(12) 24-11-02 13:05:11 Steve destroyed diamond_ore at 104:12:-330
+(11) 24-11-02 13:05:12 Steve destroyed deepslate_diamond_ore at 104:11:-330
+11-02 13:04:59 Steve created stone at 1:2:3
+11-02 13:04 Alex destroyed stone at 1:2:4
+Page 1/3

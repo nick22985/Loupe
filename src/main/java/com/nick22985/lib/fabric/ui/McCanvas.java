@@ -92,12 +92,12 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 
 	@Override
 	public int width() {
-		return this.screen.width;
+		return this.screen == null ? Minecraft.getInstance().getWindow().getGuiScaledWidth() : this.screen.width;
 	}
 
 	@Override
 	public int height() {
-		return this.screen.height;
+		return this.screen == null ? Minecraft.getInstance().getWindow().getGuiScaledHeight() : this.screen.height;
 	}
 
 	@Override
@@ -360,8 +360,11 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 		this.graphics.setTooltipForNextFrame(this.font(), sequences, drawX, drawY);
 		//?} else if >=1.20 {
 		/*this.graphics.renderTooltip(this.font(), sequences, drawX, drawY);
-		*///?} else
-		//this.screen.renderTooltip(this.graphics, sequences, drawX, drawY);
+		*///?} else {
+		/*if (this.screen != null) {
+			this.screen.renderTooltip(this.graphics, sequences, drawX, drawY);
+		}
+		*///?}
 	}
 
 	@Override

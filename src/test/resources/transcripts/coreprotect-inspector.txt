@@ -1,0 +1,7 @@
+----- CoreProtect ----- (x2/y63/z-6)
+0.00/h ago - Steve placed #4 (Cobblestone).
+0.50/h ago - Alex broke stone.
+1.00/d ago - #tnt broke dirt.
+----- CoreProtect ----- (x5/y12/z-40/world_nether)
+2.00/m ago - Steve broke netherrack.
+Page 1/2. View older data by typing "/co l <page>".

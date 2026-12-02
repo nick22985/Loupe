@@ -12,6 +12,7 @@ import com.nick22985.lib.platform.PlayerService;
 import com.nick22985.lib.platform.RegistryService;
 import com.nick22985.lib.platform.ResourceService;
 import com.nick22985.lib.platform.ScreenService;
+import com.nick22985.lib.platform.ScreenshotService;
 import com.nick22985.lib.platform.SoundService;
 import com.nick22985.lib.platform.SystemService;
 import com.nick22985.lib.platform.WorldService;
@@ -34,6 +35,7 @@ public final class FabricClientPlatform implements ClientPlatform {
 	private final NbtCompletionService completions = new FabricNbtCompletionService();
 	private final DataFixService dataFixes = new FabricDataFixService();
 	private final ResourceService resources = new FabricResourceService();
+	private final ScreenshotService screenshots = new FabricScreenshotService();
 
 	public McUiHost host() {
 		return this.host;
@@ -102,5 +104,10 @@ public final class FabricClientPlatform implements ClientPlatform {
 	@Override
 	public ResourceService resources() {
 		return this.resources;
+	}
+
+	@Override
+	public ScreenshotService screenshots() {
+		return this.screenshots;
 	}
 }

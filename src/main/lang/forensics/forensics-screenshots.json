@@ -1,0 +1,16 @@
+{
+  "module.name": "Screenshots",
+  "command.screenshot": "Takes a screenshot named after the selected edit's player, or the player you give",
+  "config.category.screenshots": "Screenshots",
+  "config.player_folder": "Player folder",
+  "config.player_folder.desc": "Save into a folder named after the player",
+  "config.player_suffix": "Player suffix",
+  "config.player_suffix.desc": "Add the player's name to the end of the file name",
+  "config.date_folder": "Date folder",
+  "config.date_folder.desc": "Save into a folder for each day",
+  "key.forensics.screenshot": "Forensics screenshot",
+  "screenshot.saved": "Saved screenshot %s",
+  "screenshot.open": "Click to open the screenshot",
+  "screenshot.failed": "Couldn't save the screenshot: %s",
+  "screenshot.no_name": "Couldn't find a free screenshot name"
+}

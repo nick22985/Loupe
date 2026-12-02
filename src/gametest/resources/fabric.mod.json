@@ -18,11 +18,18 @@
       "com.nick22985.lib.gametest.ModelsGameTest",
       "com.nick22985.lib.gametest.TabGameTest",
       "com.nick22985.lib.gametest.FileGameTest",
-      "com.nick22985.lib.gametest.SettingsGameTest"
+      "com.nick22985.lib.gametest.SettingsGameTest",
+      "com.nick22985.lib.gametest.RenderGameTest",
+      "com.nick22985.lib.gametest.ForensicsGameTest",
+      "com.nick22985.lib.gametest.ForensicsRenderGameTest",
+      "com.nick22985.lib.gametest.CoreProtectGameTest",
+      "com.nick22985.lib.gametest.ForensicsScreenGameTest",
+      "com.nick22985.lib.gametest.ForensicsExtrasGameTest"
     ]
   },
   "depends": {
     "nick22985lib": "*",
-    "nbteditor": "*"
+    "nbteditor": "*",
+    "forensics": "*"
   }
 }

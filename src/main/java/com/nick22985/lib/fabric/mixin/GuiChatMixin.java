@@ -2,6 +2,7 @@ package com.nick22985.lib.fabric.mixin;
 
 //? if <1.19 {
 /*import com.nick22985.lib.fabric.LibRuntime;
+import com.nick22985.lib.fabric.util.McChatUtil;
 import java.util.UUID;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.network.chat.ChatType;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiChatMixin {
 	@Inject(method = "handleChat", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$handleChat(ChatType type, Component message, UUID sender, CallbackInfo info) {
-		if (type != ChatType.CHAT && LibRuntime.INSTANCE.chatReceived(message, type == ChatType.GAME_INFO)) {
+		if (LibRuntime.INSTANCE.chatReceived(message, McChatUtil.kind(type), McChatUtil.sender(type, sender))) {
 			info.cancel();
 		}
 	}

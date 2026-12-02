@@ -137,6 +137,11 @@ public final class FabricRegistryService implements RegistryService {
 	}
 
 	@Override
+	public List<String> blockTag(String tagId) {
+		return McBlockUtil.tag(tagId);
+	}
+
+	@Override
 	public Map<String, String> defaultBlockState(String blockId) {
 		Block block = McBlockUtil.block(blockId);
 		return block == null ? Map.of() : McBlockUtil.properties(block.defaultBlockState());

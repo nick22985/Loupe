@@ -6,9 +6,11 @@ import com.nick22985.lib.fabric.item.FabricGameItem;
 import com.nick22985.lib.fabric.ui.HostScreen;
 import com.nick22985.lib.fabric.ui.McChatWarning;
 import com.nick22985.lib.fabric.ui.McTabBar;
+import com.nick22985.lib.fabric.util.McChatUtil;
 import com.nick22985.lib.fabric.util.McInputUtil;
 import com.nick22985.lib.fabric.util.McScreenUtil;
 import com.nick22985.lib.fabric.util.McTextUtil;
+import com.nick22985.lib.hook.ChatKind;
 import com.nick22985.lib.hook.ChatReceiveEvent;
 import com.nick22985.lib.hook.ClientTickEvent;
 import com.nick22985.lib.hook.CoreHooks;
@@ -22,6 +24,7 @@ import com.nick22985.lib.hook.WorldJoinEvent;
 import com.nick22985.lib.hook.WorldLeaveEvent;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.net.NetService;
+import com.nick22985.lib.platform.PlayerInfo;
 import com.nick22985.lib.platform.WorldService;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.HoveredItem;
@@ -98,8 +101,10 @@ public final class FabricClientHooks {
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> this.tooltip(stack, lines, flag.isAdvanced()));
 		//?} else
 		//ItemTooltipCallback.EVENT.register((stack, flag, lines) -> this.tooltip(stack, lines, flag.isAdvanced()));
-		//? if >=1.19.3
-		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !this.chat(message, overlay));
+		//? if >=1.19.3 {
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> !this.chat(message, overlay ? ChatKind.OVERLAY : ChatKind.SYSTEM, null));
+		ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, timestamp) -> !this.chat(message, ChatKind.PLAYER, McChatUtil.sender(sender)));
+		//?}
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			//? if >=1.21.9 {
 			ScreenKeyboardEvents.allowKeyPress(screen).register((target, event) -> !this.screenKey(target, new KeyInput(McInputUtil.toCore(event.key(), event.keycode()), event.keycode(), McInputUtil.modifiers(event.modifiers()))));
@@ -182,12 +187,20 @@ public final class FabricClientHooks {
 		hooks.fire(CoreHooks.FILES_DROP, new FilesDropEvent(paths, kind));
 	}
 
-	public boolean chat(Component message, boolean overlay) {
+	public boolean chat(Component message, ChatKind kind, PlayerInfo sender) {
 		Hooks hooks = this.hooks.get();
 		if (hooks == null || !hooks.has(CoreHooks.CHAT_RECEIVE)) {
 			return false;
 		}
-		return hooks.fire(CoreHooks.CHAT_RECEIVE, new ChatReceiveEvent(McTextUtil.fromMc(message), overlay)).cancelled();
+		ChatReceiveEvent event = hooks.fire(CoreHooks.CHAT_RECEIVE, new ChatReceiveEvent(McTextUtil.fromMc(message), kind, sender));
+		if (event.cancelled()) {
+			return true;
+		}
+		if (!event.replaced()) {
+			return false;
+		}
+		McChatUtil.show(McTextUtil.toMc(event.message()), kind);
+		return true;
 	}
 
 	private void tooltip(ItemStack stack, List<Component> lines, boolean advanced) {

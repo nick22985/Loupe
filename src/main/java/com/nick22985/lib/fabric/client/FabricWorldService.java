@@ -3,6 +3,7 @@ package com.nick22985.lib.fabric.client;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.item.FabricGameItem;
 import com.nick22985.lib.fabric.util.McBlockUtil;
+import com.nick22985.lib.fabric.util.McCameraUtil;
 import com.nick22985.lib.fabric.util.McEntityUtil;
 import com.nick22985.lib.fabric.util.McTagUtil;
 import com.nick22985.lib.fabric.util.McTextUtil;
@@ -10,6 +11,7 @@ import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.platform.BlockData;
 import com.nick22985.lib.platform.BlockHit;
 import com.nick22985.lib.platform.BlockPos;
+import com.nick22985.lib.platform.CameraView;
 import com.nick22985.lib.platform.EntityHit;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.platform.Hit;
@@ -44,6 +46,14 @@ public final class FabricWorldService implements WorldService {
 	@Override
 	public boolean present() {
 		return this.level() != null;
+	}
+
+	@Override
+	public CameraView camera() {
+		if (this.level() == null) {
+			return null;
+		}
+		return McCameraUtil.view(McCameraUtil.main());
 	}
 
 	@Override

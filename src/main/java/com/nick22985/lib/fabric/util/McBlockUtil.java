@@ -8,6 +8,15 @@ import java.util.Optional;
 import com.nick22985.lib.fabric.LibRuntime;
 import net.minecraft.core.registries.BuiltInRegistries;
 //builtin
+import net.minecraft.core.registries.Registries;
+//keys
+//? if >=1.18.2 {
+import net.minecraft.core.Holder;
+import net.minecraft.tags.TagKey;
+//?} else {
+/*import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.Tag;
+*///?}
 import net.minecraft.nbt.CompoundTag;
 //? if >=1.21.6 {
 import net.minecraft.util.ProblemReporter;
@@ -41,6 +50,27 @@ public final class McBlockUtil {
 			return null;
 		}
 		return BuiltInRegistries.BLOCK.getValue(key);
+	}
+
+	public static List<String> tag(String tagId) {
+		Identifier key = McIdUtil.tryParse(tagId);
+		List<String> out = new ArrayList<>();
+		if (key == null) {
+			return out;
+		}
+		//? if >=1.18.2 {
+		for (Holder<Block> holder : BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, key))) {
+			out.add(id(holder.value()));
+		}
+		//?} else {
+		/*Tag<Block> tag = BlockTags.getAllTags().getTag(key);
+		if (tag != null) {
+			for (Block block : tag.getValues()) {
+				out.add(id(block));
+			}
+		}
+		*///?}
+		return out;
 	}
 
 	public static String id(Block block) {

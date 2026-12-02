@@ -12,4 +12,6 @@ public interface ChatService {
 	void actionBar(Text text);
 
 	void longInput(BooleanSupplier enabled);
+
+	Text resolve(Text text);
 }

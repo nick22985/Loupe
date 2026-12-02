@@ -172,6 +172,7 @@ val generateKernelResources by tasks.registering {
 	val translationDir = rootProject.file("lang")
 	val nested = loomx.modJar.flatMap { it.archiveFileName }
 	inputs.files(modGroups.map { modsDir.resolve("$it/mod.properties") })
+	inputs.files(modGroups.map { group -> fileTree(modsDir.resolve("$group/resources")) })
 	inputs.files(englishFiles.map { it.second }.filter { it.exists() })
 	inputs.dir(translationDir).optional()
 	inputs.property("version", project.version.toString())
@@ -189,6 +190,10 @@ val generateKernelResources by tasks.registering {
 			val icon = modsDir.resolve("$group/icon.png")
 			if (icon.exists()) {
 				icon.copyTo(root.resolve("assets/$group/icon.png"))
+			}
+			val resources = modsDir.resolve("$group/resources")
+			if (resources.isDirectory) {
+				resources.copyRecursively(root)
 			}
 		}
 		val english = sortedMapOf<String, Any?>()

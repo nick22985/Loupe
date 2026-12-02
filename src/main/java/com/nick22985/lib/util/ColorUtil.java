@@ -140,6 +140,35 @@ public final class ColorUtil {
 		}
 	}
 
+	public static Integer parseArgb(String value) {
+		if (value == null) {
+			return null;
+		}
+		String hex = value.trim();
+		if (hex.startsWith("#")) {
+			hex = hex.substring(1);
+		} else if (hex.startsWith("0x") || hex.startsWith("0X")) {
+			hex = hex.substring(2);
+		}
+		if (hex.length() != 8) {
+			Integer rgb = parseHex(value);
+			return rgb == null ? null : rgb | 0xFF000000;
+		}
+		try {
+			return (int) Long.parseLong(hex, 16);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	public static String toArgbHex(int argb) {
+		return String.format("#%08X", argb);
+	}
+
+	public static int shade(int argb, float factor) {
+		return argb & 0xFF000000 | rgb(Math.round(red(argb) * factor), Math.round(green(argb) * factor), Math.round(blue(argb) * factor));
+	}
+
 	public static float luminance(int rgb) {
 		return (0.2126F * red(rgb) + 0.7152F * green(rgb) + 0.0722F * blue(rgb)) / 255.0F;
 	}

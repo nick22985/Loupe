@@ -1,0 +1,4 @@
+header lb-sum-header
+sum lb-sum minecraft:stone 0 412
+sum lb-sum minecraft:diamond_ore 2 18
+sum lb-sum minecraft:deepslate 0 3

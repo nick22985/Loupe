@@ -35,7 +35,7 @@ public final class CommandTree {
 		groups.put(CommandContribution.GET, this.group(CommandContribution.GET, context -> this.help.print(context, CommandContribution.GET)));
 		groups.put(CommandContribution.FACTORY, this.group(CommandContribution.FACTORY, context -> TargetCommandUtil.openEditor(this.ctx, TargetCommandUtil.heldOrTargeted(this.ctx), FactoryCommands.DEFAULT_TAB)));
 		boolean extreme = this.settings.extremeAliases();
-		for (CommandContribution contribution : this.ctx.registry(CommandContribution.REGISTRY).values()) {
+		for (CommandContribution contribution : CommandUtil.contributions(this.ctx)) {
 			if (contribution.root()) {
 				this.roots.put(contribution.node().name(), contribution.node());
 				continue;
@@ -53,14 +53,14 @@ public final class CommandTree {
 			CommandNode group = entry.getValue();
 			String name = entry.getKey();
 			CommandNode help = CommandNode.literal(HELP).executes(context -> this.help.print(context, name));
-			for (HelpTopic topic : this.ctx.registry(HelpTopic.REGISTRY).values()) {
+			for (HelpTopic topic : CommandUtil.helpTopics(this.ctx)) {
 				if (name.equals(topic.group()) && help.child(topic.name()) == null) {
 					help.then(CommandNode.literal(topic.name()).executes(context -> this.help.topic(context, topic)));
 				}
 			}
 			group.then(help);
 			if (extreme) {
-				for (CommandContribution contribution : this.ctx.registry(CommandContribution.REGISTRY).values()) {
+				for (CommandContribution contribution : CommandUtil.contributions(this.ctx)) {
 					String alias = contribution.alias();
 					if (name.equals(contribution.group()) && alias != null && group.child(alias) == null) {
 						group.then(contribution.node().renamed(alias));
@@ -74,7 +74,7 @@ public final class CommandTree {
 			extra.put(NbtCommands.ALIAS, groups.get(CommandContribution.NBT).renamed(NbtCommands.ALIAS));
 			extra.put(GetCommands.ALIAS, groups.get(CommandContribution.GET).renamed(GetCommands.ALIAS));
 			extra.put(FactoryCommands.ALIAS, groups.get(CommandContribution.FACTORY).renamed(FactoryCommands.ALIAS));
-			for (CommandContribution contribution : this.ctx.registry(CommandContribution.REGISTRY).values()) {
+			for (CommandContribution contribution : CommandUtil.contributions(this.ctx)) {
 				if (contribution.root() && contribution.alias() != null) {
 					extra.put(contribution.alias(), contribution.node().renamed(contribution.alias()));
 				}

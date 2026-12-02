@@ -9,6 +9,8 @@ import java.util.List;
 public interface WorldService {
 	boolean present();
 
+	CameraView camera();
+
 	String dimension();
 
 	Hit targeted(double reach, boolean includeFluids);

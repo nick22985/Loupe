@@ -27,6 +27,11 @@ public final class FabricChatService implements ChatService {
 	}
 
 	@Override
+	public Text resolve(Text text) {
+		return McTextUtil.resolved(text);
+	}
+
+	@Override
 	public void actionBar(Text text) {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) {

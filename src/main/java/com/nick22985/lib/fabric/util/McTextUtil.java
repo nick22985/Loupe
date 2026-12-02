@@ -4,6 +4,7 @@ import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.text.LiteralContent;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.text.TextDialect;
+import com.nick22985.lib.util.ClickEventUtil;
 import com.nick22985.lib.util.TextCodecUtil;
 //? if >=1.20.5 {
 import com.google.gson.JsonElement;
@@ -18,9 +19,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.locale.Language;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+//? if >=1.19
+import net.minecraft.network.chat.contents.TranslatableContents;
 //? if <1.19 {
 /*import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
@@ -76,15 +80,54 @@ public final class McTextUtil {
 		if (cached != null) {
 			return cached;
 		}
-		Component built = fromJsonComponent(TextCodecUtil.toJson(text, dialect()));
+		boolean files = ClickEventUtil.hasFileClick(text);
+		Component built = fromJsonComponent(TextCodecUtil.toJson(files ? ClickEventUtil.markFileClicks(text) : text, dialect()));
 		if (built == null) {
 			built = literal(text.plain());
+		} else if (files) {
+			restoreFileClicks(built);
 		}
 		if (COMPONENTS.size() >= CACHE_LIMIT) {
 			COMPONENTS.clear();
 		}
 		COMPONENTS.put(text, built);
 		return built;
+	}
+
+	private static void restoreFileClicks(Component component) {
+		if (component instanceof MutableComponent mutable) {
+			String file = ClickEventUtil.markedFile(clipboardValue(mutable.getStyle().getClickEvent()));
+			if (file != null) {
+				mutable.setStyle(mutable.getStyle().withClickEvent(openFile(file)));
+			}
+		}
+		//? if >=1.19 {
+		if (component.getContents() instanceof TranslatableContents translatable) {
+		//?} else
+		//if (component instanceof TranslatableComponent translatable) {
+			for (Object arg : translatable.getArgs()) {
+				if (arg instanceof Component argComponent) {
+					restoreFileClicks(argComponent);
+				}
+			}
+		}
+		for (Component sibling : component.getSiblings()) {
+			restoreFileClicks(sibling);
+		}
+	}
+
+	private static String clipboardValue(ClickEvent click) {
+		//? if >=1.21.5 {
+		return click instanceof ClickEvent.CopyToClipboard copy ? copy.value() : null;
+		//?} else
+		//return click != null && click.getAction() == ClickEvent.Action.COPY_TO_CLIPBOARD ? click.getValue() : null;
+	}
+
+	private static ClickEvent openFile(String path) {
+		//? if >=1.21.5 {
+		return new ClickEvent.OpenFile(path);
+		//?} else
+		//return new ClickEvent(ClickEvent.Action.OPEN_FILE, path);
 	}
 
 	public static FormattedCharSequence sequence(Text text) {
