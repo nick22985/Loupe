@@ -24,11 +24,15 @@ public record PatternPack(String id, String name, List<String> commands, List<Da
 	private static final String BLOCK_SEPARATOR = "blockSeparator";
 
 	public static PatternPack fromResource(String path) throws IOException, PackException {
+		return fromJson(resourceJson(path));
+	}
+
+	public static String resourceJson(String path) throws IOException {
 		try (InputStream in = PatternPack.class.getClassLoader().getResourceAsStream(path)) {
 			if (in == null) {
 				throw new IOException("Missing " + path);
 			}
-			return fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
 

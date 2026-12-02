@@ -11,7 +11,9 @@ import com.nick22985.forensics.api.source.EditFound;
 import com.nick22985.forensics.api.source.LogParser;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.forensics.api.source.PackExample;
+import com.nick22985.forensics.api.source.PackException;
 import com.nick22985.forensics.api.source.ParseResult;
+import com.nick22985.forensics.api.source.PatternPack;
 import com.nick22985.forensics.api.util.ParseResultUtil;
 import com.nick22985.forensics.api.util.TabUtil;
 import com.nick22985.lib.module.ModuleContext;
@@ -25,7 +27,11 @@ import com.nick22985.lib.ui.widget.Row;
 import com.nick22985.lib.ui.widget.RowList;
 import com.nick22985.lib.ui.widget.TextArea;
 import com.nick22985.lib.util.DrawUtil;
+import com.nick22985.lib.util.ModalUtil;
 import com.nick22985.lib.util.WidgetSizeUtil;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +50,10 @@ public final class SourcesTab implements ForensicsTab {
 	private RowList results;
 	private int lines;
 	private int matched;
+	private boolean editing;
+	private String draft;
+	private Button save;
+	private TabHost screen;
 
 	public SourcesTab(ModuleContext ctx) {
 		this.ctx = ctx;
@@ -71,6 +81,7 @@ public final class SourcesTab implements ForensicsTab {
 
 	@Override
 	public void build(TabHost screen, Rect area) {
+		this.screen = screen;
 		Sources sources = this.ctx.services().get(Sources.class);
 		List<LogSource> all = sources.all();
 		if (all.isEmpty()) {
@@ -82,11 +93,33 @@ public final class SourcesTab implements ForensicsTab {
 		}
 		screen.add(new Dropdown<>(all, this.source, candidate -> Text.literal(candidate.displayName()), candidate -> {
 			this.source = candidate;
-			this.run();
+			this.draft = null;
+			screen.rebuild();
 		})).bounds(area.x(), area.y(), SOURCE_WIDTH, Theme.BUTTON_HEIGHT);
+		Text modeLabel = this.ctx.tr(this.editing ? "sources.test" : "sources.edit");
+		Button mode = screen.add(new Button(modeLabel, () -> {
+			this.editing = !this.editing;
+			screen.rebuild();
+		}));
+		mode.bounds(area.x() + SOURCE_WIDTH + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), modeLabel), Theme.BUTTON_HEIGHT);
+		mode.tooltip(this.ctx.tr(this.editing ? "sources.test.desc" : "sources.edit.desc"));
+		int top = area.y() + Theme.BUTTON_HEIGHT + Theme.GAP;
+		int half = (area.width() - Theme.GAP) / 2;
+		this.results = screen.add(new RowList().gap(1));
+		this.results.bounds(area.x() + half + Theme.GAP, top, area.width() - half - Theme.GAP, area.bottom() - top);
+		if (this.editing) {
+			this.buildEditor(screen, area, mode.right(), top, half);
+		} else {
+			this.buildTester(screen, area, mode.right(), top, half);
+		}
+		screen.footerNote(() -> this.ctx.tr(this.editing ? "sources.edit_note" : "sources.note", this.source.displayName(), this.server() == null ? "-" : this.server()));
+		this.run();
+	}
+
+	private void buildTester(TabHost screen, Rect area, int x, int top, int half) {
 		Text examplesLabel = this.ctx.tr("sources.examples");
 		Button examples = screen.add(new Button(examplesLabel, this::examples));
-		examples.bounds(area.x() + SOURCE_WIDTH + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), examplesLabel), Theme.BUTTON_HEIGHT);
+		examples.bounds(x + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), examplesLabel), Theme.BUTTON_HEIGHT);
 		examples.tooltip(this.ctx.tr("sources.examples.desc"));
 		Text clearLabel = this.ctx.tr("sources.clear");
 		Button clear = screen.add(new Button(clearLabel, () -> {
@@ -97,17 +130,74 @@ public final class SourcesTab implements ForensicsTab {
 		clear.bounds(examples.right() + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), clearLabel), Theme.BUTTON_HEIGHT);
 		screen.add(new Label(() -> this.ctx.tr("sources.status", this.matched, this.lines)).color(Theme.FAINT))
 			.bounds(clear.right() + Theme.GAP * 2, area.y() + 4, area.right() - clear.right() - Theme.GAP * 2, Theme.ROW);
-		int top = area.y() + Theme.BUTTON_HEIGHT + Theme.GAP;
-		int half = (area.width() - Theme.GAP) / 2;
 		this.area = screen.add(new TextArea().lineNumbers(true).placeholder(this.ctx.tr("sources.placeholder")).value(this.input).onChange(value -> {
 			this.input = value;
 			this.run();
 		}));
 		this.area.bounds(area.x(), top, half, area.bottom() - top);
-		this.results = screen.add(new RowList().gap(1));
-		this.results.bounds(area.x() + half + Theme.GAP, top, area.width() - half - Theme.GAP, area.bottom() - top);
-		screen.footerNote(() -> this.ctx.tr("sources.note", this.source.displayName()));
-		this.run();
+	}
+
+	private void buildEditor(TabHost screen, Rect area, int x, int top, int half) {
+		Sources sources = this.ctx.services().get(Sources.class);
+		String server = this.server();
+		if (this.draft == null) {
+			try {
+				this.draft = sources.packJson(this.source, server);
+			} catch (IOException e) {
+				this.draft = "";
+			}
+		}
+		Text saveLabel = this.ctx.tr("sources.save");
+		this.save = screen.add(new Button(saveLabel, this::save));
+		this.save.bounds(x + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), saveLabel), Theme.BUTTON_HEIGHT);
+		this.save.tooltip(this.ctx.tr("sources.save.desc"));
+		Text resetLabel = this.ctx.tr("sources.reset");
+		Button reset = screen.add(new Button(resetLabel, this::reset));
+		reset.bounds(this.save.right() + Theme.GAP, area.y(), WidgetSizeUtil.buttonWidth(screen.host(), resetLabel), Theme.BUTTON_HEIGHT);
+		reset.tooltip(this.ctx.tr("sources.reset.desc"));
+		reset.enabled(server != null && Files.isRegularFile(sources.serverOverride(this.source.id(), server)));
+		Path file = sources.overrideFile(this.source.id(), server);
+		Text origin = file == null ? this.ctx.tr("sources.origin.bundled") : Text.literal(file.getFileName().toString());
+		screen.add(new Label(origin).color(Theme.FAINT))
+			.bounds(reset.right() + Theme.GAP * 2, area.y() + 4, area.right() - reset.right() - Theme.GAP * 2, Theme.ROW);
+		this.area = screen.add(new TextArea().lineNumbers(true).value(this.draft).onChange(value -> {
+			this.draft = value;
+			this.run();
+		}));
+		this.area.bounds(area.x(), top, half, area.bottom() - top);
+	}
+
+	private String server() {
+		return this.ctx.services().get(Sessions.class).server();
+	}
+
+	private void save() {
+		String server = this.server();
+		if (server == null) {
+			return;
+		}
+		try {
+			this.ctx.services().get(Sources.class).saveOverride(this.source, server, this.draft);
+			this.screen.host().toast(this.ctx.tr("sources.saved"), Text.literal(this.source.displayName()));
+		} catch (IOException | PackException e) {
+			ModalUtil.error(this.screen.screen(), this.ctx.tr("sources.save"), Text.literal(e.getMessage()));
+		}
+	}
+
+	private void reset() {
+		String server = this.server();
+		if (server == null) {
+			return;
+		}
+		ModalUtil.confirmDanger(this.screen.screen(), this.ctx.tr("sources.reset"), this.ctx.tr("sources.reset.confirm", this.source.displayName(), server), this.ctx.tr("sources.reset"), () -> {
+			try {
+				this.ctx.services().get(Sources.class).resetOverride(this.source, server);
+				this.draft = null;
+				this.screen.rebuild();
+			} catch (IOException e) {
+				ModalUtil.error(this.screen.screen(), this.ctx.tr("sources.reset"), Text.literal(e.getMessage()));
+			}
+		});
 	}
 
 	private LogSource initial(Sources sources) {
@@ -139,7 +229,12 @@ public final class SourcesTab implements ForensicsTab {
 	}
 
 	private void run() {
-		LogParser parser = this.source.parser(this.ctx.services().get(Sources.class).context());
+		if (this.editing) {
+			this.check();
+			return;
+		}
+		Sources sources = this.ctx.services().get(Sources.class);
+		LogParser parser = sources.effective(this.source, this.server()).parser(sources.context());
 		Instant now = Instant.now();
 		String[] lines = this.input.split("\n", -1);
 		List<Row> rows = new ArrayList<>();
@@ -167,6 +262,31 @@ public final class SourcesTab implements ForensicsTab {
 		}
 		if (rows.isEmpty()) {
 			rows.add(TabUtil.textRow(this.ctx.tr("sources.empty"), Theme.FAINT));
+		}
+		this.results.rows(rows);
+	}
+
+	private void check() {
+		List<Row> rows = new ArrayList<>();
+		PatternPack pack;
+		try {
+			pack = PatternPack.fromJson(this.draft == null ? "" : this.draft);
+		} catch (PackException e) {
+			rows.add(TabUtil.textRow(this.ctx.tr("sources.invalid", e.getMessage()), Theme.RED));
+			this.results.rows(rows);
+			this.save.enabled(false);
+			return;
+		}
+		boolean sameId = pack.id().equals(this.source.id());
+		this.save.enabled(sameId && this.server() != null);
+		if (!sameId) {
+			rows.add(TabUtil.textRow(this.ctx.tr("sources.wrong_id", this.source.id()), Theme.RED));
+		}
+		List<PackExample> examples = pack.examples();
+		List<String> failures = pack.check(examples);
+		rows.add(TabUtil.textRow(this.ctx.tr("sources.valid", pack.rules().size(), examples.size() - failures.size(), examples.size()), failures.isEmpty() ? Theme.GREEN : Theme.GOLD));
+		for (String failure : failures) {
+			rows.add(TabUtil.textRow(Text.literal(failure), Theme.RED));
 		}
 		this.results.rows(rows);
 	}

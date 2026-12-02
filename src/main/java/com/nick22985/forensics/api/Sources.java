@@ -19,6 +19,7 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class Sources {
+	private static final String JSON = ".json";
 	private final Registry<LogSource> registry;
 	private final Path overrides;
 	private final Log log;
@@ -73,12 +74,59 @@ public final class Sources {
 		return this.revision;
 	}
 
-	private LogSource override(LogSource bundled, String server) {
-		Path file = server == null ? null : this.overrides.resolve(bundled.id() + "@" + SessionFileUtil.folderName(server) + ".json");
+	public Path serverOverride(String id, String server) {
+		return this.overrides.resolve(id + "@" + SessionFileUtil.folderName(server) + JSON);
+	}
+
+	public Path overrideFile(String id, String server) {
+		Path file = server == null ? null : this.serverOverride(id, server);
 		if (file == null || !Files.isRegularFile(file)) {
-			file = this.overrides.resolve(bundled.id() + ".json");
+			file = this.overrides.resolve(id + JSON);
 		}
-		if (!Files.isRegularFile(file)) {
+		return Files.isRegularFile(file) ? file : null;
+	}
+
+	public String packJson(LogSource bundled, String server) throws IOException {
+		Path file = this.overrideFile(bundled.id(), server);
+		if (file != null) {
+			return Files.readString(file, StandardCharsets.UTF_8);
+		}
+		return PatternPack.resourceJson(PatternPack.FOLDER + bundled.id() + JSON);
+	}
+
+	public LogSource effective(LogSource bundled, String server) {
+		return this.override(bundled, server);
+	}
+
+	public PatternPack saveOverride(LogSource bundled, String server, String json) throws IOException, PackException {
+		PatternPack pack = PatternPack.fromJson(json);
+		if (!pack.id().equals(bundled.id())) {
+			throw new PackException("the id must stay " + bundled.id());
+		}
+		Path file = this.serverOverride(bundled.id(), server);
+		Files.createDirectories(file.getParent());
+		Files.writeString(file, json, StandardCharsets.UTF_8);
+		this.reload(bundled, server);
+		return pack;
+	}
+
+	public boolean resetOverride(LogSource bundled, String server) throws IOException {
+		boolean removed = Files.deleteIfExists(this.serverOverride(bundled.id(), server));
+		this.reload(bundled, server);
+		return removed;
+	}
+
+	private void reload(LogSource bundled, String server) {
+		if (this.active != null && this.active.id().equals(bundled.id())) {
+			this.activate(bundled, server);
+		} else {
+			this.revision++;
+		}
+	}
+
+	private LogSource override(LogSource bundled, String server) {
+		Path file = this.overrideFile(bundled.id(), server);
+		if (file == null) {
 			return bundled;
 		}
 		try {

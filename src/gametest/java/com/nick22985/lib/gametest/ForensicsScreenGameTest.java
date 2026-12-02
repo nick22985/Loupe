@@ -9,6 +9,7 @@ import com.nick22985.forensics.api.SessionFiles;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.Sources;
 import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.api.source.PackException;
 import com.nick22985.forensics.screens.ForensicsScreen;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.module.Kernel;
@@ -17,6 +18,10 @@ import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
 import com.nick22985.lib.ui.WidgetGroup;
 import com.nick22985.lib.ui.widget.Button;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,10 +32,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Minecraft;
 
 /**
  * @author nick22985 Created on 12/2/26 for NBT-Editor
@@ -75,6 +76,28 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 					context.waitTicks(5);
 				}
 				context.takeScreenshot("screen-" + tab);
+			}
+
+			this.open(context, kernel, "sources");
+			this.press(context, "sources.edit");
+			context.waitTicks(5);
+			context.takeScreenshot("screen-sources-edit");
+			String renamed = context.computeOnClient(client -> {
+				Sources sources = services.get(Sources.class);
+				LogSource bundled = sources.find("logblock");
+				String server = services.get(Sessions.class).server();
+				try {
+					String json = sources.packJson(bundled, server);
+					sources.saveOverride(bundled, server, json.replace("\"name\": \"LogBlock\"", "\"name\": \"LogBlock edited\""));
+					String name = sources.active().displayName();
+					sources.resetOverride(bundled, server);
+					return name + "|" + sources.active().displayName();
+				} catch (IOException | PackException e) {
+					return e.toString();
+				}
+			});
+			if (!renamed.equals("LogBlock edited|LogBlock")) {
+				throw new AssertionError("Saving and resetting a pack override gave " + renamed);
 			}
 
 			this.open(context, kernel, "players");
