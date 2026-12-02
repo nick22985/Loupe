@@ -1,5 +1,6 @@
 {
   "module.name": "Display",
+  "area.label": "Queried area %1$s×%1$s",
   "config.category.display": "Display",
   "config.shown": "Show Forensics in the world",
   "config.shown.desc": "Turns every Forensics drawing on or off",

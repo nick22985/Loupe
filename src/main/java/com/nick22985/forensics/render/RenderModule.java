@@ -1,6 +1,7 @@
 package com.nick22985.forensics.render;
 
 import com.nick22985.forensics.api.Display;
+import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.lib.module.Module;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.render.WorldLayer;
@@ -34,6 +35,7 @@ public final class RenderModule implements Module {
 		ctx.register(WorldLayer.REGISTRY, "forensics_labels", new LabelsLayer(state));
 		ctx.register(WorldLayer.REGISTRY, "forensics_annotations", new AnnotationsLayer(state));
 		ctx.register(WorldLayer.REGISTRY, "forensics_cursor", new CursorLayer(state));
+		ctx.register(WorldLayer.REGISTRY, "forensics_area", new AreaLayer(ctx, ctx.services().get(QueryArea.class)));
 		new HudReadout(ctx, state).register();
 		new DisplayCommands(ctx, state).register();
 		new DisplayKeys(ctx, state).register();

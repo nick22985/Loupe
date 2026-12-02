@@ -14,6 +14,9 @@
     "post": "/lb player {player} since {time} coords limit {count}",
     "sum": "/lb player {player} since {from} before {to} block {blocks} sum blocks",
     "probe": "/lb coords limit 1",
+    "area": "/lb area {radius} since {since}{player}{blocks} coords",
+    "area_player": " player {player}",
+    "area_blocks": " block {blocks}",
     "timeFormat": "dd.MM.yyyy HH:mm:ss",
     "blockSeparator": " "
   },

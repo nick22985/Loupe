@@ -3,6 +3,7 @@ package com.nick22985.lib.gametest;
 import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.BlockId;
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.forensics.api.Reports;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.TimePrecision;
@@ -135,6 +136,15 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
+
+			this.run(context, kernel, "forensics source logblock");
+			this.run(context, kernel, "forensics area 3 1h -");
+			if (!context.computeOnClient(client -> services.get(QueryArea.class).active())) {
+				throw new AssertionError("/forensics area didn't mark the queried area");
+			}
+			context.takeScreenshot("forensics-area");
+			this.run(context, kernel, "forensics area clear");
+			this.run(context, kernel, "forensics source auto");
 		}
 	}
 

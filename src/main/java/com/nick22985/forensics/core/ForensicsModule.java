@@ -7,6 +7,7 @@ import com.nick22985.forensics.api.OreIndex;
 import com.nick22985.forensics.api.OreKinds;
 import com.nick22985.forensics.api.PlayerColours;
 import com.nick22985.forensics.api.Ratios;
+import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfiles;
@@ -22,6 +23,7 @@ import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.forensics.api.source.ParserContext;
 import com.nick22985.forensics.core.commands.AnnotationCommands;
+import com.nick22985.forensics.core.commands.AreaCommands;
 import com.nick22985.forensics.core.commands.CalcCommands;
 import com.nick22985.forensics.core.commands.ConfigCommands;
 import com.nick22985.forensics.core.commands.EditCommands;
@@ -68,6 +70,7 @@ public final class ForensicsModule implements Module {
 		sessions.worlds(settings.worldMap());
 		Selection selection = ctx.services().provide(Selection.class, new Selection());
 		Undo undo = ctx.services().provide(Undo.class, new Undo());
+		QueryArea area = ctx.services().provide(QueryArea.class, new QueryArea());
 		BlockNames names = ctx.services().provide(BlockNames.class, this.blockNames(ctx));
 		SessionFiles files = ctx.services().provide(SessionFiles.class, new SessionFiles(ctx.dataDir().resolve(SESSIONS)));
 		ServerProfiles profiles = ctx.services().provide(ServerProfiles.class, new ServerProfiles(ctx.dataDir().resolve(SERVERS)));
@@ -97,9 +100,11 @@ public final class ForensicsModule implements Module {
 		ctx.hooks().on(CoreHooks.WORLD_LEAVE, event -> {
 			selection.clear();
 			undo.clear();
+			area.clear();
 		});
 
 		new QueryCommands(ctx, time, selector).register();
+		new AreaCommands(ctx).register();
 		new SelectionCommands(ctx).register();
 		new EditCommands(ctx).register();
 		new AnnotationCommands(ctx).register();

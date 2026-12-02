@@ -12,7 +12,11 @@
   "queries": {
     "page": "/co l {page}",
     "pre": "/co l u:{player} t:{window}",
-    "post": "/co l u:{player} t:{ago}"
+    "post": "/co l u:{player} t:{ago}",
+    "area": "/co l r:{radius} t:{since}{player}{blocks}",
+    "area_player": " u:{player}",
+    "area_blocks": " b:{blocks}",
+    "blockSeparator": ","
   },
   "rules": [
     {

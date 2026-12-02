@@ -20,6 +20,9 @@ public final class QueryTemplates {
 	public static final String POST = "post";
 	public static final String SUM = "sum";
 	public static final String PROBE = "probe";
+	public static final String AREA = "area";
+	public static final String AREA_PLAYER = "area_player";
+	public static final String AREA_BLOCKS = "area_blocks";
 	public static final String DEFAULT_TIME_FORMAT = "dd.MM.yyyy HH:mm:ss";
 	private final Map<String, String> templates;
 	private final DateTimeFormatter timeFormat;
@@ -56,19 +59,25 @@ public final class QueryTemplates {
 	}
 
 	public String sum(String player, Instant from, Instant to, List<String> blocks, ZoneId zone, Instant now) {
-		List<String> names = new ArrayList<>();
-		for (String block : blocks) {
-			int colon = block.indexOf(':');
-			names.add(colon < 0 ? block : block.substring(colon + 1));
-		}
 		Map<String, String> values = new HashMap<>();
 		values.put("player", player);
 		values.put("from", this.timeFormat.format(from.atZone(zone)));
 		values.put("to", this.timeFormat.format(to.atZone(zone)));
 		values.put("from_ago", this.ago(from, now));
 		values.put("to_ago", this.ago(to, now));
-		values.put("blocks", String.join(this.blockSeparator, names));
+		values.put("blocks", this.names(blocks));
 		return this.fill(SUM, values);
+	}
+
+	public String area(int radius, Duration since, String player, List<String> blocks) {
+		Map<String, String> values = new HashMap<>();
+		values.put("radius", Integer.toString(radius));
+		values.put("since", Math.max(1, since.toMinutes()) + "m");
+		String playerPart = player == null || player.isBlank() ? null : this.fill(AREA_PLAYER, Map.of("player", player.trim()));
+		String blockPart = blocks == null || blocks.isEmpty() ? null : this.fill(AREA_BLOCKS, Map.of("blocks", this.names(blocks)));
+		values.put("player", playerPart == null ? "" : playerPart);
+		values.put("blocks", blockPart == null ? "" : blockPart);
+		return this.fill(AREA, values);
 	}
 
 	public String probe() {
@@ -83,6 +92,15 @@ public final class QueryTemplates {
 		values.put("ago", this.ago(time, now));
 		values.put("window", this.ago(time.minus(Duration.ofHours(1)), now));
 		return this.fill(name, values);
+	}
+
+	private String names(List<String> blocks) {
+		List<String> names = new ArrayList<>();
+		for (String block : blocks) {
+			int colon = block.indexOf(':');
+			names.add(colon < 0 ? block : block.substring(colon + 1));
+		}
+		return String.join(this.blockSeparator, names);
 	}
 
 	private String ago(Instant time, Instant now) {
