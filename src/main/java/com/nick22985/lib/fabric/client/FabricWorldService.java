@@ -19,14 +19,18 @@ import com.nick22985.lib.platform.PickListener;
 import com.nick22985.lib.platform.WorldService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -102,6 +106,46 @@ public final class FabricWorldService implements WorldService {
 		BlockEntity blockEntity = level.getBlockEntity(mcPos);
 		CompoundTag tag = blockEntity == null ? null : McTagUtil.fromMc(McBlockUtil.saveBlockEntity(blockEntity));
 		return new BlockData(McBlockUtil.id(state), McBlockUtil.properties(state), tag);
+	}
+
+	@Override
+	public boolean setClientBlock(BlockPos pos, BlockData block) {
+		ClientLevel level = this.level();
+		if (level == null) {
+			return false;
+		}
+		net.minecraft.core.BlockPos mcPos = McBlockUtil.toMc(pos);
+		if (!level.hasChunkAt(mcPos)) {
+			return false;
+		}
+		BlockState state = McBlockUtil.state(block.blockId(), block.properties());
+		level.setBlock(mcPos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		if (block.blockEntity() != null) {
+			BlockEntity blockEntity = level.getBlockEntity(mcPos);
+			if (blockEntity != null) {
+				McBlockUtil.loadBlockEntity(blockEntity, McTagUtil.toMc(block.blockEntity()));
+			}
+		}
+		return true;
+	}
+
+	@Override
+	public void blockEffect(BlockPos pos, String blockId, boolean placed) {
+		ClientLevel level = this.level();
+		if (level == null) {
+			return;
+		}
+		net.minecraft.core.BlockPos mcPos = McBlockUtil.toMc(pos);
+		BlockState state = McBlockUtil.state(blockId, Map.of());
+		if (state.isAir()) {
+			return;
+		}
+		if (placed) {
+			SoundType sound = state.getSoundType();
+			level.playLocalSound(mcPos.getX() + 0.5, mcPos.getY() + 0.5, mcPos.getZ() + 0.5, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F, false);
+		} else {
+			level.levelEvent(2001, mcPos, Block.getId(state));
+		}
 	}
 
 	@Override

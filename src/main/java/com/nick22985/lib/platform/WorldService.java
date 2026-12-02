@@ -17,6 +17,10 @@ public interface WorldService {
 
 	BlockData clientBlock(BlockPos pos);
 
+	boolean setClientBlock(BlockPos pos, BlockData block);
+
+	void blockEffect(BlockPos pos, String blockId, boolean placed);
+
 	CompoundTag clientEntity(int networkId);
 
 	boolean isSingleplayer();

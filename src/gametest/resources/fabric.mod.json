@@ -24,7 +24,8 @@
       "com.nick22985.lib.gametest.ForensicsRenderGameTest",
       "com.nick22985.lib.gametest.CoreProtectGameTest",
       "com.nick22985.lib.gametest.ForensicsScreenGameTest",
-      "com.nick22985.lib.gametest.ForensicsExtrasGameTest"
+      "com.nick22985.lib.gametest.ForensicsExtrasGameTest",
+      "com.nick22985.lib.gametest.ForensicsTimelineGameTest"
     ]
   },
   "depends": {

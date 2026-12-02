@@ -7,6 +7,7 @@ import com.nick22985.forensics.api.PlayerColours;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.Sessions;
+import com.nick22985.forensics.api.Timeline;
 import com.nick22985.forensics.render.util.RenderUtil;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.CameraView;
@@ -42,7 +43,7 @@ public final class RenderState {
 
 	public long revision() {
 		Session session = this.session();
-		RenderKey key = new RenderKey(session, session == null ? 0 : session.revision(), this.settings.revision(), this.selection().revision(), this.colours().revision(), this.redraws);
+		RenderKey key = new RenderKey(session, session == null ? 0 : session.revision(), this.settings.revision(), this.selection().revision(), this.colours().revision(), this.timelineRevision(), this.redraws);
 		Position camera = this.camera();
 		boolean moved = camera != null && (this.built == null || RenderUtil.distanceSquared(camera, this.built) > MOVE * MOVE);
 		if (!key.equals(this.key) || moved) {
@@ -53,6 +54,15 @@ public final class RenderState {
 			this.revision++;
 		}
 		return this.revision;
+	}
+
+	private long timelineRevision() {
+		Timeline timeline = this.timeline();
+		return timeline == null ? 0 : timeline.revision();
+	}
+
+	public Timeline timeline() {
+		return this.ctx.services().find(Timeline.class).orElse(null);
 	}
 
 	public Session session() {
@@ -102,6 +112,10 @@ public final class RenderState {
 			return false;
 		}
 		if (!session.filter().test(edit)) {
+			return false;
+		}
+		Timeline timeline = this.timeline();
+		if (timeline != null && timeline.active() && !timeline.applied(edit)) {
 			return false;
 		}
 		return !this.settings.onlyOres() || this.ores().kinds().kind(edit.block()) != null;
