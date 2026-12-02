@@ -1,0 +1,8 @@
+{
+  "module.name": "Reports",
+  "command.report": "Writes a case file for this session: a Markdown report, a CSV of every edit and a screenshot",
+  "written": "Report written to %s",
+  "open": "Click to open the report folder",
+  "screenshot_failed": "The report was written but the screenshot failed: %s",
+  "error.empty": "There are no visible edits in this session to report on."
+}

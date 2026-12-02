@@ -4,6 +4,7 @@ import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.ForensicsTab;
+import com.nick22985.forensics.api.Reports;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfile;
 import com.nick22985.forensics.api.ServerProfiles;
@@ -100,6 +101,9 @@ public final class SessionsTab implements ForensicsTab {
 		this.list = screen.add(new RowList());
 		this.list.bounds(area.x(), area.y(), formX - Theme.GAP * 2 - area.x(), area.height());
 		this.form(screen, formX, area.y());
+		if (this.ctx.services().find(Reports.class).isPresent()) {
+			screen.footer(this.ctx.tr("sessions.report"), this::writeReport);
+		}
 		screen.footer(this.ctx.tr("sessions.paste"), this::paste);
 		screen.footer(this.ctx.tr("sessions.share"), this::share);
 		screen.footer(this.ctx.tr("sessions.expire"), this::expire);
@@ -261,6 +265,19 @@ public final class SessionsTab implements ForensicsTab {
 			Path path = archive.export(server, name.trim());
 			this.screen.host().toast(this.ctx.tr("sessions.exported"), Text.literal(path.getFileName().toString()));
 			this.ctx.client().system().openFile(path.getParent());
+		}));
+	}
+
+	private void writeReport() {
+		Reports reports = this.ctx.services().get(Reports.class);
+		ModalUtil.input(this.screen.screen(), this.ctx.tr("sessions.report.title"), this.ctx.services().get(SessionArchive.class).defaultName(this.server()), this::nameError, name -> this.attempt(() -> {
+			Path folder = reports.create(name.trim(), false);
+			if (folder == null) {
+				ModalUtil.notice(this.screen.screen(), this.ctx.tr("sessions.report"), this.ctx.tr("sessions.report.empty"));
+				return;
+			}
+			this.screen.host().toast(this.ctx.tr("sessions.reported"), Text.literal(folder.getFileName().toString()));
+			this.ctx.client().system().openFile(folder);
 		}));
 	}
 

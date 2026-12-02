@@ -3,14 +3,21 @@ package com.nick22985.lib.gametest;
 import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.BlockId;
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.Reports;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.TimePrecision;
 import com.nick22985.forensics.api.Timeline;
+import com.nick22985.forensics.api.util.ReportUtil;
+import com.nick22985.forensics.reports.ReportWriter;
 import com.nick22985.forensics.timeline.TimelinePlayer;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.Services;
 import com.nick22985.lib.platform.BlockPos;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -111,6 +118,23 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 			this.run(context, kernel, "forensics file paste");
 			this.expectSize(context, services, 4, "after pasting the share code");
 			this.run(context, kernel, "forensics file delete timeline-base");
+
+			this.run(context, kernel, "forensics report gt-report");
+			context.waitTicks(20);
+			Path folder = context.computeOnClient(client -> ((ReportWriter) services.get(Reports.class)).folder(Sessions.SINGLEPLAYER, "gt-report"));
+			for (String file : List.of(ReportUtil.MARKDOWN, ReportUtil.CSV, ReportUtil.SCREENSHOT)) {
+				if (!Files.isRegularFile(folder.resolve(file))) {
+					throw new AssertionError("/forensics report didn't write " + file + " in " + folder);
+				}
+			}
+			try {
+				String markdown = Files.readString(folder.resolve(ReportUtil.MARKDOWN));
+				if (!markdown.contains("![Screenshot](" + ReportUtil.SCREENSHOT + ")") || !markdown.contains("| Griefer | 4 |")) {
+					throw new AssertionError("The report was missing its screenshot or player table:\n" + markdown);
+				}
+			} catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
 		}
 	}
 
