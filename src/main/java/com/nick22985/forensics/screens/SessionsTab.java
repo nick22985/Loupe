@@ -2,6 +2,7 @@ package com.nick22985.forensics.screens;
 
 import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
+import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfile;
@@ -9,11 +10,15 @@ import com.nick22985.forensics.api.ServerProfiles;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.SessionArchive;
 import com.nick22985.forensics.api.SessionData;
+import com.nick22985.forensics.api.SessionDiff;
 import com.nick22985.forensics.api.SessionFiles;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.Sources;
 import com.nick22985.forensics.api.TabHost;
+import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
+import com.nick22985.forensics.api.util.ShareUtil;
 import com.nick22985.forensics.api.util.TabUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.forensics.screens.util.ScreenUtil;
@@ -36,6 +41,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author nick22985 Created on 12/2/26 for NBT-Editor
@@ -45,6 +51,7 @@ public final class SessionsTab implements ForensicsTab {
 	private static final int ROW_HEIGHT = 14;
 	private static final int LABEL_HEIGHT = 10;
 	private static final int MAX_WARNINGS = 12;
+	private static final int KILOBYTE = 1024;
 	private final ModuleContext ctx;
 	private TabHost screen;
 	private RowList list;
@@ -93,6 +100,8 @@ public final class SessionsTab implements ForensicsTab {
 		this.list = screen.add(new RowList());
 		this.list.bounds(area.x(), area.y(), formX - Theme.GAP * 2 - area.x(), area.height());
 		this.form(screen, formX, area.y());
+		screen.footer(this.ctx.tr("sessions.paste"), this::paste);
+		screen.footer(this.ctx.tr("sessions.share"), this::share);
 		screen.footer(this.ctx.tr("sessions.expire"), this::expire);
 		screen.footer(this.ctx.tr("sessions.import"), this::importFile);
 		screen.footer(this.ctx.tr("sessions.export"), this::export);
@@ -206,6 +215,7 @@ public final class SessionsTab implements ForensicsTab {
 				this.files++;
 			}))).labelColor(Theme.RED), right);
 		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("sessions.replace"), () -> this.load(server, name, true)), right);
+		right = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("sessions.compare"), () -> this.compare(server, name)), right);
 		int buttonsLeft = TabUtil.rowButton(this.screen.host(), row, new Button(this.ctx.tr("sessions.load"), () -> this.load(server, name, false)), right);
 		row.decorate((canvas, self) -> DrawUtil.textClipped(canvas, name, self.x() + 4, self.y() + 3, self.right() - buttonsLeft - self.x() - 4 - Theme.GAP, Theme.TEXT));
 		row.tooltip(() -> List.of(Text.literal(name), this.ctx.tr("sessions.file_hint")));
@@ -259,6 +269,50 @@ public final class SessionsTab implements ForensicsTab {
 			Path path = ScreenUtil.path(value);
 			return path != null && Files.isRegularFile(path) ? null : this.ctx.tr("sessions.import.missing");
 		}, value -> this.importPath(ScreenUtil.path(value)));
+	}
+
+	private void share() {
+		String server = this.server();
+		SessionArchive archive = this.ctx.services().get(SessionArchive.class);
+		if (archive.edits(server) == 0) {
+			ModalUtil.notice(this.screen.screen(), this.ctx.tr("sessions.share"), this.ctx.tr("sessions.share.empty"));
+			return;
+		}
+		this.attempt(() -> {
+			String code = archive.shareCode(server);
+			this.ctx.client().system().setClipboard(code);
+			this.screen.host().toast(this.ctx.tr("sessions.shared"), this.ctx.tr("sessions.shared.size", archive.edits(server), Math.max(1, code.length() / KILOBYTE)));
+		});
+	}
+
+	private void paste() {
+		String code = this.ctx.client().system().clipboard();
+		if (!ShareUtil.looksLikeCode(code)) {
+			ModalUtil.notice(this.screen.screen(), this.ctx.tr("sessions.paste"), this.ctx.tr("sessions.paste.none"));
+			return;
+		}
+		this.attempt(() -> this.report(this.ctx.services().get(SessionArchive.class).importCode(this.server(), code, false)));
+	}
+
+	private void compare(String server, String name) {
+		SessionArchive archive = this.ctx.services().get(SessionArchive.class);
+		this.attempt(() -> {
+			SessionDiff diff = archive.diff(server, name, null);
+			StringBuilder players = new StringBuilder();
+			for (Map.Entry<String, Integer> entry : diff.newerByPlayer().entrySet()) {
+				players.append('\n').append(entry.getKey()).append("  +").append(entry.getValue());
+			}
+			Text message = Text.join(List.of(this.ctx.tr("sessions.compare.counts", diff.onlyNewer().size(), diff.onlyOlder().size(), diff.shared()), Text.literal(players.toString())));
+			if (diff.onlyNewer().isEmpty()) {
+				ModalUtil.notice(this.screen.screen(), this.ctx.tr("sessions.compare.title", name), message);
+				return;
+			}
+			ModalUtil.confirm(this.screen.screen(), this.ctx.tr("sessions.compare.title", name), Text.join(List.of(message, Text.literal("\n\n"), this.ctx.tr("sessions.compare.isolate"))), () -> {
+				List<Edit> before = archive.current(server);
+				archive.isolate(server, diff.onlyNewer());
+				this.ctx.services().get(Undo.class).push(ForensicsCommandUtil.message("undo.isolate", name), () -> archive.isolate(server, before));
+			});
+		});
 	}
 
 	private void importPath(Path path) {

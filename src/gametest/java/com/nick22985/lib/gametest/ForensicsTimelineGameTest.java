@@ -91,6 +91,33 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 			if (restored != 3) {
 				throw new AssertionError("/forensics undo brought back " + restored + " edits instead of 3");
 			}
+
+			this.run(context, kernel, "forensics file save timeline-base");
+			context.runOnClient(client -> {
+				Sessions sessions = services.get(Sessions.class);
+				sessions.addAll(sessions.server(), List.of(this.edit(40, Action.DESTROYED, "minecraft:diamond_ore", null, new BlockPos(2, -60, 10))));
+			});
+			this.run(context, kernel, "forensics file diff timeline-base isolate");
+			this.expectSize(context, services, 1, "after isolating the diff");
+			this.run(context, kernel, "forensics undo");
+			this.expectSize(context, services, 4, "after undoing the isolate");
+			this.run(context, kernel, "forensics file share");
+			String code = context.computeOnClient(client -> kernel.platform().client().system().clipboard());
+			if (code == null || !code.startsWith("FSN2:")) {
+				throw new AssertionError("/forensics file share didn't copy a code: " + code);
+			}
+			this.run(context, kernel, "forensics clear");
+			this.expectSize(context, services, 0, "after clearing");
+			this.run(context, kernel, "forensics file paste");
+			this.expectSize(context, services, 4, "after pasting the share code");
+			this.run(context, kernel, "forensics file delete timeline-base");
+		}
+	}
+
+	private void expectSize(ClientGameTestContext context, Services services, int expected, String when) {
+		int size = context.computeOnClient(client -> services.get(Sessions.class).active().store().size());
+		if (size != expected) {
+			throw new AssertionError("The session had " + size + " edits " + when + ", expected " + expected);
 		}
 	}
 

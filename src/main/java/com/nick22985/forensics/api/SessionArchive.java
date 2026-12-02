@@ -1,7 +1,9 @@
 package com.nick22985.forensics.api;
 
 import com.nick22985.forensics.api.util.CsvUtil;
+import com.nick22985.forensics.api.util.DiffUtil;
 import com.nick22985.forensics.api.util.LegacyEditsUtil;
+import com.nick22985.forensics.api.util.ShareUtil;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -95,6 +97,44 @@ public final class SessionArchive {
 			CsvUtil.write(out, edits);
 		}
 		return path;
+	}
+
+	public String shareCode(String server) throws IOException {
+		List<Edit> edits = new ArrayList<>();
+		List<Annotation> annotations = new ArrayList<>();
+		for (Session session : this.sessions.sessionsOf(server)) {
+			edits.addAll(session.store().edits());
+			annotations.addAll(session.annotations().list());
+		}
+		edits.sort(Comparator.comparing(Edit::time));
+		Map<String, String> header = new LinkedHashMap<>();
+		header.put(SessionData.ZONE, this.clock.zone().getId());
+		return ShareUtil.encode(header, edits, annotations);
+	}
+
+	public SessionData importCode(String server, String code, boolean replace) throws IOException {
+		SessionData data = ShareUtil.decode(code);
+		this.merge(server, data, replace);
+		return data;
+	}
+
+	public List<Edit> current(String server) {
+		List<Edit> edits = new ArrayList<>();
+		for (Session session : this.sessions.sessionsOf(server)) {
+			edits.addAll(session.store().edits());
+		}
+		return edits;
+	}
+
+	public SessionDiff diff(String server, String older, String newer) throws IOException {
+		List<Edit> before = this.files.load(server, older).edits();
+		List<Edit> after = newer == null ? this.current(server) : this.files.load(server, newer).edits();
+		return DiffUtil.diff(before, after);
+	}
+
+	public void isolate(String server, List<Edit> edits) {
+		this.sessions.clear(server);
+		this.sessions.addAll(server, edits);
 	}
 
 	public void merge(String server, SessionData data, boolean replace) {

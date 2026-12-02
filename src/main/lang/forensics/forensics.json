@@ -85,7 +85,7 @@
   "command.filter": "Only shows edits by some players",
   "command.window": "Only shows edits in a time window",
   "command.anno": "Adds, lists, removes and teleports to annotations",
-  "command.file": "Saves, loads, imports and exports sessions",
+  "command.file": "Saves, loads, compares, shares, imports and exports sessions",
   "command.ore": "Lists ore deposits",
   "command.ratio": "Works out a player's host:ore ratio per mining period",
   "command.insight": "Shows how fast a player found ores and how straight they dug to them",
@@ -159,5 +159,18 @@
   "undo.filter": "show everyone",
   "undo.note": "delete note at %s",
   "undo.notes": "clear %s notes",
-  "undo.clear": "clear %s edits"
+  "undo.clear": "clear %s edits",
+  "file.shared": "Copied a share code for %s edits (%s KB) to the clipboard. Whoever you send it to can run /forensics file paste.",
+  "file.pasted": "Pasted %s edits and %s notes from the clipboard.",
+  "file.diff.title": "%s → %s",
+  "file.diff.loaded": "what's loaded",
+  "file.diff.counts": "%s new edits, %s gone, %s in both",
+  "file.diff.new_by": "New:",
+  "file.diff.gone_by": "Gone:",
+  "file.diff.isolate": "show only the new edits",
+  "file.diff.isolate.desc": "Replaces what's loaded with just the new edits. /forensics undo brings the rest back.",
+  "file.diff.isolated": "Showing only the %s edits that aren't in %s.",
+  "undo.isolate": "show only edits newer than %s",
+  "error.no_share_code": "The clipboard doesn't hold a Forensics share code. Copy one first.",
+  "error.bad_share_code": "Couldn't read the share code: %s"
 }

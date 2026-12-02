@@ -96,7 +96,7 @@
   "sessions.delete": "Delete",
   "sessions.delete.title": "Delete file",
   "sessions.delete.message": "Delete %s?",
-  "sessions.file_hint": "Load adds to what's loaded, Replace clears it first",
+  "sessions.file_hint": "Compare shows what's new since this file. Load adds to what's loaded, Replace clears it first",
   "sessions.save": "Save",
   "sessions.save.title": "Save session as",
   "sessions.saved_toast": "Saved %s edits",
@@ -137,5 +137,15 @@
   "undo": "Undo",
   "undone": "Undone",
   "undo.none": "Nothing to undo",
-  "undo.next": "Undo %s"
+  "undo.next": "Undo %s",
+  "sessions.share": "Share",
+  "sessions.share.empty": "There are no edits to share yet.",
+  "sessions.shared": "Share code copied",
+  "sessions.shared.size": "%s edits, %s KB. Paste it to anyone with Forensics.",
+  "sessions.paste": "Paste",
+  "sessions.paste.none": "Copy a Forensics share code (it starts with FSN2:) and press Paste again.",
+  "sessions.compare": "Compare",
+  "sessions.compare.title": "Compared with %s",
+  "sessions.compare.counts": "%s new edits since then, %s gone, %s in both.",
+  "sessions.compare.isolate": "Show only the new edits? Undo brings the rest back."
 }
