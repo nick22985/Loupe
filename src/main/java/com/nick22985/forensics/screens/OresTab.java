@@ -73,6 +73,11 @@ public final class OresTab implements ForensicsTab {
 	}
 
 	@Override
+	public String group() {
+		return PEOPLE;
+	}
+
+	@Override
 	public long revision() {
 		Session session = this.screen == null ? null : this.screen.session();
 		long base = session == null ? 0 : session.revision();

@@ -53,6 +53,11 @@ public final class HighlightsTab implements ForensicsTab {
 	}
 
 	@Override
+	public String group() {
+		return SETUP;
+	}
+
+	@Override
 	public boolean needsSession() {
 		return false;
 	}

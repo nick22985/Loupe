@@ -3,14 +3,13 @@ package com.nick22985.forensics.core.commands;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Forensics;
+import com.nick22985.forensics.api.Lookups;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfile;
 import com.nick22985.forensics.api.ServerProfiles;
 import com.nick22985.forensics.api.Sources;
-import com.nick22985.forensics.api.query.Query;
 import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
-import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.forensics.core.ServerTime;
@@ -55,23 +54,12 @@ public final class QueryCommands {
 	private void prePost(CommandContext context, boolean before) throws CommandException {
 		Edit edit = ForensicsCommandUtil.selected(this.ctx);
 		LogSource source = ForensicsCommandUtil.source(this.ctx);
-		QueryTemplates queries = source.queries();
 		int count = context.has("count") ? context.integer("count") : this.ctx.services().get(ForensicsSettings.class).prePostCount();
 		ServerClock clock = this.ctx.services().get(ServerClock.class);
-		String command = before ? queries.pre(edit.player(), edit.time(), count, clock.zone(), Instant.now()) : queries.post(edit.player(), edit.time(), count, clock.zone(), Instant.now());
-		if (command == null) {
+		if (this.ctx.services().get(Lookups.class).around(edit, before, count, clock.zone()) == null) {
 			throw new CommandException(ForensicsCommandUtil.error("unsupported", source.displayName()));
 		}
-		this.submit(command, queries);
 		context.feedback(ForensicsCommandUtil.info(this.ctx.tr(before ? "query.pre" : "query.post", count, edit.player())));
-	}
-
-	private void submit(String command, QueryTemplates queries) {
-		Query query = Query.of(command);
-		if (queries.supports(QueryTemplates.PAGE)) {
-			query = query.paged(queries::page);
-		}
-		this.ctx.services().get(QueryDriver.class).submit(query);
 	}
 
 	private void serverTime(CommandContext context) throws CommandException {

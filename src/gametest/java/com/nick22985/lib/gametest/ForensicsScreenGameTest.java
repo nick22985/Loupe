@@ -1,13 +1,17 @@
 package com.nick22985.lib.gametest;
 
 import com.nick22985.forensics.api.ForensicsTab;
+import com.nick22985.forensics.api.Lookup;
+import com.nick22985.forensics.api.Lookups;
 import com.nick22985.forensics.api.PlayerFilter;
+import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfiles;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.SessionFiles;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.Sources;
+import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.forensics.api.source.PackException;
 import com.nick22985.forensics.screens.ForensicsScreen;
@@ -78,6 +82,21 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 				context.takeScreenshot("screen-" + tab);
 			}
 
+			this.open(context, kernel, "lookup");
+			this.press(context, "lookup.go");
+			context.waitTicks(40);
+			String sent = context.computeOnClient(client -> {
+				List<Lookup> recent = services.get(Lookups.class).recent();
+				return recent.isEmpty() ? "" : recent.get(0).command();
+			});
+			if (!sent.startsWith("/lb area 30 since 4320m")) {
+				throw new AssertionError("Look up around me sent " + sent);
+			}
+			if (!context.computeOnClient(client -> services.get(QueryArea.class).active())) {
+				throw new AssertionError("Look up around me didn't outline the area");
+			}
+			context.takeScreenshot("screen-lookup-recent");
+
 			this.open(context, kernel, "sources");
 			this.press(context, "sources.edit");
 			context.waitTicks(5);
@@ -120,6 +139,35 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 			if (this.size(context, services) != EDITS + 1) {
 				throw new AssertionError("Delete didn't remove the selected edit");
 			}
+			this.press(context, "edits.hide");
+			context.waitTicks(3);
+			int visible = context.computeOnClient(client -> services.get(Sessions.class).active().visible().size());
+			if (visible >= EDITS + 1) {
+				throw new AssertionError("Hide didn't hide the selected edit's player");
+			}
+			context.takeScreenshot("screen-edits-hidden");
+			context.runOnClient(client -> services.get(Undo.class).undo());
+			context.getInput().resizeWindow(1600, 900);
+			context.runOnClient(client -> {
+				client.options.guiScale().set(2);
+				//? if >=26.1 {
+				client.resizeGui();
+				//?} else
+				//client.resizeDisplay();
+			});
+			this.open(context, kernel, "edits");
+			context.takeScreenshot("screen-edits-wide");
+			this.open(context, kernel, "lookup");
+			context.takeScreenshot("screen-lookup-wide");
+			context.runOnClient(client -> {
+				client.options.guiScale().set(0);
+				//? if >=26.1 {
+				client.resizeGui();
+				//?} else
+				//client.resizeDisplay();
+			});
+			context.getInput().resizeWindow(854, 480);
+			context.waitTicks(2);
 			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
 			this.run(context, kernel, "forensics file delete screens");
 		}

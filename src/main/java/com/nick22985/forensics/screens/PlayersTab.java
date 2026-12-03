@@ -51,6 +51,16 @@ public final class PlayersTab implements ForensicsTab {
 	}
 
 	@Override
+	public String group() {
+		return PEOPLE;
+	}
+
+	@Override
+	public String badge(Session session) {
+		return Integer.toString(session.store().players().size());
+	}
+
+	@Override
 	public long revision() {
 		Session session = this.screen == null ? null : this.screen.session();
 		long base = session == null ? 0 : session.store().revision() * 31 + session.filter().revision();

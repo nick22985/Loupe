@@ -18,7 +18,6 @@ import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Rect;
 import com.nick22985.lib.ui.Theme;
-import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.Slider;
 import com.nick22985.lib.ui.widget.TextField;
 import java.time.Instant;
@@ -31,14 +30,14 @@ import java.util.List;
 public final class EditsTab implements ForensicsTab {
 	private static final int FILTER_WIDTH = 120;
 	private static final double STEPS = 1000;
+	private static final int SIDE_PANEL_MIN = 400;
 	private final ModuleContext ctx;
 	private TabHost screen;
 	private Session session;
 	private EditTable table;
 	private Slider from;
 	private Slider to;
-	private Button delete;
-	private Button teleport;
+	private EditPanel panel;
 	private String query = "";
 	private Instant first = Instant.EPOCH;
 	private Instant last = Instant.EPOCH;
@@ -56,6 +55,11 @@ public final class EditsTab implements ForensicsTab {
 	@Override
 	public Text title() {
 		return this.ctx.tr("tab.edits");
+	}
+
+	@Override
+	public String badge(Session session) {
+		return Integer.toString(session.store().size());
 	}
 
 	@Override
@@ -80,19 +84,21 @@ public final class EditsTab implements ForensicsTab {
 		this.to = screen.add(new Slider(0, STEPS, STEPS).step(1).label(value -> this.label(value, false)).onChange(value -> this.window()));
 		this.to.bounds(this.from.right() + Theme.GAP, area.y(), area.right() - this.from.right() - Theme.GAP, Theme.FIELD_HEIGHT);
 		int top = area.y() + Theme.FIELD_HEIGHT + Theme.GAP;
+		boolean side = area.width() >= SIDE_PANEL_MIN;
+		int tableRight = side ? area.right() - EditPanel.WIDTH - Theme.GAP : area.right();
+		int tableBottom = side ? area.bottom() : area.bottom() - Theme.BUTTON_HEIGHT - Theme.GAP;
 		ServerClock clock = this.ctx.services().get(ServerClock.class);
 		this.table = screen.add(new EditTable().zone(clock.zone()).colours(this.ctx.services().get(PlayerColours.class)::colour)
 			.onSelect(edit -> this.ctx.services().get(Selection.class).select(this.session, edit)).onTeleport(this::teleport)
 			.details(edit -> List.of(Text.literal(EditTextUtil.summary(edit, clock.zone(), Instant.now())), this.ctx.tr("edits.hint")))
 			.empty(this.ctx.tr("edits.empty")));
-		this.table.bounds(area.x(), top, area.width(), area.bottom() - top);
-		this.teleport = screen.footer(this.ctx.tr("edits.teleport"), () -> {
-			Edit edit = this.selected();
-			if (edit != null) {
-				this.teleport(edit);
-			}
-		});
-		this.delete = screen.footer(this.ctx.tr("edits.delete"), this::delete);
+		this.table.bounds(area.x(), top, tableRight - area.x(), tableBottom - top);
+		this.panel = new EditPanel(this.ctx, this::delete);
+		if (side) {
+			this.panel.build(screen, this.session, new Rect(tableRight + Theme.GAP, top, EditPanel.WIDTH, area.bottom() - top), true);
+		} else {
+			this.panel.build(screen, this.session, new Rect(area.x(), tableBottom + Theme.GAP, area.width(), Theme.BUTTON_HEIGHT), false);
+		}
 		screen.footerNote(() -> this.ctx.tr("edits.count", this.shown, this.session.store().size()));
 		this.refresh();
 		Edit selected = this.selected();
@@ -129,8 +135,7 @@ public final class EditsTab implements ForensicsTab {
 		this.shown = rows.size();
 		Edit selected = this.selected();
 		this.table.rows(rows).selected(selected);
-		this.delete.enabled(selected != null);
-		this.teleport.enabled(selected != null);
+		this.panel.refresh(selected);
 	}
 
 	private Edit selected() {

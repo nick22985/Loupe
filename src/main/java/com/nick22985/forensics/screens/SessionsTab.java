@@ -76,6 +76,11 @@ public final class SessionsTab implements ForensicsTab {
 	}
 
 	@Override
+	public String group() {
+		return CASE;
+	}
+
+	@Override
 	public long revision() {
 		long hash = this.ctx.services().get(ServerProfiles.class).revision() * 31 + this.ctx.services().get(Sources.class).revision();
 		hash = hash * 31 + this.files;

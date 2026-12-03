@@ -61,6 +61,16 @@ public final class AnnotationsTab implements ForensicsTab {
 	}
 
 	@Override
+	public String group() {
+		return CASE;
+	}
+
+	@Override
+	public String badge(Session session) {
+		return session.annotations().size() == 0 ? null : Integer.toString(session.annotations().size());
+	}
+
+	@Override
 	public long revision() {
 		Session session = this.screen == null ? null : this.screen.session();
 		long base = session == null ? 0 : session.annotations().revision();

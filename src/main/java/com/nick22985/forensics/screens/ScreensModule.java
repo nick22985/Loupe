@@ -26,6 +26,7 @@ public final class ScreensModule implements Module {
 
 	@Override
 	public void init(ModuleContext ctx) {
+		ctx.register(ForensicsTab.REGISTRY, "lookup", new LookupTab(ctx), 50);
 		ctx.register(ForensicsTab.REGISTRY, "edits", new EditsTab(ctx), 100);
 		ctx.register(ForensicsTab.REGISTRY, "players", new PlayersTab(ctx), 200);
 		ctx.register(ForensicsTab.REGISTRY, "map", new MapTab(ctx), 250);
@@ -33,6 +34,7 @@ public final class ScreensModule implements Module {
 		ctx.register(ForensicsTab.REGISTRY, "notes", new AnnotationsTab(ctx), 400);
 		ctx.register(ForensicsTab.REGISTRY, "sessions", new SessionsTab(ctx), 500);
 		ctx.register(ForensicsTab.REGISTRY, "sources", new SourcesTab(ctx), 600);
+		ctx.register(ForensicsTab.REGISTRY, "settings", new SettingsTab(ctx), 900);
 		ScreenLauncher launcher = new ScreenLauncher(ctx);
 		new ScreenCommands(ctx, launcher).register();
 		new ScreenKeys(ctx, launcher).register();

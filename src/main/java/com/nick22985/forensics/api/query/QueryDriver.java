@@ -1,5 +1,6 @@
 package com.nick22985.forensics.api.query;
 
+import com.nick22985.forensics.api.source.EditFound;
 import com.nick22985.forensics.api.source.PageInfo;
 import com.nick22985.forensics.api.source.ParseResult;
 import com.nick22985.forensics.api.source.QueryEnd;
@@ -24,6 +25,9 @@ public final class QueryDriver {
 	private int pagesSent;
 	private int nextPage = -1;
 	private boolean results;
+	private int page;
+	private int pages;
+	private int found;
 	private long revision;
 
 	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config) {
@@ -71,6 +75,9 @@ public final class QueryDriver {
 		this.pagesSent = 1;
 		this.nextPage = -1;
 		this.results = false;
+		this.page = 0;
+		this.pages = 0;
+		this.found = 0;
 	}
 
 	public void accept(List<ParseResult> parsed) {
@@ -86,7 +93,14 @@ public final class QueryDriver {
 				return;
 			}
 			this.results = true;
+			if (result instanceof EditFound) {
+				this.found++;
+				this.revision++;
+			}
 			if (result instanceof PageInfo info) {
+				this.page = info.page();
+				this.pages = info.pages();
+				this.revision++;
 				DriverConfig config = this.config.get();
 				if (info.page() < info.pages() && config.autoPage() && query.pages() != null && this.pagesSent < config.maxPages()) {
 					this.nextPage = info.page() + 1;
@@ -105,6 +119,22 @@ public final class QueryDriver {
 
 	public boolean busy() {
 		return this.current != null;
+	}
+
+	public Query current() {
+		return this.current;
+	}
+
+	public int page() {
+		return this.page;
+	}
+
+	public int pages() {
+		return this.pages;
+	}
+
+	public int found() {
+		return this.found;
 	}
 
 	public int pending() {

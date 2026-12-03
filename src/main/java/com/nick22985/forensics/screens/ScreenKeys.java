@@ -5,6 +5,7 @@ import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.keybind.Keybind;
 import com.nick22985.lib.keybind.KeybindSpec;
 import com.nick22985.lib.module.ModuleContext;
+import com.nick22985.lib.ui.Key;
 
 /**
  * @author nick22985 Created on 12/2/26 for NBT-Editor
@@ -20,7 +21,7 @@ public final class ScreenKeys {
 	}
 
 	public void register() {
-		this.open = this.ctx.client().keybinds().register(KeybindSpec.of(this.ctx.namespace(), "screen", KeybindSpec.UNBOUND));
+		this.open = this.ctx.client().keybinds().register(KeybindSpec.of(this.ctx.namespace(), "screen", Key.J));
 		this.ctx.hooks().on(CoreHooks.CLIENT_TICK, this::tick);
 	}
 

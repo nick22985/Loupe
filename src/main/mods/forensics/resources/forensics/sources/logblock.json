@@ -17,6 +17,8 @@
     "area": "/lb area {radius} since {since}{player}{blocks} coords",
     "area_player": " player {player}",
     "area_blocks": " block {blocks}",
+    "player": "/lb player {player} since {since} coords",
+    "inspect": "/lb tool",
     "timeFormat": "dd.MM.yyyy HH:mm:ss",
     "blockSeparator": " "
   },

@@ -8,7 +8,7 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class ScreenLauncher {
-	public static final String FIRST = "edits";
+	public static final String FIRST = "lookup";
 	private final ModuleContext ctx;
 	private String tab = FIRST;
 

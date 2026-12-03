@@ -15,12 +15,14 @@ import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.ButtonStyle;
 import com.nick22985.lib.ui.widget.Label;
-import com.nick22985.lib.ui.widget.TabBar;
-import com.nick22985.lib.ui.widget.TabSpec;
+import com.nick22985.lib.ui.widget.NavItem;
+import com.nick22985.lib.ui.widget.NavList;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -31,13 +33,18 @@ import java.util.function.Supplier;
 public final class ForensicsScreen extends PanelScreen implements TabHost {
 	private static final int TOGGLE_PAD = 8;
 	private static final int TOGGLE_GAP = 2;
+	private static final int NAV_MIN = 72;
+	private static final int NAV_MAX = 104;
+	private static final int NAV_EXTRA = 34;
 	private final ModuleContext ctx;
 	private final ScreenLauncher launcher;
 	private final List<ForensicsTab> tabs;
 	private final List<ScreenToggle> toggles = new ArrayList<>();
+	private final Map<String, String> badges = new HashMap<>();
 	private ForensicsTab tab;
 	private Session session;
 	private long revision;
+	private long badgeRevision = -1;
 	private int togglesLeft;
 	private Button undo;
 
@@ -113,21 +120,58 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	@Override
 	protected void buildPanel() {
 		this.buildToggles();
-		List<TabSpec> specs = new ArrayList<>();
-		for (ForensicsTab candidate : this.tabs) {
-			specs.add(TabSpec.of(candidate.id(), candidate.title()));
-		}
-		this.add(new TabBar(specs, this.tab.id(), spec -> this.select(spec.id()))).bounds(this.bodyX, this.bodyY, this.bodyWidth, TabBar.HEIGHT);
-		int top = this.bodyY + TabBar.HEIGHT + Theme.GAP;
-		Rect area = new Rect(this.bodyX, top, this.bodyWidth, this.bodyY + this.bodyHeight - top);
-		this.doneButton();
 		this.session = this.active();
+		this.badgeRevision = -1;
+		this.badges();
+		List<NavItem> items = new ArrayList<>();
+		int widest = 0;
+		for (String group : this.groups()) {
+			for (ForensicsTab candidate : this.tabs) {
+				if (candidate.group().equals(group)) {
+					items.add(NavItem.of(candidate.id(), candidate.title(), this.ctx.tr("group." + group)).badge(() -> this.badges.get(candidate.id())));
+					widest = Math.max(widest, this.host().textWidth(candidate.title()));
+				}
+			}
+		}
+		int navWidth = Math.max(NAV_MIN, Math.min(NAV_MAX, widest + NAV_EXTRA));
+		this.add(new NavList(items, this.tab.id(), item -> this.select(item.id()))).bounds(this.bodyX, this.bodyY, navWidth, this.bodyHeight);
+		int left = this.bodyX + navWidth + Theme.GAP;
+		Rect area = new Rect(left, this.bodyY, this.bodyX + this.bodyWidth - left, this.bodyHeight);
+		this.doneButton();
 		if (this.tab.needsSession() && this.session == null) {
 			this.add(new Label(this.ctx.tr("screen.no_session")).color(Theme.FAINT)).bounds(area.x() + Theme.GAP, area.y() + Theme.GAP, area.width() - Theme.GAP * 2, Theme.ROW);
 		} else {
 			this.tab.build(this, area);
 		}
 		this.revision = this.tab.revision();
+	}
+
+	private List<String> groups() {
+		List<String> groups = new ArrayList<>(List.of(ForensicsTab.INVESTIGATE, ForensicsTab.PEOPLE, ForensicsTab.CASE, ForensicsTab.SETUP));
+		for (ForensicsTab candidate : this.tabs) {
+			if (!groups.contains(candidate.group())) {
+				groups.add(candidate.group());
+			}
+		}
+		return groups;
+	}
+
+	private void badges() {
+		long revision = this.session == null ? 0 : this.session.revision();
+		if (revision == this.badgeRevision) {
+			return;
+		}
+		this.badgeRevision = revision;
+		this.badges.clear();
+		if (this.session == null) {
+			return;
+		}
+		for (ForensicsTab candidate : this.tabs) {
+			String badge = candidate.badge(this.session);
+			if (badge != null) {
+				this.badges.put(candidate.id(), badge);
+			}
+		}
 	}
 
 	private void buildToggles() {
@@ -192,11 +236,17 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 			this.rebuild();
 			return;
 		}
+		this.badges();
 		long revision = this.tab.revision();
 		if (revision != this.revision) {
 			this.revision = revision;
 			this.tab.refresh();
 		}
+	}
+
+	@Override
+	public void onRemoved() {
+		this.ctx.kernel().config().saveIfDirty();
 	}
 
 	@Override

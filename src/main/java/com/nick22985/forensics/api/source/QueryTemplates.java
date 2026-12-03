@@ -23,6 +23,8 @@ public final class QueryTemplates {
 	public static final String AREA = "area";
 	public static final String AREA_PLAYER = "area_player";
 	public static final String AREA_BLOCKS = "area_blocks";
+	public static final String PLAYER = "player";
+	public static final String INSPECT = "inspect";
 	public static final String DEFAULT_TIME_FORMAT = "dd.MM.yyyy HH:mm:ss";
 	private final Map<String, String> templates;
 	private final DateTimeFormatter timeFormat;
@@ -72,12 +74,23 @@ public final class QueryTemplates {
 	public String area(int radius, Duration since, String player, List<String> blocks) {
 		Map<String, String> values = new HashMap<>();
 		values.put("radius", Integer.toString(radius));
-		values.put("since", Math.max(1, since.toMinutes()) + "m");
+		values.put("since", this.since(since));
 		String playerPart = player == null || player.isBlank() ? null : this.fill(AREA_PLAYER, Map.of("player", player.trim()));
 		String blockPart = blocks == null || blocks.isEmpty() ? null : this.fill(AREA_BLOCKS, Map.of("blocks", this.names(blocks)));
 		values.put("player", playerPart == null ? "" : playerPart);
 		values.put("blocks", blockPart == null ? "" : blockPart);
 		return this.fill(AREA, values);
+	}
+
+	public String player(String player, Duration since) {
+		Map<String, String> values = new HashMap<>();
+		values.put("player", player.trim());
+		values.put("since", this.since(since));
+		return this.fill(PLAYER, values);
+	}
+
+	public String inspect() {
+		return this.fill(INSPECT, Map.of());
 	}
 
 	public String probe() {
@@ -101,6 +114,10 @@ public final class QueryTemplates {
 			names.add(colon < 0 ? block : block.substring(colon + 1));
 		}
 		return String.join(this.blockSeparator, names);
+	}
+
+	private String since(Duration since) {
+		return Math.max(1, since.toMinutes()) + "m";
 	}
 
 	private String ago(Instant time, Instant now) {

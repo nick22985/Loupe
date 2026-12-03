@@ -11,10 +11,22 @@ import java.util.List;
  */
 public interface ForensicsTab {
 	RegistryKey<ForensicsTab> REGISTRY = RegistryKey.of("forensics_tab", ForensicsTab.class);
+	String INVESTIGATE = "investigate";
+	String PEOPLE = "people";
+	String CASE = "case";
+	String SETUP = "setup";
 
 	String id();
 
 	Text title();
+
+	default String group() {
+		return INVESTIGATE;
+	}
+
+	default String badge(Session session) {
+		return null;
+	}
 
 	default boolean needsSession() {
 		return true;

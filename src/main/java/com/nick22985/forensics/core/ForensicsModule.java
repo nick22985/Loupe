@@ -3,6 +3,7 @@ package com.nick22985.forensics.core;
 import com.nick22985.forensics.api.BlockNames;
 import com.nick22985.forensics.api.Cursor;
 import com.nick22985.forensics.api.ForensicsSettings;
+import com.nick22985.forensics.api.Lookups;
 import com.nick22985.forensics.api.OreIndex;
 import com.nick22985.forensics.api.OreKinds;
 import com.nick22985.forensics.api.PlayerColours;
@@ -85,6 +86,7 @@ public final class ForensicsModule implements Module {
 		ctx.services().provide(Teleporter.class, new Teleporter(() -> sessions.server() == null ? null : profiles.get(sessions.server()).teleport(),
 			root -> ctx.client().commands().serverKnows(root),
 			command -> driver.submit(Query.fire(command))));
+		ctx.services().provide(Lookups.class, new Lookups(driver, sources, area, () -> ctx.client().player().position().block(), () -> ctx.client().world().dimension()));
 		ctx.services().provide(PlayerColours.class, new PlayerColours());
 		OreIndex ores = ctx.services().provide(OreIndex.class, new OreIndex(this.oreKinds(ctx), settings.oreOrder()::get));
 		ctx.services().provide(Ratios.class, new Ratios(settings, ores, driver, sources, clock));

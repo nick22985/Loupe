@@ -16,6 +16,8 @@
     "area": "/co l r:{radius} t:{since} a:block{player}{blocks}",
     "area_player": " u:{player}",
     "area_blocks": " b:{blocks}",
+    "player": "/co l u:{player} t:{since} a:block",
+    "inspect": "/co i",
     "blockSeparator": ","
   },
   "rules": [
