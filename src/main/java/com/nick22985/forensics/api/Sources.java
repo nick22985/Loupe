@@ -131,6 +131,9 @@ public final class Sources {
 		}
 		try {
 			PatternPack pack = PatternPack.fromJson(Files.readString(file, StandardCharsets.UTF_8));
+			if (pack.queries().actions().isEmpty() && !bundled.pack().queries().actions().isEmpty()) {
+				pack = pack.withQueries(bundled.pack().queries());
+			}
 			for (String failure : pack.check(bundled.pack().examples())) {
 				this.log.warn(file.getFileName() + ": " + failure);
 			}

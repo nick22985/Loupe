@@ -23,6 +23,10 @@ public record PatternPack(String id, String name, List<String> commands, List<Da
 	private static final String TIME_FORMAT = "timeFormat";
 	private static final String BLOCK_SEPARATOR = "blockSeparator";
 
+	public PatternPack withQueries(QueryTemplates queries) {
+		return new PatternPack(this.id, this.name, this.commands, this.dateFormats, this.verbs, this.rules, queries);
+	}
+
 	public static PatternPack fromResource(String path) throws IOException, PackException {
 		return fromJson(resourceJson(path));
 	}

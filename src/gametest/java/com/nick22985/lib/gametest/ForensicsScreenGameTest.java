@@ -3,6 +3,7 @@ package com.nick22985.lib.gametest;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.Lookup;
 import com.nick22985.forensics.api.Lookups;
+import com.nick22985.forensics.api.PlayerColours;
 import com.nick22985.forensics.api.PlayerFilter;
 import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.forensics.api.ServerClock;
@@ -66,6 +67,15 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 				LogSource active = services.get(Sources.class).active();
 				return active != null && active.id().equals("logblock") && !services.get(ServerClock.class).probing();
 			}, "LogBlock was never detected");
+			String joined = context.computeOnClient(client -> services.get(Sessions.class).server());
+			context.runOnClient(client -> services.get(Sessions.class).server(null));
+			this.open(context, kernel, "edits");
+			context.runOnClient(client -> services.get(PlayerColours.class).set("Nobody", 0xFF123456));
+			context.waitTicks(5);
+			context.runOnClient(client -> {
+				kernel.platform().client().screens().closeAll();
+				services.get(Sessions.class).server(joined);
+			});
 			this.run(context, kernel, "lb player " + PLAYER + " coords");
 			this.until(context, client -> this.size(services) == EDITS, "The store never filled");
 			this.run(context, kernel, "lb player Helper coords");
@@ -121,13 +131,15 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 					String json = sources.packJson(bundled, server);
 					sources.saveOverride(bundled, server, json.replace("\"name\": \"LogBlock\"", "\"name\": \"LogBlock edited\""));
 					String name = sources.active().displayName();
+					sources.saveOverride(bundled, server, json.replaceAll("(?s)\"actions\": \\[.*?\\],\\s*", ""));
+					int actions = sources.active().pack().queries().actions().size();
 					sources.resetOverride(bundled, server);
-					return name + "|" + sources.active().displayName();
+					return name + "|" + actions + "|" + sources.active().displayName();
 				} catch (IOException | PackException e) {
 					return e.toString();
 				}
 			});
-			if (!renamed.equals("LogBlock edited|LogBlock")) {
+			if (!renamed.equals("LogBlock edited|4|LogBlock")) {
 				throw new AssertionError("Saving and resetting a pack override gave " + renamed);
 			}
 

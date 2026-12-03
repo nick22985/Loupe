@@ -44,6 +44,7 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	private ForensicsTab tab;
 	private Session session;
 	private long revision;
+	private boolean built;
 	private long badgeRevision = -1;
 	private int togglesLeft;
 	private Button undo;
@@ -138,10 +139,11 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 		int left = this.bodyX + navWidth + Theme.GAP;
 		Rect area = new Rect(left, this.bodyY, this.bodyX + this.bodyWidth - left, this.bodyHeight);
 		this.doneButton();
-		if (this.tab.needsSession() && this.session == null) {
-			this.add(new Label(this.ctx.tr("screen.no_session")).color(Theme.FAINT)).bounds(area.x() + Theme.GAP, area.y() + Theme.GAP, area.width() - Theme.GAP * 2, Theme.ROW);
-		} else {
+		this.built = !this.tab.needsSession() || this.session != null;
+		if (this.built) {
 			this.tab.build(this, area);
+		} else {
+			this.add(new Label(this.ctx.tr("screen.no_session")).color(Theme.FAINT)).bounds(area.x() + Theme.GAP, area.y() + Theme.GAP, area.width() - Theme.GAP * 2, Theme.ROW);
 		}
 		this.revision = this.tab.revision();
 	}
@@ -240,7 +242,9 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 		long revision = this.tab.revision();
 		if (revision != this.revision) {
 			this.revision = revision;
-			this.tab.refresh();
+			if (this.built) {
+				this.tab.refresh();
+			}
 		}
 	}
 
@@ -251,6 +255,6 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 
 	@Override
 	public boolean filesDropped(List<Path> paths) {
-		return this.tab.dropped(paths);
+		return this.built && this.tab.dropped(paths);
 	}
 }
