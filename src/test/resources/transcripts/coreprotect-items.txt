@@ -1,0 +1,18 @@
+----- CoreProtect |  Lookup Results -----
+55.88/m ago §a+ Steve§f picked up x1 stone_sword§f.
+§f                 §7^ (x15/y30/z-7/Spawn)§7§o (a:item)
+1.30/h ago §c- Alex§f dropped x5 leaf_litter§f.
+§f                 §7^ (x16/y30/z-7/Spawn)§7§o (a:item)
+2.00/h ago §c- Alex§f removed x64 diamond§f.
+§f                 §7^ (x1/y64/z1/world)§7§o (a:container)
+2.10/h ago §a+ Steve§f added x3 iron_ingot§f.
+§f                 §7^ (x1/y64/z1/world)§7§o (a:container)
+3.00/h ago §c- Steve§f withdrew x2 ender_pearl§f.
+§f                 §7^ (x2/y64/z1/world)§7§o (a:inventory)
+3.10/h ago §a+ Steve§f deposited x2 ender_pearl§f.
+§f                 §7^ (x2/y64/z1/world)§7§o (a:inventory)
+4.00/h ago §c- Alex§f threw x1 snowball§f.
+§f                 §7^ (x3/y64/z1/world)§7§o (a:item)
+4.10/h ago §a+ Alex§f sheared sheep§f.
+§f                 §7^ (x4/y64/z1/world)§7§o (a:click)
+§f◀ Page §f2/242 ▶ §7(§f1 §7| §f§n2§r §7| §f3 §7... §f242§7)

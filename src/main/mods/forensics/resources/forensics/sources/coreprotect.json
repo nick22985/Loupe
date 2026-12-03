@@ -7,7 +7,18 @@
     "placed": "CREATED",
     "broke": "DESTROYED",
     "clicked": "INTERACTED",
-    "used": "INTERACTED"
+    "used": "INTERACTED",
+    "sheared": "INTERACTED",
+    "leashed": "INTERACTED",
+    "unleashed": "INTERACTED",
+    "added": "ADDED",
+    "deposited": "ADDED",
+    "removed": "REMOVED",
+    "withdrew": "REMOVED",
+    "dropped": "DROPPED",
+    "threw": "DROPPED",
+    "shot": "DROPPED",
+    "picked up": "PICKED_UP"
   },
   "queries": {
     "page": "/co l {page}",
@@ -42,8 +53,14 @@
     {
       "id": "cp-edit",
       "kind": "edit",
-      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-+\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) (?<verb>placed|broke|clicked|used) (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?(?:\\s*\\(a:[a-z_+-]+\\))?$",
+      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-+\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) (?<verb>placed|broke|clicked|used|sheared|leashed|unleashed) (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?(?:\\s*\\(a:[a-z_+-]+\\))?$",
       "examples": ["0.00/h ago - Steve placed #4 (Cobblestone).", "2.53/d ago + Steve placed grass_block.", "1.25/h ago - Steve broke diamond_ore.", "3.10/d ago - #tnt broke stone.", "0.05/m ago · Alex broke stone. (x3/y63/z-7/world)"]
+    },
+    {
+      "id": "cp-item",
+      "kind": "edit",
+      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-+\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) (?<verb>added|removed|deposited|withdrew|dropped|picked up|threw|shot) x(?<amount>\\d+) (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?(?:\\s*\\(a:[a-z_+-]+\\))?$",
+      "examples": ["1.30/h ago - Steve dropped x1 stone_axe.", "55.88/m ago + Steve picked up x16 cobblestone.", "2.10/d ago - Steve removed x64 diamond. (x3/y63/z-7/world)", "0.20/h ago + Steve added x3 iron_ingot.", "4.00/h ago - Steve threw x1 snowball."]
     },
     {
       "id": "cp-kill",

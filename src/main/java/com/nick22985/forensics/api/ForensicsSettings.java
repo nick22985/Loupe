@@ -37,7 +37,7 @@ public final class ForensicsSettings {
 	public ForensicsSettings(ConfigSection config) {
 		this.worldMap = config.stringList("world_map", WorldMap.DEFAULT_RULES).category(WORLDS);
 		this.autoPage = config.bool("auto_page", true).category(QUERY);
-		this.maxPages = config.integer("max_pages", 100, 1, 1000).category(QUERY);
+		this.maxPages = config.integer("page_limit", 100, 1, 1000).category(QUERY);
 		this.minInterval = config.integer("min_interval_ms", 1000, 0, 10000).category(QUERY);
 		this.timeout = config.integer("timeout_seconds", 5, 1, 120).category(QUERY);
 		this.prePostCount = config.integer("pre_post_count", 45, 1, 1000).category(QUERY);

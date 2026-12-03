@@ -26,7 +26,6 @@ import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.net.NetService;
 import com.nick22985.lib.platform.PlayerInfo;
 import com.nick22985.lib.platform.WorldService;
-import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.HoveredItem;
 import com.nick22985.lib.ui.KeyInput;
 import com.nick22985.lib.ui.tab.InventoryTab;
@@ -34,7 +33,6 @@ import com.nick22985.lib.ui.tab.InventoryTabs;
 import com.nick22985.lib.ui.tab.TabScreen;
 import com.nick22985.lib.ui.tab.TabScreenKind;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -208,24 +206,6 @@ public final class FabricClientHooks {
 		if (hooks == null || !hooks.has(CoreHooks.ITEM_TOOLTIP)) {
 			return;
 		}
-		List<Text> converted = new ArrayList<>(lines.size());
-		for (Component line : lines) {
-			converted.add(McTextUtil.fromMc(line));
-		}
-		List<Text> original = List.copyOf(converted);
-		hooks.fire(CoreHooks.ITEM_TOOLTIP, new TooltipEvent(FabricGameItem.of(stack), converted, advanced));
-		if (converted.equals(original)) {
-			return;
-		}
-		int common = 0;
-		while (common < original.size() && common < converted.size() && original.get(common).equals(converted.get(common))) {
-			common++;
-		}
-		while (lines.size() > common) {
-			lines.remove(lines.size() - 1);
-		}
-		for (int i = common; i < converted.size(); i++) {
-			lines.add(McTextUtil.toMc(converted.get(i)));
-		}
+		hooks.fire(CoreHooks.ITEM_TOOLTIP, new TooltipEvent(FabricGameItem.of(stack), new McTooltipLines(lines), advanced));
 	}
 }

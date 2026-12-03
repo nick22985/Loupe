@@ -6,7 +6,9 @@
   "verbs": {
     "created": "CREATED",
     "destroyed": "DESTROYED",
-    "replaced": "REPLACED"
+    "replaced": "REPLACED",
+    "put": "ADDED",
+    "took": "REMOVED"
   },
   "queries": {
     "page": "/lb page {page}",
@@ -46,6 +48,12 @@
       "kind": "edit",
       "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) (?<verb>created|destroyed) (?<block>[^\\[\\]]+?)(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?$",
       "examples": ["(12) 24-11-02 13:05:11 Steve destroyed diamond_ore at 104:12:-330", "11-02 13:05:11 Steve created stone at 1:2:3", "11-02 13:05:11 Steve created stone"]
+    },
+    {
+      "id": "lb-chest",
+      "kind": "edit",
+      "pattern": "^(?:\\(\\d+\\) )?(?<time>\\d{2}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}|\\d{2}-\\d{2} \\d{2}:\\d{2}) (?<player>\\S+) (?<verb>took|put) (?<amount>\\d+)x (?<block>.+?) (?:from|into) .+?(?: at (?<x>-?\\d+):(?<y>-?\\d+):(?<z>-?\\d+))?$",
+      "examples": ["(3) 24-11-02 13:05:11 Steve took 64x DIAMOND from CHEST at 104:12:-330", "11-02 13:05:11 Steve put 3x IRON_INGOT into BARREL at 1:2:3"]
     },
     {
       "id": "lb-kill",

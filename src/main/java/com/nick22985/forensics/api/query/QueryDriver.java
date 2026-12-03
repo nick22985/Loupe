@@ -28,6 +28,7 @@ public final class QueryDriver {
 	private int page;
 	private int pages;
 	private int found;
+	private boolean limited;
 	private long revision;
 
 	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config) {
@@ -95,6 +96,7 @@ public final class QueryDriver {
 		this.page = 0;
 		this.pages = 0;
 		this.found = 0;
+		this.limited = false;
 	}
 
 	public void accept(List<ParseResult> parsed) {
@@ -119,8 +121,12 @@ public final class QueryDriver {
 				this.pages = info.pages();
 				this.revision++;
 				DriverConfig config = this.config.get();
-				if (info.page() < info.pages() && config.autoPage() && query.pages() != null && this.pagesSent < config.maxPages()) {
-					this.nextPage = info.page() + 1;
+				if (info.page() < info.pages() && config.autoPage() && query.pages() != null) {
+					if (this.pagesSent < config.maxPages()) {
+						this.nextPage = info.page() + 1;
+					} else {
+						this.limited = true;
+					}
 				}
 			}
 		}
@@ -152,6 +158,10 @@ public final class QueryDriver {
 
 	public int found() {
 		return this.found;
+	}
+
+	public boolean limited() {
+		return this.limited;
 	}
 
 	public int pending() {

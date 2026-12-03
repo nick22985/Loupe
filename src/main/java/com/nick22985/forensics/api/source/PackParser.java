@@ -99,8 +99,7 @@ public final class PackParser implements LogParser {
 			world = this.contextWorld;
 			this.contextAt = line.received();
 		}
-		String extra = rule.group(matcher, "extra");
-		Edit edit = new Edit(time.instant(), time.precision(), player, action, block, replaced == null ? null : this.block(replaced), pos, world, this.pack.id(), extra == null ? "" : extra.trim());
+		Edit edit = new Edit(time.instant(), time.precision(), player, action, block, replaced == null ? null : this.block(replaced), pos, world, this.pack.id(), this.extra(rule, matcher));
 		if (pos == null) {
 			this.pending = edit;
 			return;
@@ -148,6 +147,16 @@ public final class PackParser implements LogParser {
 		if (created != null && destroyed != null) {
 			out.add(new SumRow(this.block(rule.group(matcher, "block")), created, destroyed, rule.id()));
 		}
+	}
+
+	private String extra(PatternRule rule, Matcher matcher) {
+		String extra = rule.group(matcher, "extra");
+		String amount = rule.group(matcher, "amount");
+		String detail = extra == null ? "" : extra.trim();
+		if (amount == null) {
+			return detail;
+		}
+		return detail.isEmpty() ? "x" + amount : "x" + amount + " " + detail;
 	}
 
 	private ParsedTime time(PatternRule rule, Matcher matcher, ChatLine line) {

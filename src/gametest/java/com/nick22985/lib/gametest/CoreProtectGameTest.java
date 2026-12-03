@@ -1,5 +1,6 @@
 package com.nick22985.lib.gametest;
 
+import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.ServerProfiles;
@@ -31,7 +32,7 @@ import net.minecraft.network.chat.Component;
  */
 public class CoreProtectGameTest implements FabricClientGameTest {
 	private static final String PLAYER = "Griefer";
-	private static final int EDITS = 6;
+	private static final int EDITS = 8;
 	private static final int TIMEOUT = 400;
 
 	@Override
@@ -68,6 +69,15 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 				throw new AssertionError("CoreProtect edits should have relative times");
 			}
 			context.takeScreenshot("coreprotect-chat");
+			boolean items = context.computeOnClient(client -> services.get(Sessions.class).active().store().edits().stream()
+				.anyMatch(edit -> edit.action() == Action.DROPPED && edit.extra().equals("x5") && edit.block().path().equals("stone_axe")));
+			if (!items) {
+				throw new AssertionError("A CoreProtect item row didn't become a dropped edit");
+			}
+			this.run(context, kernel, "forensics screen edits");
+			context.waitTicks(10);
+			context.takeScreenshot("coreprotect-items");
+			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
 
 			this.run(context, kernel, "forensics cursor next");
 			Edit selected = context.computeOnClient(client -> services.get(Selection.class).edit());
@@ -123,6 +133,10 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			lines.add("^ (x20/y-60/z10/world)");
 			lines.add("0.10/h ago - " + PLAYER + " killed zombie.");
 			lines.add("^ (x21/y-60/z10/world)");
+			lines.add("0.08/h ago - " + PLAYER + " removed x64 diamond.");
+			lines.add("^ (x22/y-60/z10/world) (a:container)");
+			lines.add("0.05/h ago - " + PLAYER + " dropped x5 stone_axe.");
+			lines.add("^ (x23/y-60/z10/world) (a:item)");
 			lines.add("Page 2/2. View older data by typing \"/co l <page>\".");
 		} else {
 			lines.add("CoreProtect - No results found.");

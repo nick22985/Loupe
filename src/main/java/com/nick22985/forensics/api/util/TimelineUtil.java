@@ -18,7 +18,7 @@ public final class TimelineUtil {
 	}
 
 	public static boolean replayable(Edit edit) {
-		return edit.action() == Action.CREATED || edit.action() == Action.DESTROYED || edit.action() == Action.REPLACED;
+		return edit.action().block();
 	}
 
 	public static List<Edit> steps(Collection<Edit> edits) {

@@ -8,7 +8,11 @@ public enum Action {
 	DESTROYED('D'),
 	REPLACED('R'),
 	KILLED('K'),
-	INTERACTED('I');
+	INTERACTED('I'),
+	ADDED('A'),
+	REMOVED('M'),
+	DROPPED('O'),
+	PICKED_UP('P');
 
 	private final char code;
 
@@ -18,6 +22,14 @@ public enum Action {
 
 	public char code() {
 		return this.code;
+	}
+
+	public boolean block() {
+		return this == CREATED || this == DESTROYED || this == REPLACED;
+	}
+
+	public boolean item() {
+		return this == ADDED || this == REMOVED || this == DROPPED || this == PICKED_UP;
 	}
 
 	public static Action byCode(char code) {

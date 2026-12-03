@@ -52,6 +52,7 @@ class QueryDriverTest {
 		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page).onDone(this.done::add));
 		this.driver.tick();
 		this.driver.accept(List.of(new QueryHeader("h"), new PageInfo(1, 7, "p")));
+		assertFalse(this.driver.limited());
 		this.advance(500);
 		assertEquals(List.of("/lb x"), this.sent);
 		this.advance(500);
@@ -64,7 +65,11 @@ class QueryDriverTest {
 		assertTrue(this.driver.busy());
 		this.advance(500);
 		assertFalse(this.driver.busy());
+		assertTrue(this.driver.limited());
 		assertEquals(List.of(QueryStatus.FINISHED), this.done);
+		this.driver.submit(Query.of("/lb y"));
+		this.driver.tick();
+		assertFalse(this.driver.limited());
 	}
 
 	@Test

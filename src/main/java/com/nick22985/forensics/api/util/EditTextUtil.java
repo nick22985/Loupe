@@ -21,6 +21,10 @@ public final class EditTextUtil {
 			case REPLACED -> "~";
 			case KILLED -> "x";
 			case INTERACTED -> "*";
+			case ADDED -> ">";
+			case REMOVED -> "<";
+			case DROPPED -> "v";
+			case PICKED_UP -> "^";
 		};
 	}
 
@@ -31,6 +35,10 @@ public final class EditTextUtil {
 			case REPLACED -> 0xFFAA00;
 			case KILLED -> 0xAA0000;
 			case INTERACTED -> 0x55FFFF;
+			case ADDED -> 0x5599FF;
+			case REMOVED -> 0xFF55FF;
+			case DROPPED -> 0xFFFF55;
+			case PICKED_UP -> 0xDDAA77;
 		};
 	}
 
@@ -49,6 +57,9 @@ public final class EditTextUtil {
 		String block = edit.block().path();
 		if (edit.action() == Action.REPLACED && edit.replacedBy() != null) {
 			return block + ">" + edit.replacedBy().path();
+		}
+		if (edit.action().item() && !edit.extra().isEmpty()) {
+			return block + " " + edit.extra();
 		}
 		return block;
 	}

@@ -21,7 +21,7 @@ class TranscriptTest {
 	static final Instant BASE = Instant.parse("2024-11-03T00:00:00Z");
 
 	@ParameterizedTest
-	@ValueSource(strings = {"logblock-coords", "logblock-toolblock", "logblock-shapes", "logblock-sum", "logblock-negative", "coreprotect-inspector", "coreprotect-lookup", "coreprotect-modern", "coreprotect-negative"})
+	@ValueSource(strings = {"logblock-coords", "logblock-toolblock", "logblock-shapes", "logblock-sum", "logblock-negative", "coreprotect-inspector", "coreprotect-lookup", "coreprotect-modern", "coreprotect-items", "coreprotect-negative"})
 	void parsesTranscript(String name) throws Exception {
 		PatternPack pack = PatternPack.fromResource(PatternPack.FOLDER + name.substring(0, name.indexOf('-')) + ".json");
 		assertEquals(read(name + ".expected.txt"), run(pack, read(name + ".txt")));

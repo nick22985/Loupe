@@ -50,6 +50,7 @@
   "lookup.again": "Again",
   "lookup.cancel": "Cancel",
   "lookup.idle": "Nothing running",
+  "lookup.limited": "Stopped at page %s of %s. Raise Most pages per query in Settings to read more",
   "lookup.queued": "%s queries waiting to send",
   "lookup.running": "Running %s, %s edits so far",
   "lookup.running.paged": "Running %s, page %s of %s, %s edits so far",

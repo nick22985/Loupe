@@ -358,6 +358,9 @@ public final class LookupTab implements ForensicsTab {
 		if (driver.pending() > 0) {
 			return this.ctx.tr("lookup.queued", driver.pending());
 		}
+		if (driver.limited()) {
+			return this.ctx.tr("lookup.limited", driver.page(), driver.pages());
+		}
 		return this.ctx.tr("lookup.idle");
 	}
 }

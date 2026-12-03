@@ -1,6 +1,5 @@
 package com.nick22985.forensics.render;
 
-import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.OreIndex;
 import com.nick22985.forensics.api.PlayerColours;
@@ -108,7 +107,7 @@ public final class RenderState {
 	}
 
 	private boolean keep(Session session, Edit edit) {
-		if (edit.action() != Action.CREATED && edit.action() != Action.DESTROYED && edit.action() != Action.REPLACED) {
+		if (!edit.action().block() && !edit.action().item()) {
 			return false;
 		}
 		if (!session.filter().test(edit)) {

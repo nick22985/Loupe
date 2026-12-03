@@ -4,3 +4,5 @@ edit lb-kill 2024-11-02T13:05:13Z exact Steve KILLED minecraft:zombie - 5 6 7 mi
 edit lb-edit 2024-11-02T13:05:14Z exact Steve DESTROYED minecraft:diamond_ore - 8 9 10 minecraft:overworld
 teleport lb-teleport 104 12 -330
 end lb-end
+edit lb-chest 2024-11-02T13:05:20Z exact Steve REMOVED minecraft:diamond - 104 12 -330 minecraft:overworld x64
+edit lb-chest 2024-11-02T13:05:21Z exact Steve ADDED minecraft:iron_ingot - 1 2 3 minecraft:overworld x3

@@ -1,5 +1,5 @@
 header cp-lookup-header
-coords cp-coords -60 126 293 Spawn
+edit cp-coords 2024-11-02T14:42:38Z relative Alex DROPPED minecraft:blaze_spawn_egg - -60 126 293 Spawn x5
 edit cp-coords 2024-10-31T11:16:52Z relative Steve CREATED minecraft:grass_block - -97 124 361 Spawn
 edit cp-coords 2024-10-31T09:36:06Z relative Steve DESTROYED minecraft:stone - -96 124 361 Spawn
 edit cp-coords 2024-10-31T00:00:09Z relative Alex CREATED minecraft:oak_planks - -95 124 361 Spawn

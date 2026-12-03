@@ -4,3 +4,6 @@
 11-02 13:05:14 Steve destroyed #56 (Diamond Ore). at 8:9:10
 Teleported to 104:12:-330
 No results found.
+11-02 13:05:20 Steve took 64x DIAMOND from CHEST at 104:12:-330
+(4) 24-11-02 13:05:21 Steve put 3x IRON_INGOT into BARREL at 1:2:3
+11-02 13:05:22 Steve looked inside CHEST at 1:2:3
