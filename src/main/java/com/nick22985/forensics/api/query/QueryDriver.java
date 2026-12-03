@@ -29,6 +29,8 @@ public final class QueryDriver {
 	private int pages;
 	private int found;
 	private boolean limited;
+	private Query resumable;
+	private int resumePage;
 	private long revision;
 
 	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config) {
@@ -97,6 +99,7 @@ public final class QueryDriver {
 		this.pages = 0;
 		this.found = 0;
 		this.limited = false;
+		this.resumable = null;
 	}
 
 	public void accept(List<ParseResult> parsed) {
@@ -126,6 +129,8 @@ public final class QueryDriver {
 						this.nextPage = info.page() + 1;
 					} else {
 						this.limited = true;
+						this.resumable = query;
+						this.resumePage = info.page() + 1;
 					}
 				}
 			}
@@ -134,6 +139,8 @@ public final class QueryDriver {
 
 	public void cancel() {
 		this.queue.clear();
+		this.limited = false;
+		this.resumable = null;
 		if (this.current != null) {
 			this.finish(QueryStatus.CANCELLED);
 		}
@@ -162,6 +169,19 @@ public final class QueryDriver {
 
 	public boolean limited() {
 		return this.limited;
+	}
+
+	public boolean resume() {
+		if (this.current != null || !this.queue.isEmpty() || this.resumable == null) {
+			return false;
+		}
+		Query query = this.resumable;
+		if (!this.submit(new Query(query.pages().apply(this.resumePage), query.pages(), query.results(), query.done(), query.waits()))) {
+			return false;
+		}
+		this.limited = false;
+		this.resumable = null;
+		return true;
 	}
 
 	public int pending() {

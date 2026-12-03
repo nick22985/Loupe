@@ -60,6 +60,7 @@ public final class LookupTab implements ForensicsTab {
 	private RowList list;
 	private List<Row> form;
 	private Button cancel;
+	private Button resume;
 	private int age = 3;
 	private String custom = "";
 	private int radius = 30;
@@ -100,6 +101,7 @@ public final class LookupTab implements ForensicsTab {
 		this.list = screen.add(new RowList());
 		this.list.bounds(area.x(), area.y(), area.width(), area.height());
 		this.form = this.form(area.width() - ScrollPanel.PADDING * 2 - Theme.SCROLLBAR_WIDTH - 2);
+		this.resume = screen.footer(this.ctx.tr("lookup.continue"), () -> this.ctx.services().get(Lookups.class).resume());
 		this.cancel = screen.footer(this.ctx.tr("lookup.cancel"), () -> this.ctx.services().get(Lookups.class).cancel());
 		screen.footerNote(this::status);
 		this.refresh();
@@ -121,7 +123,9 @@ public final class LookupTab implements ForensicsTab {
 			}
 		}
 		this.list.rows(rows);
-		this.cancel.enabled(this.ctx.services().get(QueryDriver.class).pending() > 0);
+		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
+		this.cancel.enabled(driver.pending() > 0);
+		this.resume.enabled(driver.pending() == 0 && driver.limited());
 	}
 
 	private List<Row> form(int width) {

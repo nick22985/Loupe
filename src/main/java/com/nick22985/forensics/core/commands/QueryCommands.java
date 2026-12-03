@@ -49,6 +49,7 @@ public final class QueryCommands {
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("source").executes(this::showSource)
 			.then(CommandNode.argument("id", ArgSpec.word().suggest(this::sourceIds)).executes(this::setSource)));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("cancel").executes(this::cancel));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("continue").executes(this::resume));
 	}
 
 	private void prePost(CommandContext context, boolean before) throws CommandException {
@@ -119,6 +120,16 @@ public final class QueryCommands {
 	private void cancel(CommandContext context) {
 		this.ctx.services().get(QueryDriver.class).cancel();
 		context.feedback(this.ctx.tr("query.cancelled"));
+	}
+
+	private void resume(CommandContext context) throws CommandException {
+		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
+		int page = driver.page() + 1;
+		int pages = driver.pages();
+		if (!this.ctx.services().get(Lookups.class).resume()) {
+			throw new CommandException(ForensicsCommandUtil.error("nothing_to_continue"));
+		}
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("query.continued", page, pages)));
 	}
 
 	private List<String> sourceIds(CommandContext context, String remaining) {

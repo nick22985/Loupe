@@ -73,6 +73,37 @@ class QueryDriverTest {
 	}
 
 	@Test
+	void continuesPastTheLimit() {
+		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page).onDone(this.done::add));
+		assertFalse(this.driver.resume());
+		this.driver.tick();
+		this.driver.accept(List.of(new PageInfo(1, 7, "p")));
+		this.advance(1000);
+		this.driver.accept(List.of(new PageInfo(2, 7, "p")));
+		this.advance(1000);
+		this.driver.accept(List.of(new PageInfo(3, 7, "p")));
+		assertFalse(this.driver.resume());
+		this.advance(1000);
+		assertTrue(this.driver.limited());
+		assertTrue(this.driver.resume());
+		assertFalse(this.driver.limited());
+		assertFalse(this.driver.resume());
+		this.advance(0);
+		assertEquals(List.of("/lb x", "/lb page 2", "/lb page 3", "/lb page 4"), this.sent);
+		this.driver.accept(List.of(new PageInfo(4, 7, "p")));
+		this.advance(1000);
+		assertEquals("/lb page 5", this.sent.get(this.sent.size() - 1));
+		this.driver.accept(List.of(new PageInfo(5, 7, "p")));
+		this.advance(1000);
+		this.driver.accept(List.of(new PageInfo(6, 7, "p")));
+		this.advance(1000);
+		assertTrue(this.driver.limited());
+		this.driver.cancel();
+		assertFalse(this.driver.resume());
+		assertEquals(List.of(QueryStatus.FINISHED, QueryStatus.FINISHED), this.done);
+	}
+
+	@Test
 	void timesOutWithoutResults() {
 		this.driver.submit(Query.of("/lb x").onDone(this.done::add));
 		this.driver.tick();

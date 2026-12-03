@@ -128,6 +128,10 @@ public final class Lookups {
 		this.driver.cancel();
 	}
 
+	public boolean resume() {
+		return this.driver.resume();
+	}
+
 	public List<Lookup> recent() {
 		return List.copyOf(this.recent);
 	}
