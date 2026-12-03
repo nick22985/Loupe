@@ -3,9 +3,13 @@ package com.nick22985.forensics.api;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @author nick22985 Created on 12/2/26 for NBT-Editor
@@ -14,6 +18,7 @@ public final class Sessions {
 	public static final String SINGLEPLAYER = "singleplayer";
 
 	private final Map<SessionKey, Session> sessions = new LinkedHashMap<>();
+	private final Map<String, Set<String>> seen = new HashMap<>();
 	private WorldMap worlds = WorldMap.defaults();
 	private String server;
 	private String dimension;
@@ -28,6 +33,9 @@ public final class Sessions {
 
 	public void dimension(String dimension) {
 		this.dimension = dimension;
+		if (this.server != null && dimension != null) {
+			this.seen.computeIfAbsent(this.server, key -> new HashSet<>()).add(dimension);
+		}
 	}
 
 	public String dimension() {
@@ -58,7 +66,18 @@ public final class Sessions {
 	}
 
 	public Session sessionFor(String server, String world) {
-		return this.session(new SessionKey(server, this.worlds.dimension(world)));
+		return this.session(new SessionKey(server, this.dimensionOf(server, world)));
+	}
+
+	public String dimensionOf(String server, String world) {
+		if (world != null && !world.isEmpty() && world.indexOf(':') < 0) {
+			String named = WorldMap.NAMESPACE + world.toLowerCase(Locale.ROOT);
+			Set<String> known = this.seen.get(server);
+			if (known != null && known.contains(named)) {
+				return named;
+			}
+		}
+		return this.worlds.dimension(world);
 	}
 
 	public boolean add(Edit edit) {

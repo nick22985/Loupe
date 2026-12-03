@@ -65,7 +65,7 @@ public final class EditTextUtil {
 	}
 
 	public static String summary(Edit edit, ZoneId zone, Instant now) {
-		return when(edit, zone, now) + " " + edit.player() + " " + symbol(edit.action()) + block(edit) + " (" + coords(edit.pos()) + ")";
+		return when(edit, zone, now) + " " + edit.player() + " " + symbol(edit.action()) + (edit.action().item() ? " " : "") + block(edit) + " (" + coords(edit.pos()) + ")";
 	}
 
 	public static String pickCommand(Edit edit) {

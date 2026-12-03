@@ -8,6 +8,7 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class WorldMap {
+	public static final String NAMESPACE = "minecraft:";
 	public static final String OVERWORLD = "minecraft:overworld";
 	public static final List<String> DEFAULT_RULES = List.of("*_nether=minecraft:the_nether", "*_the_end=minecraft:the_end", "*=minecraft:overworld");
 
