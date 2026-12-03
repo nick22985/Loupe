@@ -1,10 +1,14 @@
 package com.nick22985.lib.fabric.util;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -18,6 +22,11 @@ public final class McSkinUtil {
 	private static final String MISSING = "";
 	private static final Map<String, String> RESOLVED = new ConcurrentHashMap<>();
 	private static final Set<String> REQUESTED = ConcurrentHashMap.newKeySet();
+	private static final Pattern USERNAME = Pattern.compile("\\w{3,16}");
+	private static final long SPACING_MS = 1500;
+	private static final long TIMEOUT_S = 30;
+	private static final Deque<String> QUEUE = new ArrayDeque<>();
+	private static boolean busy;
 
 	private McSkinUtil() {
 	}
@@ -37,10 +46,32 @@ public final class McSkinUtil {
 		if (known != null) {
 			return known.isEmpty() ? null : known;
 		}
-		if (REQUESTED.add(key)) {
-			fetch(mc, name, key);
+		if (USERNAME.matcher(name).matches() && REQUESTED.add(key)) {
+			queue(mc, name);
 		}
 		return null;
+	}
+
+	private static synchronized void queue(Minecraft mc, String name) {
+		QUEUE.add(name);
+		pump(mc);
+	}
+
+	private static synchronized void pump(Minecraft mc) {
+		if (busy || QUEUE.isEmpty()) {
+			return;
+		}
+		busy = true;
+		String name = QUEUE.poll();
+		fetch(mc, name, name.toLowerCase(Locale.ROOT))
+			.orTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+			.exceptionally(error -> missing(name.toLowerCase(Locale.ROOT)))
+			.whenComplete((ignored, error) -> CompletableFuture.delayedExecutor(SPACING_MS, TimeUnit.MILLISECONDS).execute(() -> next(mc)));
+	}
+
+	private static synchronized void next(Minecraft mc) {
+		busy = false;
+		pump(mc);
 	}
 
 	private static String online(PlayerInfo info) {
@@ -52,24 +83,24 @@ public final class McSkinUtil {
 		//return info.getSkinLocation().toString();
 	}
 
-	private static void fetch(Minecraft mc, String name, String key) {
+	private static CompletableFuture<Void> fetch(Minecraft mc, String name, String key) {
 		//? if >=1.21.10 {
-		CompletableFuture.supplyAsync(() -> mc.services().profileResolver().fetchByName(name))
-			.thenAcceptAsync(profile -> profile.ifPresentOrElse(found -> mc.getSkinManager().get(found)
-				.thenAccept(skin -> RESOLVED.put(key, skin.map(loaded -> loaded.body().texturePath().toString()).orElse(MISSING))), () -> RESOLVED.put(key, MISSING)), mc)
-			.exceptionally(error -> missing(key));
+		return CompletableFuture.supplyAsync(() -> mc.services().profileResolver().fetchByName(name))
+			.thenComposeAsync(profile -> profile.isPresent()
+				? mc.getSkinManager().get(profile.get()).thenAccept(skin -> RESOLVED.put(key, skin.map(loaded -> loaded.body().texturePath().toString()).orElse(MISSING)))
+				: CompletableFuture.completedFuture(missing(key)), mc);
 		//?} else if >=1.21.4 {
-		/*SkullBlockEntity.fetchGameProfile(name)
-			.thenAcceptAsync(profile -> profile.ifPresentOrElse(found -> mc.getSkinManager().getOrLoad(found)
-				.thenAccept(skin -> RESOLVED.put(key, skin.map(loaded -> loaded.texture().toString()).orElse(MISSING))), () -> RESOLVED.put(key, MISSING)), mc)
-			.exceptionally(error -> missing(key));
+		/*return SkullBlockEntity.fetchGameProfile(name)
+			.thenComposeAsync(profile -> profile.isPresent()
+				? mc.getSkinManager().getOrLoad(profile.get()).thenAccept(skin -> RESOLVED.put(key, skin.map(loaded -> loaded.texture().toString()).orElse(MISSING)))
+				: CompletableFuture.completedFuture(missing(key)), mc);
 		*///?} else if >=1.20.6 {
-		/*SkullBlockEntity.fetchGameProfile(name)
-			.thenAcceptAsync(profile -> profile.ifPresentOrElse(found -> mc.getSkinManager().getOrLoad(found)
-				.thenAccept(skin -> RESOLVED.put(key, skin.texture().toString())), () -> RESOLVED.put(key, MISSING)), mc)
-			.exceptionally(error -> missing(key));
+		/*return SkullBlockEntity.fetchGameProfile(name)
+			.thenComposeAsync(profile -> profile.isPresent()
+				? mc.getSkinManager().getOrLoad(profile.get()).thenAccept(skin -> RESOLVED.put(key, skin.texture().toString()))
+				: CompletableFuture.completedFuture(missing(key)), mc);
 		*///?} else
-		//RESOLVED.put(key, MISSING);
+		//return CompletableFuture.completedFuture(missing(key));
 	}
 
 	private static Void missing(String key) {
