@@ -88,7 +88,7 @@ public final class EditsTab implements ForensicsTab {
 		int tableRight = side ? area.right() - EditPanel.WIDTH - Theme.GAP : area.right();
 		int tableBottom = side ? area.bottom() : area.bottom() - Theme.BUTTON_HEIGHT - Theme.GAP;
 		ServerClock clock = this.ctx.services().get(ServerClock.class);
-		this.table = screen.add(new EditTable().zone(clock.zone()).colours(this.ctx.services().get(PlayerColours.class)::colour)
+		this.table = screen.add(new EditTable().zone(clock.zone()).colours(this.ctx.services().get(PlayerColours.class)::colour).heads(this.ctx.client().player()::skinTexture)
 			.onSelect(edit -> this.ctx.services().get(Selection.class).select(this.session, edit)).onTeleport(this::teleport)
 			.details(edit -> List.of(Text.literal(EditTextUtil.summary(edit, clock.zone(), Instant.now())), this.ctx.tr("edits.hint")))
 			.empty(this.ctx.tr("edits.empty")));

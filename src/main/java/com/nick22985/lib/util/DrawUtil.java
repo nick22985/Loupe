@@ -29,6 +29,12 @@ public final class DrawUtil {
 		}
 	}
 
+	public static void head(Canvas canvas, String skinTexture, int x, int y, int size) {
+		int sheet = size * 8;
+		canvas.texture(skinTexture, x, y, size, size, size, size, sheet, sheet);
+		canvas.texture(skinTexture, x, y, size * 5, size, size, size, sheet, sheet);
+	}
+
 	public static void outline(Canvas canvas, int x, int y, int width, int height, int color) {
 		rect(canvas, x, y, width, 1, color);
 		rect(canvas, x, y + height - 1, width, 1, color);

@@ -3,6 +3,7 @@ package com.nick22985.forensics.screens;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.util.EditTextUtil;
 import com.nick22985.lib.platform.Position;
+import com.nick22985.lib.platform.SurfaceColumn;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Canvas;
 import com.nick22985.lib.ui.MouseButton;
@@ -12,6 +13,7 @@ import com.nick22985.lib.ui.Widget;
 import com.nick22985.lib.util.DrawUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -32,6 +34,10 @@ public final class MapView extends Widget {
 	private static final int SELECTED = 0xFFFFFFFF;
 	private static final int PLAYER = 0xFFFFFF55;
 	private static final int FIT_PADDING = 12;
+	private static final int EDGE = 0xC0000000;
+	private final MapTerrain terrain = new MapTerrain();
+	private boolean showTerrain;
+	private BiFunction<Integer, Integer, List<Text>> describePlace = (x, z) -> List.of(Text.literal(x + ", " + z));
 	private Supplier<List<Edit>> edits = List::of;
 	private Supplier<Edit> selected = () -> null;
 	private Supplier<Position> player = () -> null;
@@ -82,6 +88,25 @@ public final class MapView extends Widget {
 	public MapView onTeleport(Consumer<Edit> onTeleport) {
 		this.onTeleport = onTeleport;
 		return this;
+	}
+
+	public MapView terrain(BiFunction<Integer, Integer, SurfaceColumn> source) {
+		this.terrain.source(source);
+		return this;
+	}
+
+	public MapView showTerrain(boolean showTerrain) {
+		this.showTerrain = showTerrain;
+		return this;
+	}
+
+	public MapView describePlace(BiFunction<Integer, Integer, List<Text>> describePlace) {
+		this.describePlace = describePlace;
+		return this;
+	}
+
+	public SurfaceColumn ground(int x, int z) {
+		return this.terrain.at(x, z);
 	}
 
 	public MapView onView(Runnable onView) {
@@ -170,6 +195,9 @@ public final class MapView extends Widget {
 		}
 		DrawUtil.rect(canvas, this.x, this.y, this.width, this.height, BACKGROUND);
 		canvas.pushClip(this.x, this.y, this.width, this.height);
+		if (this.showTerrain) {
+			this.terrain.render(canvas, this.x, this.y, this.width, this.height, this.centreX, this.centreZ, this.scale);
+		}
 		this.grid(canvas);
 		List<Edit> all = new ArrayList<>(this.edits.get());
 		all.sort((a, b) -> Integer.compare(a.pos().y(), b.pos().y()));
@@ -179,6 +207,9 @@ public final class MapView extends Widget {
 			int sy = (int) Math.floor(this.screenY(edit.pos().z()));
 			if (sx + size < this.x || sy + size < this.y || sx > this.right() || sy > this.bottom()) {
 				continue;
+			}
+			if (this.showTerrain) {
+				DrawUtil.rect(canvas, sx - 1, sy - 1, size + 2, size + 2, EDGE);
 			}
 			DrawUtil.rect(canvas, sx, sy, size, size, this.colour.apply(edit));
 		}
@@ -295,6 +326,6 @@ public final class MapView extends Widget {
 		if (edit != null) {
 			return this.describe.apply(edit);
 		}
-		return List.of(Text.literal((int) Math.floor(this.worldX(mouseX)) + ", " + (int) Math.floor(this.worldZ(mouseY))));
+		return this.describePlace.apply((int) Math.floor(this.worldX(mouseX)), (int) Math.floor(this.worldZ(mouseY)));
 	}
 }

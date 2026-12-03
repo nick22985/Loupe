@@ -16,6 +16,7 @@ import com.nick22985.lib.platform.EntityHit;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.platform.Hit;
 import com.nick22985.lib.platform.PickListener;
+import com.nick22985.lib.platform.SurfaceColumn;
 import com.nick22985.lib.platform.WorldService;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -127,6 +129,42 @@ public final class FabricWorldService implements WorldService {
 			}
 		}
 		return true;
+	}
+
+	@Override
+	public SurfaceColumn surface(int x, int z, int fromY) {
+		ClientLevel level = this.level();
+		if (level == null || !level.getChunkSource().hasChunk(x >> 4, z >> 4)) {
+			return null;
+		}
+		//? if >=1.21.2 {
+		int bottom = level.getMinY();
+		//?} else
+		//int bottom = level.getMinBuildHeight();
+		int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos(x, Math.min(top, fromY), z);
+		if (fromY < top) {
+			while (pos.getY() > bottom && !level.getBlockState(pos).isAir()) {
+				pos.move(0, -1, 0);
+			}
+		}
+		while (pos.getY() >= bottom) {
+			BlockState state = level.getBlockState(pos);
+			if (!state.isAir()) {
+				int colour = state.getMapColor(level, pos).col;
+				if (colour != 0) {
+					return new SurfaceColumn(pos.getY(), 0xFF000000 | colour, McBlockUtil.id(state));
+				}
+			}
+			pos.move(0, -1, 0);
+		}
+		return null;
+	}
+
+	@Override
+	public boolean hasCeiling() {
+		ClientLevel level = this.level();
+		return level != null && level.dimensionType().hasCeiling();
 	}
 
 	@Override

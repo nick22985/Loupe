@@ -28,7 +28,9 @@ import java.util.Map;
 public final class PlayersTab implements ForensicsTab {
 	private static final int ROW_HEIGHT = 16;
 	private static final int SWATCH = 10;
-	private static final int NAME_X = 20;
+	private static final int NAME_X = 24;
+	private static final int HEAD = 12;
+	private static final int STRIPE = 3;
 	private static final int NAME_WIDTH = 110;
 	private final ModuleContext ctx;
 	private TabHost screen;
@@ -100,7 +102,13 @@ public final class PlayersTab implements ForensicsTab {
 		boolean accepted = filter.accepted(player);
 		Row row = new Row(ROW_HEIGHT);
 		row.decorate((canvas, self) -> {
-			DrawUtil.swatch(canvas, self.x() + 4, self.y() + (ROW_HEIGHT - SWATCH) / 2, SWATCH, SWATCH, colours.colour(player) & 0xFFFFFF, false);
+			String head = this.ctx.client().player().skinTexture(player);
+			if (head == null) {
+				DrawUtil.swatch(canvas, self.x() + 4, self.y() + (ROW_HEIGHT - SWATCH) / 2, SWATCH, SWATCH, colours.colour(player) & 0xFFFFFF, false);
+			} else {
+				DrawUtil.rect(canvas, self.x() + 4, self.y() + (ROW_HEIGHT - HEAD) / 2, STRIPE, HEAD, colours.colour(player));
+				DrawUtil.head(canvas, head, self.x() + 5 + STRIPE, self.y() + (ROW_HEIGHT - HEAD) / 2, HEAD);
+			}
 			DrawUtil.textClipped(canvas, player, self.x() + NAME_X, self.y() + 4, NAME_WIDTH, hidden ? Theme.FAINT : Theme.TEXT);
 			DrawUtil.text(canvas, this.ctx.tr("players.count", count), self.x() + NAME_X + NAME_WIDTH + Theme.GAP, self.y() + 4, Theme.LABEL);
 		});

@@ -27,10 +27,13 @@ public final class EditTable extends ScrollPanel {
 	private static final int PLAYER_WIDTH = 82;
 	private static final int ACTION_WIDTH = 10;
 	private static final int SWATCH = 6;
+	private static final int HEAD = 8;
+	private static final int STRIPE = 2;
 	private List<EditRow> rows = List.of();
 	private Edit selected;
 	private ZoneId zone = ZoneOffset.UTC;
 	private ToIntFunction<String> colours = player -> Theme.TEXT;
+	private Function<String, String> heads = player -> null;
 	private Consumer<Edit> onSelect = edit -> {
 	};
 	private Consumer<Edit> onTeleport = edit -> {
@@ -60,6 +63,11 @@ public final class EditTable extends ScrollPanel {
 
 	public EditTable colours(ToIntFunction<String> colours) {
 		this.colours = colours;
+		return this;
+	}
+
+	public EditTable heads(Function<String, String> heads) {
+		this.heads = heads;
 		return this;
 	}
 
@@ -125,8 +133,16 @@ public final class EditTable extends ScrollPanel {
 		int x = left + NUMBER_WIDTH;
 		DrawUtil.text(canvas, TimeUtil.shortTime(edit.time(), this.zone), x, textY, Theme.LABEL);
 		x += TIME_WIDTH;
-		DrawUtil.rect(canvas, x, top + (ROW_HEIGHT - SWATCH) / 2, SWATCH, SWATCH, this.colours.applyAsInt(edit.player()));
-		DrawUtil.textClipped(canvas, edit.player(), x + SWATCH + 3, textY, PLAYER_WIDTH - SWATCH - 7, Theme.TEXT);
+		String head = this.heads.apply(edit.player());
+		int marker = SWATCH;
+		if (head == null) {
+			DrawUtil.rect(canvas, x, top + (ROW_HEIGHT - SWATCH) / 2, SWATCH, SWATCH, this.colours.applyAsInt(edit.player()));
+		} else {
+			DrawUtil.rect(canvas, x, top + (ROW_HEIGHT - HEAD) / 2, STRIPE, HEAD, this.colours.applyAsInt(edit.player()));
+			DrawUtil.head(canvas, head, x + STRIPE + 1, top + (ROW_HEIGHT - HEAD) / 2, HEAD);
+			marker = STRIPE + 1 + HEAD;
+		}
+		DrawUtil.textClipped(canvas, edit.player(), x + marker + 3, textY, PLAYER_WIDTH - marker - 7, Theme.TEXT);
 		x += PLAYER_WIDTH;
 		DrawUtil.text(canvas, EditTextUtil.symbol(edit.action()), x, textY, ColorUtil.opaque(EditTextUtil.colour(edit.action())));
 		x += ACTION_WIDTH;

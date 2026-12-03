@@ -2,6 +2,7 @@ package com.nick22985.lib.fabric.client;
 
 import com.nick22985.lib.fabric.item.FabricGameItem;
 import com.nick22985.lib.fabric.util.McPermissionUtil;
+import com.nick22985.lib.fabric.util.McSkinUtil;
 import com.nick22985.lib.fabric.util.McSlotUtil;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.platform.Hand;
@@ -23,6 +24,11 @@ import net.minecraft.world.item.ItemStack;
 public final class FabricPlayerService implements PlayerService {
 	private LocalPlayer player() {
 		return Minecraft.getInstance().player;
+	}
+
+	@Override
+	public String skinTexture(String playerName) {
+		return McSkinUtil.texture(playerName);
 	}
 
 	@Override

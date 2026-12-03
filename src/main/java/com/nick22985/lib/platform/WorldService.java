@@ -19,6 +19,10 @@ public interface WorldService {
 
 	boolean setClientBlock(BlockPos pos, BlockData block);
 
+	SurfaceColumn surface(int x, int z, int fromY);
+
+	boolean hasCeiling();
+
 	void blockEffect(BlockPos pos, String blockId, boolean placed);
 
 	CompoundTag clientEntity(int networkId);

@@ -46,4 +46,6 @@ public interface PlayerService {
 	int inventoryChanges();
 
 	List<GameItem> menuItems();
+
+	String skinTexture(String playerName);
 }
