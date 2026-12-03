@@ -36,6 +36,10 @@ public final class FabricGameItem implements GameItem {
 		return new FabricGameItem(stack == null ? ItemStack.EMPTY : stack.copy(), null, List.of());
 	}
 
+	public static FabricGameItem view(ItemStack stack) {
+		return new FabricGameItem(stack == null ? ItemStack.EMPTY : stack, null, List.of());
+	}
+
 	public static FabricGameItem from(CompoundTag tag) {
 		DecodedItem decoded = McItemUtil.decode(tag);
 		return new FabricGameItem(decoded.stack(), decoded.errors().isEmpty() ? null : tag, decoded.errors());

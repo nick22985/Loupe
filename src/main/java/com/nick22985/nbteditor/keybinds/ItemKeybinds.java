@@ -183,7 +183,7 @@ public final class ItemKeybinds {
 			return;
 		}
 		HoveredItem hovered = this.ctx.client().screens().hovered();
-		if (hovered == null || hovered.item().isEmpty()) {
+		if (hovered == null || hovered.item().isEmpty() || hovered.item().count() != event.item().count() || !InventoryUtil.stackable(hovered.item(), event.item())) {
 			return;
 		}
 		boolean modScreen = this.ctx.client().screens().current() != null;

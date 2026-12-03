@@ -206,6 +206,6 @@ public final class FabricClientHooks {
 		if (hooks == null || !hooks.has(CoreHooks.ITEM_TOOLTIP)) {
 			return;
 		}
-		hooks.fire(CoreHooks.ITEM_TOOLTIP, new TooltipEvent(FabricGameItem.of(stack), new McTooltipLines(lines), advanced));
+		hooks.fire(CoreHooks.ITEM_TOOLTIP, new TooltipEvent(FabricGameItem.view(stack), new McTooltipLines(lines), advanced));
 	}
 }
