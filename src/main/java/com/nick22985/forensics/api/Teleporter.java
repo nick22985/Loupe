@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class Teleporter {
-	public static final String TPPOS = "/tppos {x} {y} {z}";
+	public static final String TPPOS = "/tppos {bx} {by} {bz}";
 	public static final String TP = "/tp {x} {y} {z}";
 	private final Supplier<String> template;
 	private final Predicate<String> serverKnows;

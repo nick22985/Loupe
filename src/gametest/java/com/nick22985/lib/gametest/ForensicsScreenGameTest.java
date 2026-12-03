@@ -15,6 +15,7 @@ import com.nick22985.forensics.api.Undo;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.forensics.api.source.PackException;
 import com.nick22985.forensics.screens.ForensicsScreen;
+import com.nick22985.forensics.screens.HudEditScreen;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.Services;
@@ -96,6 +97,17 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 				throw new AssertionError("Look up around me didn't outline the area");
 			}
 			context.takeScreenshot("screen-lookup-recent");
+
+			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
+			this.run(context, kernel, "forensics hud");
+			this.until(context, client -> kernel.platform().client().screens().current() instanceof HudEditScreen, "/forensics hud didn't open the HUD editor");
+			context.waitTicks(5);
+			context.takeScreenshot("screen-hud-edit");
+			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
+			this.run(context, kernel, "forensics timeline start");
+			context.waitTicks(10);
+			context.takeScreenshot("timeline-start");
+			this.run(context, kernel, "forensics timeline stop");
 
 			this.open(context, kernel, "sources");
 			this.press(context, "sources.edit");

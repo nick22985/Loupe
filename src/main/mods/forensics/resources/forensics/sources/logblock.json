@@ -14,14 +14,20 @@
     "post": "/lb player {player} since {time} coords limit {count}",
     "sum": "/lb player {player} since {from} before {to} block {blocks} sum blocks",
     "probe": "/lb coords limit 1",
-    "area": "/lb area {radius} since {since}{player}{blocks} coords",
+    "area": "/lb area {radius} since {since}{player}{blocks}{action} coords",
     "area_player": " player {player}",
     "area_blocks": " block {blocks}",
-    "player": "/lb player {player} since {since} coords",
+    "player": "/lb player {player} since {since}{action} coords",
     "inspect": "/lb tool",
     "timeFormat": "dd.MM.yyyy HH:mm:ss",
     "blockSeparator": " "
   },
+  "actions": [
+    {"id": "all", "label": "Everything", "argument": ""},
+    {"id": "created", "label": "Placed blocks", "argument": "created"},
+    {"id": "destroyed", "label": "Broken blocks", "argument": "destroyed"},
+    {"id": "chestaccess", "label": "Chest access", "argument": "chestaccess"}
+  ],
   "rules": [
     {
       "id": "lb-replaced",

@@ -24,7 +24,7 @@ public final class TimelineUtil {
 	public static List<Edit> steps(Collection<Edit> edits) {
 		List<Edit> out = new ArrayList<>();
 		for (Edit edit : edits) {
-			if (replayable(edit)) {
+			if (replayable(edit) && edit.block().resolved()) {
 				out.add(edit);
 			}
 		}

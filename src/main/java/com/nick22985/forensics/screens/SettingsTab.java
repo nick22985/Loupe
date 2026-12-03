@@ -29,13 +29,15 @@ public final class SettingsTab implements ForensicsTab {
 	private static final int WIDE_CONTROL_WIDTH = 170;
 	private static final int SEARCH_WIDTH = 140;
 	private final ModuleContext ctx;
+	private final ScreenLauncher launcher;
 	private TabHost screen;
 	private RowList list;
 	private String query = "";
 	private int width;
 
-	public SettingsTab(ModuleContext ctx) {
+	public SettingsTab(ModuleContext ctx, ScreenLauncher launcher) {
 		this.ctx = ctx;
+		this.launcher = launcher;
 	}
 
 	@Override
@@ -83,6 +85,7 @@ public final class SettingsTab implements ForensicsTab {
 			}
 			this.screen.rebuild();
 		});
+		screen.footer(this.ctx.tr("settings.hud"), () -> this.ctx.client().screens().open(new HudEditScreen(this.ctx, () -> this.launcher.open(this.id()))));
 		screen.footerNote(() -> this.ctx.tr("settings.note"));
 		this.refresh();
 	}

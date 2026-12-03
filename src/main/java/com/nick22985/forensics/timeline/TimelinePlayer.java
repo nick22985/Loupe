@@ -9,6 +9,8 @@ import com.nick22985.forensics.api.util.TimelineUtil;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.BlockData;
 import com.nick22985.lib.platform.BlockPos;
+import com.nick22985.lib.platform.PlayerService;
+import com.nick22985.lib.platform.Position;
 import com.nick22985.lib.platform.WorldService;
 import java.time.Instant;
 import java.util.HashMap;
@@ -24,6 +26,8 @@ public final class TimelinePlayer implements Timeline {
 	public static final List<Double> SPEEDS = List.of(0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0);
 	private static final double TICKS_PER_SECOND = 20;
 	private static final int EFFECTS_PER_TICK = 3;
+	private static final double HALF_WIDTH = 0.3;
+	private static final double HEIGHT = 1.8;
 	private final ModuleContext ctx;
 	private final TimelineSettings settings;
 	private final Map<BlockPos, BlockData> originals = new LinkedHashMap<>();
@@ -266,7 +270,7 @@ public final class TimelinePlayer implements Timeline {
 	}
 
 	private void write(BlockPos pos, String block) {
-		if (block == null) {
+		if (block == null || !block.equals(TimelineUtil.AIR) && this.occupied(pos)) {
 			return;
 		}
 		WorldService world = this.ctx.client().world();
@@ -274,5 +278,16 @@ public final class TimelinePlayer implements Timeline {
 		if (world.setClientBlock(pos, new BlockData(block, Map.of(), null)) && before != null) {
 			this.originals.put(pos, before);
 		}
+	}
+
+	private boolean occupied(BlockPos pos) {
+		PlayerService player = this.ctx.client().player();
+		if (!player.present()) {
+			return false;
+		}
+		Position at = player.position();
+		return pos.x() >= Math.floor(at.x() - HALF_WIDTH) && pos.x() <= Math.floor(at.x() + HALF_WIDTH)
+				&& pos.z() >= Math.floor(at.z() - HALF_WIDTH) && pos.z() <= Math.floor(at.z() + HALF_WIDTH)
+				&& pos.y() >= Math.floor(at.y()) && pos.y() <= Math.floor(at.y() + HEIGHT);
 	}
 }

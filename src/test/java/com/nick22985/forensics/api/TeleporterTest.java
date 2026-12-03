@@ -12,7 +12,7 @@ class TeleporterTest {
 	void usesTpposWhenTheServerHasIt() {
 		Teleporter teleporter = new Teleporter(() -> "auto", root -> root.equals("tppos"), command -> {
 		});
-		assertEquals("/tppos 10.5 64 -4.5", teleporter.command(new BlockPos(10, 64, -5), "world"));
+		assertEquals("/tppos 10 64 -5", teleporter.command(new BlockPos(10, 64, -5), "world"));
 	}
 
 	@Test

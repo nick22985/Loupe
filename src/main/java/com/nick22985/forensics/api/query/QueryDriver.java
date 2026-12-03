@@ -49,13 +49,14 @@ public final class QueryDriver {
 				this.sender.accept(this.current.pages().apply(this.nextPage));
 				this.pagesSent++;
 				this.nextPage = -1;
+				this.results = false;
 				this.lastSent = now;
 				this.lastActivity = now;
 				return;
 			}
 			long quiet = this.results ? config.quietMs() : config.timeoutMs();
 			if (this.nextPage < 0 && now - this.lastActivity >= quiet) {
-				this.finish(this.results ? QueryStatus.FINISHED : QueryStatus.TIMED_OUT);
+				this.finish(this.results || this.pagesSent > 1 ? QueryStatus.FINISHED : QueryStatus.TIMED_OUT);
 			}
 			return;
 		}

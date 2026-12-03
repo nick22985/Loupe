@@ -13,13 +13,31 @@
     "page": "/co l {page}",
     "pre": "/co l u:{player} t:{window}",
     "post": "/co l u:{player} t:{ago}",
-    "area": "/co l r:{radius} t:{since} a:block{player}{blocks}",
+    "area": "/co l r:{radius} t:{since}{action}{player}{blocks}",
     "area_player": " u:{player}",
     "area_blocks": " b:{blocks}",
-    "player": "/co l u:{player} t:{since} a:block",
+    "player": "/co l u:{player} t:{since}{action}",
     "inspect": "/co i",
     "blockSeparator": ","
   },
+  "actions": [
+    {"id": "block", "label": "Blocks", "argument": "a:block"},
+    {"id": "+block", "label": "Placed blocks", "argument": "a:+block"},
+    {"id": "-block", "label": "Broken blocks", "argument": "a:-block"},
+    {"id": "container", "label": "Containers", "argument": "a:container"},
+    {"id": "+container", "label": "Put in containers", "argument": "a:+container"},
+    {"id": "-container", "label": "Taken from containers", "argument": "a:-container"},
+    {"id": "inventory", "label": "Inventories", "argument": "a:inventory"},
+    {"id": "item", "label": "Dropped and picked up items", "argument": "a:item"},
+    {"id": "click", "label": "Clicks", "argument": "a:click"},
+    {"id": "kill", "label": "Kills", "argument": "a:kill"},
+    {"id": "sign", "label": "Signs", "argument": "a:sign"},
+    {"id": "chat", "label": "Chat", "argument": "a:chat"},
+    {"id": "command", "label": "Commands", "argument": "a:command"},
+    {"id": "session", "label": "Logins and logouts", "argument": "a:session"},
+    {"id": "username", "label": "Name changes", "argument": "a:username"},
+    {"id": "all", "label": "Everything", "argument": ""}
+  ],
   "rules": [
     {
       "id": "cp-edit",

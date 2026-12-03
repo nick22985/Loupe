@@ -6,6 +6,7 @@ import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Lookups;
 import com.nick22985.forensics.api.OreIndex;
 import com.nick22985.forensics.api.OreKinds;
+import com.nick22985.forensics.api.HudPlacements;
 import com.nick22985.forensics.api.PlayerColours;
 import com.nick22985.forensics.api.Ratios;
 import com.nick22985.forensics.api.QueryArea;
@@ -88,6 +89,7 @@ public final class ForensicsModule implements Module {
 			command -> driver.submit(Query.fire(command))));
 		ctx.services().provide(Lookups.class, new Lookups(driver, sources, area, () -> ctx.client().player().position().block(), () -> ctx.client().world().dimension()));
 		ctx.services().provide(PlayerColours.class, new PlayerColours());
+		ctx.services().provide(HudPlacements.class, new HudPlacements());
 		OreIndex ores = ctx.services().provide(OreIndex.class, new OreIndex(this.oreKinds(ctx), settings.oreOrder()::get));
 		ctx.services().provide(Ratios.class, new Ratios(settings, ores, driver, sources, clock));
 		ctx.services().provide(Cursor.class, new Cursor(sessions, selection));

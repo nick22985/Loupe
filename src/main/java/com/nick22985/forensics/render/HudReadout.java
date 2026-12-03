@@ -3,6 +3,8 @@ package com.nick22985.forensics.render;
 import com.nick22985.forensics.api.Cursor;
 import com.nick22985.forensics.api.Deposit;
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.HudPlacement;
+import com.nick22985.forensics.api.HudPlacements;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.util.EditTextUtil;
@@ -11,6 +13,7 @@ import com.nick22985.lib.hook.HudRenderEvent;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Canvas;
+import com.nick22985.lib.ui.Rect;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -20,7 +23,6 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class HudReadout {
-	private static final int MARGIN = 4;
 	private static final int PADDING = 3;
 	private static final int BACKGROUND = 0x90000000;
 	private static final int TITLE = 0xFFFFAA00;
@@ -33,6 +35,7 @@ public final class HudReadout {
 	private int index;
 	private int total;
 	private Deposit deposit;
+	private HudPlacement placement;
 
 	public HudReadout(ModuleContext ctx, RenderState state) {
 		this.ctx = ctx;
@@ -40,6 +43,8 @@ public final class HudReadout {
 	}
 
 	public void register() {
+		this.placement = this.ctx.services().get(HudPlacements.class).register("cursor", this.ctx.tr("hud.name"),
+				this.ctx.config().decimal("hud_x", 0.0, 0, 1).hidden(), this.ctx.config().decimal("hud_y", 0.0, 0, 1).hidden());
 		this.ctx.hooks().on(CoreHooks.HUD_RENDER, this::render);
 	}
 
@@ -89,10 +94,11 @@ public final class HudReadout {
 			width = Math.max(width, canvas.textWidth(line.text()));
 		}
 		int height = lines.size() * canvas.lineHeight();
-		canvas.fill(MARGIN, MARGIN, MARGIN + width + PADDING * 2, MARGIN + height + PADDING * 2, BACKGROUND);
-		int y = MARGIN + PADDING;
+		Rect box = this.placement.place(canvas.width(), canvas.height(), width + PADDING * 2, height + PADDING * 2);
+		canvas.fill(box.x(), box.y(), box.right(), box.bottom(), BACKGROUND);
+		int y = box.y() + PADDING;
 		for (HudLine line : lines) {
-			canvas.text(line.text(), MARGIN + PADDING, y, line.colour(), true);
+			canvas.text(line.text(), box.x() + PADDING, y, line.colour(), true);
 			y += canvas.lineHeight();
 		}
 	}

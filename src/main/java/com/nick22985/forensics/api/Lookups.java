@@ -3,6 +3,7 @@ package com.nick22985.forensics.api;
 import com.nick22985.forensics.api.query.Query;
 import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.api.source.LookupAction;
 import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.lib.platform.BlockPos;
 import java.time.Duration;
@@ -44,17 +45,30 @@ public final class Lookups {
 	}
 
 	public String area(int radius, Duration since, String player, List<String> blocks) {
+		return this.area(radius, since, player, blocks, null);
+	}
+
+	public String area(int radius, Duration since, String player, List<String> blocks, String action) {
 		if (!this.supports(QueryTemplates.AREA)) {
 			return null;
 		}
-		return this.run(new Lookup(Lookup.AREA, this.queries().area(radius, since, player, blocks), radius, Instant.now()));
+		return this.run(new Lookup(Lookup.AREA, this.queries().area(radius, since, player, blocks, action), radius, Instant.now()));
 	}
 
 	public String player(String player, Duration since) {
+		return this.player(player, since, null);
+	}
+
+	public String player(String player, Duration since, String action) {
 		if (!this.supports(QueryTemplates.PLAYER)) {
 			return null;
 		}
-		return this.run(new Lookup(Lookup.PLAYER, this.queries().player(player, since), 0, Instant.now()));
+		return this.run(new Lookup(Lookup.PLAYER, this.queries().player(player, since, action), 0, Instant.now()));
+	}
+
+	public List<LookupAction> actions() {
+		QueryTemplates queries = this.queries();
+		return queries == null ? List.of() : queries.actions();
 	}
 
 	public String around(Edit edit, boolean before, int count, ZoneId zone) {

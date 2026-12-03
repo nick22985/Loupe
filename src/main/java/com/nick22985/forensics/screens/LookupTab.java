@@ -14,6 +14,7 @@ import com.nick22985.forensics.api.TabHost;
 import com.nick22985.forensics.api.query.Query;
 import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.api.source.LookupAction;
 import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
@@ -42,6 +43,8 @@ import java.util.TreeSet;
 public final class LookupTab implements ForensicsTab {
 	public static final List<String> AGES = List.of("1h", "12h", "1d", "3d", "7d", "30d");
 	public static final List<String> VALUABLES = List.of("chest", "trapped_chest", "barrel", "ender_chest", "spawner", "beacon", "hopper", "furnace");
+	private static final int CUSTOM = AGES.size();
+	private static final int CUSTOM_WIDTH = 50;
 	private static final int ALL = 0;
 	private static final int ORES = 1;
 	private static final int STORAGE = 2;
@@ -50,16 +53,19 @@ public final class LookupTab implements ForensicsTab {
 	private static final int RADIUS_WIDTH = 84;
 	private static final int PICK_WIDTH = 74;
 	private static final int AGAIN_WIDTH = 46;
+	private static final int ACTION_WIDTH = 150;
 	private final ModuleContext ctx;
 	private TabHost screen;
 	private RowList list;
 	private List<Row> form;
 	private Button cancel;
 	private int age = 3;
+	private String custom = "";
 	private int radius = 30;
 	private String player = "";
 	private int blocks = ALL;
 	private String name = "";
+	private String action;
 
 	public LookupTab(ModuleContext ctx) {
 		this.ctx = ctx;
@@ -125,9 +131,37 @@ public final class LookupTab implements ForensicsTab {
 		for (String age : AGES) {
 			ages.add(Text.literal(age));
 		}
+		ages.add(this.ctx.tr("lookup.since.custom"));
 		Segmented segmented = new Segmented(ages, this.age, index -> this.age = index);
-		time.placeRight(segmented, 2, 1, segmented.preferredWidth(this.screen.host()), Theme.BUTTON_HEIGHT);
+		int segmentedWidth = segmented.preferredWidth(this.screen.host());
+		time.placeRight(segmented, 2, 1, segmentedWidth, Theme.BUTTON_HEIGHT);
+		TextField customField = new TextField(this.custom).placeholder(this.ctx.tr("lookup.since.custom.hint")).maxLength(8)
+				.validator(value -> value.isBlank() || TimeUtil.duration(value) != null ? null : this.ctx.tr("lookup.since.custom.bad"))
+				.onChange(value -> {
+					this.custom = value;
+					if (!value.isBlank()) {
+						this.age = CUSTOM;
+						segmented.selected(CUSTOM);
+					}
+				});
+		customField.tooltip(this.ctx.tr("lookup.since.custom.desc"));
+		time.placeRight(customField, 2 + segmentedWidth + Theme.GAP, 1, CUSTOM_WIDTH, Theme.FIELD_HEIGHT);
 		rows.add(time);
+		List<LookupAction> actions = this.ctx.services().get(Lookups.class).actions();
+		if (!actions.isEmpty()) {
+			List<String> ids = new ArrayList<>();
+			for (LookupAction each : actions) {
+				ids.add(each.id());
+			}
+			if (!ids.contains(this.action)) {
+				this.action = ids.get(0);
+			}
+			Row what = this.labelled(this.ctx.tr("lookup.action"));
+			Dropdown<String> picker = new Dropdown<>(ids, this.action, id -> Text.literal(this.label(actions, id)), id -> this.action = id);
+			picker.tooltip(this.ctx.tr("lookup.action.desc"));
+			what.placeRight(picker, 2, 1, Math.min(ACTION_WIDTH, width / 2), Theme.BUTTON_HEIGHT);
+			rows.add(what);
+		}
 
 		rows.add(this.header(this.ctx.tr("lookup.area")));
 		Row area = new Row(ROW);
@@ -164,6 +198,15 @@ public final class LookupTab implements ForensicsTab {
 		inspect.placeRight(toggle, 2, 1, this.screen.host().textWidth(toggle.label()) + 16, Theme.BUTTON_HEIGHT);
 		rows.add(inspect);
 		return rows;
+	}
+
+	private String label(List<LookupAction> actions, String id) {
+		for (LookupAction each : actions) {
+			if (each.id().equals(id)) {
+				return each.label();
+			}
+		}
+		return id;
 	}
 
 	private Button go(Row row, Runnable action) {
@@ -238,10 +281,25 @@ public final class LookupTab implements ForensicsTab {
 	}
 
 	private Duration duration() {
+		if (this.age == CUSTOM) {
+			Duration custom = TimeUtil.duration(this.custom);
+			return custom == null || custom.toMinutes() < 1 ? null : custom;
+		}
 		return TimeUtil.duration(AGES.get(this.age));
 	}
 
+	private boolean timeOk() {
+		if (this.duration() != null) {
+			return true;
+		}
+		this.screen.host().toast(this.ctx.tr("lookup.failed"), this.ctx.tr("lookup.since.custom.bad"));
+		return false;
+	}
+
 	private void area() {
+		if (!this.timeOk()) {
+			return;
+		}
 		List<String> blocks = new ArrayList<>();
 		if (this.blocks == ORES) {
 			for (OreKind kind : this.ctx.services().get(OreIndex.class).kinds().all()) {
@@ -250,12 +308,12 @@ public final class LookupTab implements ForensicsTab {
 		} else if (this.blocks == STORAGE) {
 			blocks.addAll(VALUABLES);
 		}
-		this.sent(this.ctx.services().get(Lookups.class).area(this.radius, this.duration(), this.player.isEmpty() ? null : this.player, blocks));
+		this.sent(this.ctx.services().get(Lookups.class).area(this.radius, this.duration(), this.player.isEmpty() ? null : this.player, blocks, this.action));
 	}
 
 	private void player() {
-		if (!this.name.isBlank()) {
-			this.sent(this.ctx.services().get(Lookups.class).player(this.name, this.duration()));
+		if (!this.name.isBlank() && this.timeOk()) {
+			this.sent(this.ctx.services().get(Lookups.class).player(this.name, this.duration(), this.action));
 		}
 	}
 

@@ -68,11 +68,23 @@ public record PatternPack(String id, String name, List<String> commands, List<Da
 		String separator = templates.remove(BLOCK_SEPARATOR);
 		QueryTemplates queries;
 		try {
-			queries = new QueryTemplates(templates, timeFormat == null ? QueryTemplates.DEFAULT_TIME_FORMAT : timeFormat, separator == null ? " " : separator);
+			queries = new QueryTemplates(templates, timeFormat == null ? QueryTemplates.DEFAULT_TIME_FORMAT : timeFormat, separator == null ? " " : separator, actions(root));
 		} catch (IllegalArgumentException e) {
 			throw new PackException("bad query time format: " + e.getMessage());
 		}
 		return new PatternPack(id, JsonFieldUtil.string(root, "name", id), List.copyOf(JsonFieldUtil.strings(root, "commands")), List.copyOf(formats), Map.copyOf(verbs), List.copyOf(rules), queries);
+	}
+
+	private static List<LookupAction> actions(Map<String, Object> root) throws PackException {
+		List<LookupAction> actions = new ArrayList<>();
+		for (Map<String, Object> action : JsonFieldUtil.objects(root, "actions")) {
+			String id = JsonFieldUtil.string(action, "id", null);
+			if (id == null || id.isBlank()) {
+				throw new PackException("action without an id");
+			}
+			actions.add(new LookupAction(id, JsonFieldUtil.string(action, "label", id), JsonFieldUtil.string(action, "argument", "")));
+		}
+		return actions;
 	}
 
 	public PatternRule rule(String id) {

@@ -24,6 +24,9 @@ public final class ScreenCommands {
 	public void register() {
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("screen").executes(context -> CommandUtil.later(this.ctx, this.launcher::open))
 			.then(CommandNode.argument("tab", ArgSpec.word().suggest(this.launcher::tabs)).executes(this::open)));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("hud").executes(context -> CommandUtil.later(this.ctx,
+			() -> this.ctx.client().screens().open(new HudEditScreen(this.ctx, () -> {
+			})))));
 	}
 
 	private void open(CommandContext context) throws CommandException {

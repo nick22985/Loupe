@@ -29,11 +29,30 @@ public final class QueryTemplates {
 	private final Map<String, String> templates;
 	private final DateTimeFormatter timeFormat;
 	private final String blockSeparator;
+	private final List<LookupAction> actions;
 
 	public QueryTemplates(Map<String, String> templates, String timeFormat, String blockSeparator) {
+		this(templates, timeFormat, blockSeparator, List.of());
+	}
+
+	public QueryTemplates(Map<String, String> templates, String timeFormat, String blockSeparator, List<LookupAction> actions) {
 		this.templates = Map.copyOf(templates);
 		this.timeFormat = DateTimeFormatter.ofPattern(timeFormat, Locale.ROOT);
 		this.blockSeparator = blockSeparator;
+		this.actions = List.copyOf(actions);
+	}
+
+	public List<LookupAction> actions() {
+		return this.actions;
+	}
+
+	public LookupAction action(String id) {
+		for (LookupAction action : this.actions) {
+			if (action.id().equals(id)) {
+				return action;
+			}
+		}
+		return this.actions.isEmpty() ? null : this.actions.get(0);
 	}
 
 	public boolean supports(String name) {
@@ -72,7 +91,12 @@ public final class QueryTemplates {
 	}
 
 	public String area(int radius, Duration since, String player, List<String> blocks) {
+		return this.area(radius, since, player, blocks, null);
+	}
+
+	public String area(int radius, Duration since, String player, List<String> blocks, String action) {
 		Map<String, String> values = new HashMap<>();
+		values.put("action", this.argument(action));
 		values.put("radius", Integer.toString(radius));
 		values.put("since", this.since(since));
 		String playerPart = player == null || player.isBlank() ? null : this.fill(AREA_PLAYER, Map.of("player", player.trim()));
@@ -83,7 +107,12 @@ public final class QueryTemplates {
 	}
 
 	public String player(String player, Duration since) {
+		return this.player(player, since, null);
+	}
+
+	public String player(String player, Duration since, String action) {
 		Map<String, String> values = new HashMap<>();
+		values.put("action", this.argument(action));
 		values.put("player", player.trim());
 		values.put("since", this.since(since));
 		return this.fill(PLAYER, values);
@@ -114,6 +143,11 @@ public final class QueryTemplates {
 			names.add(colon < 0 ? block : block.substring(colon + 1));
 		}
 		return String.join(this.blockSeparator, names);
+	}
+
+	private String argument(String id) {
+		LookupAction action = this.action(id);
+		return action == null || action.argument().isBlank() ? "" : " " + action.argument().trim();
 	}
 
 	private String since(Duration since) {

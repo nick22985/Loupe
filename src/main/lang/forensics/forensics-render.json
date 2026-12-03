@@ -52,6 +52,7 @@
   "display.hud": "Selected edit readout: %s",
   "display.length": "Shortest vector length: %s",
   "redrawn": "Redrew everything.",
+  "hud.name": "Selected edit",
   "hud.title": "Edit %s/%s",
   "hud.deposit": "Deposit #%s (%s)"
 }
