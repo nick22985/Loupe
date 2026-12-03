@@ -20,11 +20,12 @@ public class PopoverMenu extends Overlay {
 	private static final int SEPARATOR_HEIGHT = 5;
 	private static final int PADDING = 2;
 
-	private final List<MenuOption> options;
+	private List<MenuOption> options;
 	private final int anchorX;
 	private final int anchorY;
 	private final boolean upwards;
 	private int columns = 1;
+	private boolean toggles;
 	private int cellWidth;
 	private int minWidth;
 	private int keyboardIndex = -1;
@@ -48,6 +49,15 @@ public class PopoverMenu extends Overlay {
 		return this;
 	}
 
+	public PopoverMenu toggles() {
+		this.toggles = true;
+		return this;
+	}
+
+	public void options(List<MenuOption> options) {
+		this.options = List.copyOf(options);
+	}
+
 	@Override
 	public boolean dimBackground() {
 		return false;
@@ -59,6 +69,9 @@ public class PopoverMenu extends Overlay {
 	}
 
 	private boolean hasChecks() {
+		if (this.toggles) {
+			return true;
+		}
 		for (MenuOption option : this.options) {
 			if (option.checked()) {
 				return true;
@@ -197,7 +210,9 @@ public class PopoverMenu extends Overlay {
 			return;
 		}
 		this.playClick();
-		this.close();
+		if (!this.toggles) {
+			this.close();
+		}
 		option.action().run();
 	}
 

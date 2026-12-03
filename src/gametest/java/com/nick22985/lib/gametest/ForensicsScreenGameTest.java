@@ -24,6 +24,7 @@ import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
 import com.nick22985.lib.ui.WidgetGroup;
 import com.nick22985.lib.ui.widget.Button;
+import com.nick22985.lib.ui.widget.MultiDropdown;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -107,6 +108,42 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 				throw new AssertionError("Look up around me didn't outline the area");
 			}
 			context.takeScreenshot("screen-lookup-recent");
+			String plan = context.computeOnClient(client -> {
+				Lookups lookups = services.get(Lookups.class);
+				return lookups.plan(List.of("destroyed", "created")) + "|" + lookups.plan(List.of("created", "all")) + "|" + lookups.plan(List.of());
+			});
+			if (!plan.equals("[created, destroyed]|[all]|[all]")) {
+				throw new AssertionError("Action plans came out as " + plan);
+			}
+			String picked = context.computeOnClient(client -> {
+				MultiDropdown<?> picker = (MultiDropdown<?>) this.find(this.screen(kernel), button -> button instanceof MultiDropdown);
+				if (picker == null) {
+					return "no picker";
+				}
+				MultiDropdown<String> actions = this.strings(picker);
+				actions.press();
+				actions.toggle("created");
+				actions.toggle("destroyed");
+				return actions.chosen() + " " + actions.label().plain();
+			});
+			if (!picked.equals("[created, destroyed] " + KEY + "lookup.action.more")) {
+				throw new AssertionError("Ticking two actions gave " + picked);
+			}
+			context.waitTicks(5);
+			context.takeScreenshot("screen-lookup-actions");
+			context.runOnClient(client -> this.screen(kernel).closeAllOverlays());
+			this.press(context, "lookup.go");
+			context.waitTicks(5);
+			String queued = context.computeOnClient(client -> {
+				List<Lookup> recent = services.get(Lookups.class).recent();
+				return recent.size() < 2 ? "" : recent.get(1).command() + "|" + recent.get(0).command();
+			});
+			if (!queued.matches("/lb area 30 since 4320m created.*\\|/lb area 30 since 4320m destroyed.*")) {
+				throw new AssertionError("Two ticked actions queued " + queued);
+			}
+			this.press(context, "lookup.go");
+			context.waitTicks(2);
+			context.takeScreenshot("screen-lookup-duplicate");
 
 			context.runOnClient(client -> kernel.platform().client().screens().closeAll());
 			this.run(context, kernel, "forensics hud");
@@ -225,21 +262,30 @@ public class ForensicsScreenGameTest implements FabricClientGameTest {
 	}
 
 	private Button find(WidgetGroup group, String key) {
+		return this.find(group, button -> button.label().plain().equals(key));
+	}
+
+	private Button find(WidgetGroup group, Predicate<Button> test) {
 		if (group == null) {
 			return null;
 		}
 		for (Widget child : group.children()) {
-			if (child instanceof Button button && button.label().plain().equals(key)) {
+			if (child instanceof Button button && test.test(button)) {
 				return button;
 			}
 			if (child instanceof WidgetGroup inner) {
-				Button found = this.find(inner, key);
+				Button found = this.find(inner, test);
 				if (found != null) {
 					return found;
 				}
 			}
 		}
 		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	private MultiDropdown<String> strings(MultiDropdown<?> picker) {
+		return (MultiDropdown<String>) picker;
 	}
 
 	private List<String> reply(String args) {

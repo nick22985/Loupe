@@ -24,6 +24,7 @@ import com.nick22985.lib.ui.Rect;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.Dropdown;
+import com.nick22985.lib.ui.widget.MultiDropdown;
 import com.nick22985.lib.ui.widget.Row;
 import com.nick22985.lib.ui.widget.RowList;
 import com.nick22985.lib.ui.widget.ScrollPanel;
@@ -65,7 +66,7 @@ public final class LookupTab implements ForensicsTab {
 	private String player = "";
 	private int blocks = ALL;
 	private String name = "";
-	private String action;
+	private List<String> actions = new ArrayList<>();
 
 	public LookupTab(ModuleContext ctx) {
 		this.ctx = ctx;
@@ -150,14 +151,20 @@ public final class LookupTab implements ForensicsTab {
 		List<LookupAction> actions = this.ctx.services().get(Lookups.class).actions();
 		if (!actions.isEmpty()) {
 			List<String> ids = new ArrayList<>();
+			String everything = null;
 			for (LookupAction each : actions) {
 				ids.add(each.id());
+				if (each.argument().isBlank()) {
+					everything = each.id();
+				}
 			}
-			if (!ids.contains(this.action)) {
-				this.action = ids.get(0);
+			this.actions.retainAll(ids);
+			if (this.actions.isEmpty()) {
+				this.actions.add(ids.get(0));
 			}
 			Row what = this.labelled(this.ctx.tr("lookup.action"));
-			Dropdown<String> picker = new Dropdown<>(ids, this.action, id -> Text.literal(this.label(actions, id)), id -> this.action = id);
+			MultiDropdown<String> picker = new MultiDropdown<>(ids, this.actions, id -> Text.literal(this.label(actions, id)), chosen -> this.summary(actions, chosen),
+					chosen -> this.actions = new ArrayList<>(chosen)).exclusive(everything);
 			picker.tooltip(this.ctx.tr("lookup.action.desc"));
 			what.placeRight(picker, 2, 1, Math.min(ACTION_WIDTH, width / 2), Theme.BUTTON_HEIGHT);
 			rows.add(what);
@@ -207,6 +214,14 @@ public final class LookupTab implements ForensicsTab {
 			}
 		}
 		return id;
+	}
+
+	private Text summary(List<LookupAction> actions, List<String> chosen) {
+		if (chosen.isEmpty()) {
+			return Text.EMPTY;
+		}
+		String first = this.label(actions, chosen.get(0));
+		return chosen.size() == 1 ? Text.literal(first) : this.ctx.tr("lookup.action.more", first, chosen.size() - 1);
 	}
 
 	private Button go(Row row, Runnable action) {
@@ -308,12 +323,12 @@ public final class LookupTab implements ForensicsTab {
 		} else if (this.blocks == STORAGE) {
 			blocks.addAll(VALUABLES);
 		}
-		this.sent(this.ctx.services().get(Lookups.class).area(this.radius, this.duration(), this.player.isEmpty() ? null : this.player, blocks, this.action));
+		this.sent(this.ctx.services().get(Lookups.class).area(this.radius, this.duration(), this.player.isEmpty() ? null : this.player, blocks, this.actions));
 	}
 
 	private void player() {
 		if (!this.name.isBlank() && this.timeOk()) {
-			this.sent(this.ctx.services().get(Lookups.class).player(this.name, this.duration(), this.action));
+			this.sent(this.ctx.services().get(Lookups.class).player(this.name, this.duration(), this.actions));
 		}
 	}
 
@@ -323,9 +338,11 @@ public final class LookupTab implements ForensicsTab {
 		}
 	}
 
-	private void sent(String command) {
-		if (command == null) {
+	private void sent(List<String> commands) {
+		if (commands == null) {
 			this.screen.host().toast(this.ctx.tr("lookup.failed"), this.ctx.tr("lookup.unsupported"));
+		} else if (commands.isEmpty()) {
+			this.screen.host().toast(this.ctx.tr("lookup.duplicate"), this.ctx.tr("lookup.duplicate.desc"));
 		}
 	}
 
@@ -333,10 +350,10 @@ public final class LookupTab implements ForensicsTab {
 		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
 		Query current = driver.current();
 		if (current != null) {
-			if (driver.pages() > 0) {
-				return this.ctx.tr("lookup.running.paged", current.command(), driver.page(), driver.pages(), driver.found());
-			}
-			return this.ctx.tr("lookup.running", current.command(), driver.found());
+			Text running = driver.pages() > 0 ? this.ctx.tr("lookup.running.paged", current.command(), driver.page(), driver.pages(), driver.found())
+					: this.ctx.tr("lookup.running", current.command(), driver.found());
+			int waiting = driver.pending() - 1;
+			return waiting > 0 ? this.ctx.tr("lookup.running.more", running, waiting) : running;
 		}
 		if (driver.pending() > 0) {
 			return this.ctx.tr("lookup.queued", driver.pending());

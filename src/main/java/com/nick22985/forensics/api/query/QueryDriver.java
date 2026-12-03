@@ -36,9 +36,25 @@ public final class QueryDriver {
 		this.config = config;
 	}
 
-	public void submit(Query query) {
+	public boolean submit(Query query) {
+		if (query.waits() && this.has(query.command())) {
+			return false;
+		}
 		this.queue.addLast(query);
 		this.revision++;
+		return true;
+	}
+
+	public boolean has(String command) {
+		if (this.current != null && this.current.command().equals(command)) {
+			return true;
+		}
+		for (Query queued : this.queue) {
+			if (queued.waits() && queued.command().equals(command)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public void tick() {

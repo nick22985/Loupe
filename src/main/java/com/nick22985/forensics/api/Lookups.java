@@ -45,25 +45,56 @@ public final class Lookups {
 	}
 
 	public String area(int radius, Duration since, String player, List<String> blocks) {
-		return this.area(radius, since, player, blocks, null);
-	}
-
-	public String area(int radius, Duration since, String player, List<String> blocks, String action) {
 		if (!this.supports(QueryTemplates.AREA)) {
 			return null;
 		}
-		return this.run(new Lookup(Lookup.AREA, this.queries().area(radius, since, player, blocks, action), radius, Instant.now()));
+		return this.run(new Lookup(Lookup.AREA, this.queries().area(radius, since, player, blocks), radius, Instant.now()));
 	}
 
-	public String player(String player, Duration since) {
-		return this.player(player, since, null);
+	public List<String> area(int radius, Duration since, String player, List<String> blocks, List<String> actions) {
+		if (!this.supports(QueryTemplates.AREA)) {
+			return null;
+		}
+		List<String> commands = new ArrayList<>();
+		for (String action : this.plan(actions)) {
+			this.queue(commands, new Lookup(Lookup.AREA, this.queries().area(radius, since, player, blocks, action), radius, Instant.now()));
+		}
+		return commands;
 	}
 
-	public String player(String player, Duration since, String action) {
+	public List<String> player(String player, Duration since, List<String> actions) {
 		if (!this.supports(QueryTemplates.PLAYER)) {
 			return null;
 		}
-		return this.run(new Lookup(Lookup.PLAYER, this.queries().player(player, since, action), 0, Instant.now()));
+		List<String> commands = new ArrayList<>();
+		for (String action : this.plan(actions)) {
+			this.queue(commands, new Lookup(Lookup.PLAYER, this.queries().player(player, since, action), 0, Instant.now()));
+		}
+		return commands;
+	}
+
+	public List<String> plan(List<String> actions) {
+		List<LookupAction> known = this.actions();
+		List<String> plan = new ArrayList<>();
+		for (LookupAction action : known) {
+			if (actions != null && actions.contains(action.id())) {
+				if (action.argument().isBlank()) {
+					return List.of(action.id());
+				}
+				plan.add(action.id());
+			}
+		}
+		if (plan.isEmpty()) {
+			plan.add(known.isEmpty() ? null : known.get(0).id());
+		}
+		return plan;
+	}
+
+	public String player(String player, Duration since) {
+		if (!this.supports(QueryTemplates.PLAYER)) {
+			return null;
+		}
+		return this.run(new Lookup(Lookup.PLAYER, this.queries().player(player, since), 0, Instant.now()));
 	}
 
 	public List<LookupAction> actions() {
@@ -105,13 +136,26 @@ public final class Lookups {
 		return this.revision * 31 + this.driver.revision();
 	}
 
+	private void queue(List<String> commands, Lookup lookup) {
+		if (this.submit(lookup)) {
+			commands.add(lookup.command());
+		}
+	}
+
 	private String run(Lookup lookup) {
+		this.submit(lookup);
+		return lookup.command();
+	}
+
+	private boolean submit(Lookup lookup) {
 		Query query = Query.of(lookup.command());
 		QueryTemplates queries = this.queries();
 		if (queries != null && queries.supports(QueryTemplates.PAGE)) {
 			query = query.paged(queries::page);
 		}
-		this.driver.submit(query);
+		if (!this.driver.submit(query)) {
+			return false;
+		}
 		if (lookup.radius() > 0) {
 			this.area.set(this.position.get(), lookup.radius(), this.dimension.get());
 		}
@@ -121,6 +165,6 @@ public final class Lookups {
 			this.recent.remove(this.recent.size() - 1);
 		}
 		this.revision++;
-		return lookup.command();
+		return true;
 	}
 }

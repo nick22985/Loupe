@@ -35,6 +35,19 @@ class QueryDriverTest {
 	}
 
 	@Test
+	void skipsALookupThatIsAlreadyRunningOrWaiting() {
+		assertTrue(this.driver.submit(Query.of("/co l r:30").onDone(this.done::add)));
+		this.driver.tick();
+		assertFalse(this.driver.submit(Query.of("/co l r:30")));
+		assertTrue(this.driver.submit(Query.of("/co l r:30 a:container")));
+		assertFalse(this.driver.submit(Query.of("/co l r:30 a:container")));
+		assertTrue(this.driver.submit(Query.fire("/co l r:30")));
+		assertEquals(3, this.driver.pending());
+		this.driver.accept(List.of(new QueryEnd("e")));
+		assertTrue(this.driver.submit(Query.of("/co l r:30")));
+	}
+
+	@Test
 	void pagesUntilTheLimit() {
 		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page).onDone(this.done::add));
 		this.driver.tick();
