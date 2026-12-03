@@ -1,0 +1,12 @@
+CoreProtect - Lookup searching. Please wait...
+----- CoreProtect |  Lookup Results -----
+9.29/h ago §c- Alex§f dropped x5 blaze_spawn_egg§f.
+§f                 §7^ (x-60/y126/z293/Spawn)§7§o (a:item)
+2.53/d ago §a+ Steve§f placed grass_block§f.
+§f                 §7^ (x-97/y124/z361/Spawn)§7§o (a:block)
+2.60/d ago §c- Steve§f broke stone§f.
+§f                 §7^ (x-96/y124/z361/Spawn)§7§o (a:block)
+2.70/d ago §c- Steve§f broke dirt§f.
+3.00/d ago §a+ Alex§f placed oak_planks§f.
+§f                 §7^ (x-95/y124/z361/Spawn)§7§o (a:block)
+§f◀ Page §f2/8 ▶ §7(§f1 §7| §f§n2§r §7| §f3 §7... §f8§7)

@@ -13,7 +13,7 @@
     "page": "/co l {page}",
     "pre": "/co l u:{player} t:{window}",
     "post": "/co l u:{player} t:{ago}",
-    "area": "/co l r:{radius} t:{since}{player}{blocks}",
+    "area": "/co l r:{radius} t:{since} a:block{player}{blocks}",
     "area_player": " u:{player}",
     "area_blocks": " b:{blocks}",
     "blockSeparator": ","
@@ -22,21 +22,21 @@
     {
       "id": "cp-edit",
       "kind": "edit",
-      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) (?<verb>placed|broke|clicked|used) (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?$",
-      "examples": ["0.00/h ago - Steve placed #4 (Cobblestone).", "1.25/h ago - Steve broke diamond_ore.", "3.10/d ago - #tnt broke stone.", "0.05/m ago · Alex broke stone. (x3/y63/z-7/world)"]
+      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-+\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) (?<verb>placed|broke|clicked|used) (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?(?:\\s*\\(a:[a-z_+-]+\\))?$",
+      "examples": ["0.00/h ago - Steve placed #4 (Cobblestone).", "2.53/d ago + Steve placed grass_block.", "1.25/h ago - Steve broke diamond_ore.", "3.10/d ago - #tnt broke stone.", "0.05/m ago · Alex broke stone. (x3/y63/z-7/world)"]
     },
     {
       "id": "cp-kill",
       "kind": "edit",
       "action": "KILLED",
-      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) killed (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?$",
+      "pattern": "^(?<age>\\d+(?:[.,]\\d+)?)/(?<unit>[smhdwy]) ago\\s*[-+\\u00b7\\u2022]\\s*(?<player>#?[A-Za-z0-9_.]+) killed (?<block>.+?)\\.?(?:\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?)?(?:\\s*\\(a:[a-z_+-]+\\))?$",
       "examples": ["0.50/h ago - Steve killed zombie."]
     },
     {
       "id": "cp-coords",
       "kind": "coords",
-      "pattern": "^\\s*\\^\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?\\s*$",
-      "examples": ["^ (x3/y63/z-7/world)", "                 ^ (x3/y63/z-7/world_nether)"]
+      "pattern": "^\\s*\\^\\s*\\(x(?<x>-?\\d+)/y(?<y>-?\\d+)/z(?<z>-?\\d+)(?:/(?<world>[^)]+))?\\)\\.?(?:\\s*\\(a:[a-z_+-]+\\))?\\s*$",
+      "examples": ["^ (x3/y63/z-7/world)", "^ (x-97/y124/z361/Spawn) (a:block)", "                 ^ (x3/y63/z-7/world_nether)"]
     },
     {
       "id": "cp-inspect-header",
@@ -47,8 +47,8 @@
     {
       "id": "cp-lookup-header",
       "kind": "header",
-      "pattern": "^-+\\s*CoreProtect Lookup Results\\s*-+$",
-      "examples": ["----- CoreProtect Lookup Results -----"]
+      "pattern": "^-+\\s*CoreProtect\\s*(?:\\|\\s*)?Lookup Results\\s*-+$",
+      "examples": ["----- CoreProtect Lookup Results -----", "----- CoreProtect |  Lookup Results -----"]
     },
     {
       "id": "cp-page",

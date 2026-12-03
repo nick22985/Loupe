@@ -41,6 +41,7 @@ public final class PackParser implements LogParser {
 		if (this.contextAt != null && Duration.between(this.contextAt, line.received()).compareTo(CONTEXT_TTL) > 0) {
 			this.clearContext();
 		}
+		Edit waiting = this.pending;
 		for (PatternRule rule : this.pack.rules()) {
 			Matcher matcher = rule.match(text);
 			if (matcher == null) {
@@ -59,6 +60,9 @@ public final class PackParser implements LogParser {
 					out.add(new QueryEnd(rule.id()));
 				}
 			}
+		}
+		if (waiting != null && this.pending == waiting) {
+			this.pending = null;
 		}
 		return out;
 	}
