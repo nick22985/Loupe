@@ -33,8 +33,10 @@ else
 fi
 
 JARS=()
+MOD_GROUPS=()
 for group in src/main/mods/*/mod.properties; do
-	JAR="versions/$MC_VERSION/build/libs/$(basename "$(dirname "$group")")-$VERSION+$MC_VERSION.jar"
+	MOD_GROUPS+=("$(basename "$(dirname "$group")")")
+	JAR="versions/$MC_VERSION/build/libs/${MOD_GROUPS[-1]}-$VERSION+$MC_VERSION.jar"
 	if [ ! -f "$JAR" ]; then
 		echo "Built jar not found: $JAR" >&2
 		exit 1
@@ -43,7 +45,10 @@ for group in src/main/mods/*/mod.properties; do
 done
 
 shopt -s nullglob nocaseglob
-OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/forensics-*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
+OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
+for group in "${MOD_GROUPS[@]}"; do
+	OLD_JARS+=("$MODS_DIR"/"$group"-*.jar)
+done
 shopt -u nullglob nocaseglob
 if [ ${#OLD_JARS[@]} -gt 0 ]; then
 	mkdir -p "$BACKUP_DIR"
