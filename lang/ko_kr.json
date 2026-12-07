@@ -966,6 +966,8 @@
   "sign.text": "문구",
   "sign.switch.front": "앞면 편집",
   "sign.switch.back": "뒷면 편집",
+  "sign.copy_json": "JSON 복사",
+  "sign.copied_json": "표지판을 JSON으로 복사했습니다",
   "sign.line": "%s번째 줄",
   "sign.line.placeholder": "비어 있음",
   "sign.width.hint": "%s픽셀보다 넓은 문구는 표지판에서 잘립니다",

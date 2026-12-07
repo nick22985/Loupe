@@ -966,6 +966,8 @@
   "sign.text": "Tekst",
   "sign.switch.front": "Edytuj przód",
   "sign.switch.back": "Edytuj tył",
+  "sign.copy_json": "Kopiuj JSON",
+  "sign.copied_json": "Skopiowano tabliczkę jako JSON",
   "sign.line": "Linia %s",
   "sign.line.placeholder": "Pusta",
   "sign.width.hint": "Tekst szerszy niż %s pikseli jest ucinany na tabliczce",

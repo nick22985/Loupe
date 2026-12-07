@@ -22,6 +22,7 @@ import com.nick22985.lib.ui.widget.RichToolbar;
 import com.nick22985.lib.ui.widget.Row;
 import com.nick22985.lib.util.BlockEntityUtil;
 import com.nick22985.lib.util.DrawUtil;
+import com.nick22985.lib.util.NbtJsonUtil;
 import com.nick22985.lib.util.SignUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -96,6 +97,10 @@ public final class SignPane extends FormPane {
 				this.populate();
 			});
 		}
+		frame.footerButton(this.ctx.tr("copy_json"), () -> {
+			this.ctx.client().system().setClipboard(NbtJsonUtil.pretty(this.session.root()));
+			frame.status(this.ctx.tr("copied_json"));
+		});
 	}
 
 	private Text sideLabel() {

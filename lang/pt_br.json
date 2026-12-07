@@ -966,6 +966,8 @@
   "sign.text": "Texto",
   "sign.switch.front": "Editar frente",
   "sign.switch.back": "Editar verso",
+  "sign.copy_json": "Copiar JSON",
+  "sign.copied_json": "Placa copiada como JSON",
   "sign.line": "Linha %s",
   "sign.line.placeholder": "Vazia",
   "sign.width.hint": "Texto com mais de %s pixels de largura é cortado na placa",

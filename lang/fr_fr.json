@@ -966,6 +966,8 @@
   "sign.text": "Texte",
   "sign.switch.front": "Modifier le recto",
   "sign.switch.back": "Modifier le verso",
+  "sign.copy_json": "Copier en JSON",
+  "sign.copied_json": "Panneau copié en JSON",
   "sign.line": "Ligne %s",
   "sign.line.placeholder": "Vide",
   "sign.width.hint": "Le texte de plus de %s pixels de large est coupé sur la pancarte",

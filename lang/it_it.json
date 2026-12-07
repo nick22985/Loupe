@@ -966,6 +966,8 @@
   "sign.text": "Testo",
   "sign.switch.front": "Modifica fronte",
   "sign.switch.back": "Modifica retro",
+  "sign.copy_json": "Copia JSON",
+  "sign.copied_json": "Cartello copiato come JSON",
   "sign.line": "Riga %s",
   "sign.line.placeholder": "Vuota",
   "sign.width.hint": "Il testo più largo di %s pixel viene tagliato sul cartello",

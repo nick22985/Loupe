@@ -6,6 +6,8 @@
   "text": "Text",
   "switch.front": "Edit Front",
   "switch.back": "Edit Back",
+  "copy_json": "Copy JSON",
+  "copied_json": "Copied the sign as JSON",
   "line": "Line %s",
   "line.placeholder": "Empty",
   "width.hint": "Text wider than %s pixels is cut off on the sign",

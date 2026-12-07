@@ -966,6 +966,8 @@
   "sign.text": "文本",
   "sign.switch.front": "编辑正面",
   "sign.switch.back": "编辑背面",
+  "sign.copy_json": "复制 JSON",
+  "sign.copied_json": "已将告示牌复制为 JSON",
   "sign.line": "第%s行",
   "sign.line.placeholder": "空",
   "sign.width.hint": "宽度超过%s像素的文本会在告示牌上被截断",

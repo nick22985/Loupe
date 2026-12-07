@@ -17,6 +17,9 @@ import com.nick22985.lib.platform.BlockData;
 import com.nick22985.lib.platform.BlockPos;
 import com.nick22985.lib.platform.PlayerService;
 import com.nick22985.lib.ui.UiScreen;
+import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.WidgetGroup;
+import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.ItemStackUtil;
 import java.util.List;
 import java.util.Map;
@@ -164,6 +167,21 @@ public class CommandGameTest implements FabricClientGameTest {
 			this.run(context, kernel, "factory sign new oak_sign");
 			this.expectScreen(context, "EditorScreen");
 			context.takeScreenshot("command-sign");
+			boolean copied = context.computeOnClient(client -> {
+				Button copy = this.button(this.ui(client), "nbteditor.sign.copy_json");
+				if (copy == null) {
+					return false;
+				}
+				copy.press();
+				return true;
+			});
+			String json = context.computeOnClient(client -> kernel.platform().client().system().clipboard());
+			if (!copied) {
+				throw new AssertionError("The sign tab has no Copy JSON button");
+			}
+			if (json == null || !json.contains("minecraft:oak_sign")) {
+				throw new AssertionError("Sign Copy JSON put " + json + " on the clipboard");
+			}
 			this.close(context);
 
 			this.run(context, kernel, "get block place 4 -60 4 minecraft:gold_block");
@@ -266,6 +284,24 @@ public class CommandGameTest implements FabricClientGameTest {
 			throw new AssertionError("Timed out waiting for a world operation");
 		}
 		return future.join();
+	}
+
+	private Button button(WidgetGroup group, String label) {
+		if (group == null) {
+			return null;
+		}
+		for (Widget child : group.children()) {
+			if (child instanceof Button && ((Button) child).label().plain().equals(label)) {
+				return (Button) child;
+			}
+			if (child instanceof WidgetGroup) {
+				Button found = this.button((WidgetGroup) child, label);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
 	}
 
 	private UiScreen ui(Minecraft client) {

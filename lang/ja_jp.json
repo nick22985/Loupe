@@ -966,6 +966,8 @@
   "sign.text": "テキスト",
   "sign.switch.front": "表面を編集",
   "sign.switch.back": "裏面を編集",
+  "sign.copy_json": "JSONをコピー",
+  "sign.copied_json": "看板をJSONとしてコピーしました",
   "sign.line": "%s行目",
   "sign.line.placeholder": "空",
   "sign.width.hint": "幅が%sピクセルを超えるテキストは看板上で切れます",

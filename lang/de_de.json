@@ -966,6 +966,8 @@
   "sign.text": "Text",
   "sign.switch.front": "Vorderseite bearbeiten",
   "sign.switch.back": "Rückseite bearbeiten",
+  "sign.copy_json": "JSON kopieren",
+  "sign.copied_json": "Schild als JSON kopiert",
   "sign.line": "Zeile %s",
   "sign.line.placeholder": "Leer",
   "sign.width.hint": "Text, der breiter als %s Pixel ist, wird auf dem Schild abgeschnitten",

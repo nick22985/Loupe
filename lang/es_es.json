@@ -966,6 +966,8 @@
   "sign.text": "Texto",
   "sign.switch.front": "Editar delante",
   "sign.switch.back": "Editar detrás",
+  "sign.copy_json": "Copiar JSON",
+  "sign.copied_json": "Cartel copiado como JSON",
   "sign.line": "Línea %s",
   "sign.line.placeholder": "Vacía",
   "sign.width.hint": "El texto de más de %s píxeles de ancho se corta en el cartel",

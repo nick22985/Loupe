@@ -966,6 +966,8 @@
   "sign.text": "Текст",
   "sign.switch.front": "Изменить перед",
   "sign.switch.back": "Изменить зад",
+  "sign.copy_json": "Копировать JSON",
+  "sign.copied_json": "Табличка скопирована как JSON",
   "sign.line": "Строка %s",
   "sign.line.placeholder": "Пусто",
   "sign.width.hint": "Текст шире %s пикселей обрезается на табличке",
