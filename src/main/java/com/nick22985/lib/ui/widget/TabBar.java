@@ -71,6 +71,14 @@ public class TabBar extends Widget {
 		return count;
 	}
 
+	public boolean overflows(TextMetrics metrics) {
+		int total = -SPACING;
+		for (TabSpec tab : this.tabs) {
+			total += this.tabWidth(metrics, tab) + SPACING;
+		}
+		return total > this.width;
+	}
+
 	public List<TabSpec> overflow(TextMetrics metrics) {
 		return this.tabs.subList(this.visibleCount(metrics), this.tabs.size());
 	}
