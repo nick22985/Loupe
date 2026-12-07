@@ -1,5 +1,6 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.Lookup;
 import com.nick22985.forensics.api.Lookups;
@@ -18,11 +19,13 @@ import com.nick22985.forensics.api.source.LookupAction;
 import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
+import com.nick22985.lib.config.Setting;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Rect;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.widget.Button;
+import com.nick22985.lib.ui.widget.Checkbox;
 import com.nick22985.lib.ui.widget.Dropdown;
 import com.nick22985.lib.ui.widget.MultiDropdown;
 import com.nick22985.lib.ui.widget.Row;
@@ -61,6 +64,7 @@ public final class LookupTab implements ForensicsTab {
 	private List<Row> form;
 	private Button cancel;
 	private Button resume;
+	private Checkbox autoPage;
 	private int age = 3;
 	private String custom = "";
 	private int radius = 30;
@@ -126,11 +130,13 @@ public final class LookupTab implements ForensicsTab {
 		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
 		this.cancel.enabled(driver.pending() > 0);
 		this.resume.enabled(driver.pending() == 0 && driver.limited());
+		this.autoPage.checked(this.ctx.services().get(ForensicsSettings.class).autoPage().get());
 	}
 
 	private List<Row> form(int width) {
 		List<Row> rows = new ArrayList<>();
 		rows.add(this.source());
+		rows.add(this.paging());
 		Row time = this.labelled(this.ctx.tr("lookup.since"));
 		List<Text> ages = new ArrayList<>();
 		for (String age : AGES) {
@@ -239,6 +245,17 @@ public final class LookupTab implements ForensicsTab {
 		row.decorate((canvas, self) -> DrawUtil.textClipped(canvas, this.sourceText(), self.x() + 2, self.y() + 5, self.width() - 70, Theme.LABEL));
 		Button change = new Button(this.ctx.tr("lookup.source.change"), () -> this.screen.select("sources"));
 		row.placeRight(change, 2, 1, this.screen.host().textWidth(change.label()) + 16, Theme.BUTTON_HEIGHT);
+		return row;
+	}
+
+	private Row paging() {
+		ForensicsSettings settings = this.ctx.services().get(ForensicsSettings.class);
+		Setting<Boolean> setting = settings.autoPage();
+		Row row = new Row(ROW);
+		Text label = this.ctx.tr("lookup.autopage");
+		this.autoPage = new Checkbox(label, setting.get(), setting::set);
+		this.autoPage.tooltip(this.ctx.tr("lookup.autopage.desc", settings.driver().maxPages()));
+		row.place(this.autoPage, 2, 1, Checkbox.BOX + 4 + this.screen.host().textWidth(label), Theme.BUTTON_HEIGHT);
 		return row;
 	}
 

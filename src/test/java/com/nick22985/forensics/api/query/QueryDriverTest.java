@@ -144,6 +144,43 @@ class QueryDriverTest {
 		assertEquals(List.of("/lb x"), this.sent);
 	}
 
+	@Test
+	void cancelStaysStoppedForLatePages() {
+		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page).onDone(this.done::add));
+		this.driver.tick();
+		this.driver.accept(List.of(new PageInfo(1, 7, "p")));
+		this.advance(1000);
+		assertEquals("/lb page 2", this.sent.get(this.sent.size() - 1));
+		this.driver.cancel();
+		assertTrue(this.driver.stopped());
+		this.driver.accept(List.of(new PageInfo(2, 7, "p")));
+		this.advance(2000);
+		assertEquals(List.of("/lb x", "/lb page 2"), this.sent);
+		assertEquals(List.of(QueryStatus.CANCELLED), this.done);
+		this.advance(3000);
+		assertFalse(this.driver.stopped());
+		this.driver.cancel();
+		this.driver.submit(Query.of("/lb y"));
+		this.driver.tick();
+		assertFalse(this.driver.stopped());
+	}
+
+	@Test
+	void turningAutoPageOffHoldsThePageForContinue() {
+		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page));
+		this.driver.tick();
+		this.driver.accept(List.of(new PageInfo(1, 7, "p")));
+		this.config = new DriverConfig(false, 3, 1000, 5000, 1000);
+		this.advance(1000);
+		assertEquals(List.of("/lb x"), this.sent);
+		assertTrue(this.driver.limited());
+		this.advance(1000);
+		assertFalse(this.driver.busy());
+		assertTrue(this.driver.resume());
+		this.driver.tick();
+		assertEquals(List.of("/lb x", "/lb page 2"), this.sent);
+	}
+
 	private void advance(long ms) {
 		this.clock.addAndGet(ms);
 		this.driver.tick();

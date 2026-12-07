@@ -18,6 +18,7 @@ import com.nick22985.lib.command.ArgSpec;
 import com.nick22985.lib.command.CommandContext;
 import com.nick22985.lib.command.CommandException;
 import com.nick22985.lib.command.CommandNode;
+import com.nick22985.lib.config.Setting;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.util.CommandUtil;
@@ -30,6 +31,8 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class QueryCommands {
+	private static final String ON = "on";
+	private static final String OFF = "off";
 	private final ModuleContext ctx;
 	private final ServerTime time;
 	private final SourceSelector selector;
@@ -50,6 +53,16 @@ public final class QueryCommands {
 			.then(CommandNode.argument("id", ArgSpec.word().suggest(this::sourceIds)).executes(this::setSource)));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("cancel").executes(this::cancel));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("continue").executes(this::resume));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("autopage").executes(context -> this.autoPage(context, null))
+			.then(CommandNode.literal(ON).executes(context -> this.autoPage(context, true)))
+			.then(CommandNode.literal(OFF).executes(context -> this.autoPage(context, false))));
+	}
+
+	private void autoPage(CommandContext context, Boolean on) {
+		Setting<Boolean> setting = this.ctx.services().get(ForensicsSettings.class).autoPage();
+		setting.set(on == null ? !setting.get() : on);
+		this.ctx.kernel().config().saveIfDirty();
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("query.autopage", ForensicsCommandUtil.toggle(setting.get()))));
 	}
 
 	private void prePost(CommandContext context, boolean before) throws CommandException {

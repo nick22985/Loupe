@@ -7,6 +7,7 @@ import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.TabHost;
+import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.PanelScreen;
@@ -48,6 +49,7 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	private long badgeRevision = -1;
 	private int togglesLeft;
 	private Button undo;
+	private Button stop;
 
 	public ForensicsScreen(ModuleContext ctx, ScreenLauncher launcher, String tab) {
 		super(ctx.tr("screen.title"));
@@ -179,10 +181,12 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 	private void buildToggles() {
 		this.toggles.clear();
 		this.undo = null;
+		this.stop = null;
 		this.togglesLeft = this.width - Theme.PAD;
 		Display display = this.ctx.services().find(Display.class).orElse(null);
 		if (display == null) {
 			this.undoButton();
+			this.stopButton();
 			return;
 		}
 		List<String> layers = new ArrayList<>(display.layers());
@@ -192,6 +196,23 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 		}
 		this.toggle("layer.shown", display::shown, display::shown);
 		this.undoButton();
+		this.stopButton();
+	}
+
+	private void stopButton() {
+		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
+		Text label = this.ctx.tr("stop");
+		int width = this.host().textWidth(label) + TOGGLE_PAD;
+		this.togglesLeft -= width;
+		Button button = new Button(label, () -> {
+			driver.cancel();
+			this.host().toast(label, this.ctx.tr("query.cancelled"));
+		}).style(ButtonStyle.FLAT);
+		button.tooltip(() -> List.of(driver.pages() > 0 ? this.ctx.tr("stop.paged", driver.page(), driver.pages(), driver.found()) : this.ctx.tr("stop.desc")));
+		this.add(button).bounds(this.togglesLeft, this.headerY, width, Theme.BUTTON_HEIGHT);
+		this.togglesLeft -= TOGGLE_GAP;
+		this.stop = button;
+		button.visible(driver.pending() > 0);
 	}
 
 	private void undoButton() {
@@ -233,6 +254,9 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 		}
 		if (this.undo != null) {
 			this.undo.enabled(this.ctx.services().get(Undo.class).size() > 0);
+		}
+		if (this.stop != null) {
+			this.stop.visible(this.ctx.services().get(QueryDriver.class).pending() > 0);
 		}
 		if (this.active() != this.session) {
 			this.rebuild();

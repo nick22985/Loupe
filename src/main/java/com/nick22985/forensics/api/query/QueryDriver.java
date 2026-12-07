@@ -21,6 +21,7 @@ public final class QueryDriver {
 	private final Deque<Query> queue = new ArrayDeque<>();
 	private Query current;
 	private long lastSent = Long.MIN_VALUE / 2;
+	private long stoppedAt = Long.MIN_VALUE / 2;
 	private long lastActivity;
 	private int pagesSent;
 	private int nextPage = -1;
@@ -64,6 +65,10 @@ public final class QueryDriver {
 		long now = this.clock.getAsLong();
 		DriverConfig config = this.config.get();
 		if (this.current != null) {
+			if (this.nextPage > 0 && !config.autoPage()) {
+				this.hold(this.current, this.nextPage);
+				this.nextPage = -1;
+			}
 			if (this.nextPage > 0 && now - this.lastSent >= config.minIntervalMs()) {
 				this.sender.accept(this.current.pages().apply(this.nextPage));
 				this.pagesSent++;
@@ -85,6 +90,7 @@ public final class QueryDriver {
 		Query next = this.queue.pollFirst();
 		this.sender.accept(next.command());
 		this.lastSent = now;
+		this.stoppedAt = Long.MIN_VALUE / 2;
 		this.revision++;
 		if (!next.waits()) {
 			next.done().accept(QueryStatus.FINISHED);
@@ -124,13 +130,11 @@ public final class QueryDriver {
 				this.pages = info.pages();
 				this.revision++;
 				DriverConfig config = this.config.get();
-				if (info.page() < info.pages() && config.autoPage() && query.pages() != null) {
-					if (this.pagesSent < config.maxPages()) {
+				if (info.page() < info.pages() && query.pages() != null) {
+					if (config.autoPage() && this.pagesSent < config.maxPages()) {
 						this.nextPage = info.page() + 1;
 					} else {
-						this.limited = true;
-						this.resumable = query;
-						this.resumePage = info.page() + 1;
+						this.hold(query, info.page() + 1);
 					}
 				}
 			}
@@ -144,7 +148,12 @@ public final class QueryDriver {
 		if (this.current != null) {
 			this.finish(QueryStatus.CANCELLED);
 		}
+		this.stoppedAt = this.clock.getAsLong();
 		this.revision++;
+	}
+
+	public boolean stopped() {
+		return this.current == null && this.queue.isEmpty() && this.clock.getAsLong() - this.stoppedAt < this.config.get().timeoutMs();
 	}
 
 	public boolean busy() {
@@ -190,6 +199,13 @@ public final class QueryDriver {
 
 	public long revision() {
 		return this.revision;
+	}
+
+	private void hold(Query query, int page) {
+		this.limited = true;
+		this.resumable = query;
+		this.resumePage = page;
+		this.revision++;
 	}
 
 	private void finish(QueryStatus status) {

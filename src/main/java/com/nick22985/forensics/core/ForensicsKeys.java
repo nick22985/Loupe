@@ -28,6 +28,7 @@ public final class ForensicsKeys {
 		this.bind("tp_cursor", "tp");
 		this.bind("pre", "pre");
 		this.bind("post", "post");
+		this.bind("cancel", "cancel");
 		this.ctx.hooks().on(CoreHooks.CLIENT_TICK, this::tick);
 	}
 

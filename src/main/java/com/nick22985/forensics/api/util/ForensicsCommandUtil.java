@@ -108,6 +108,10 @@ public final class ForensicsCommandUtil {
 		return Text.literal(label, Style.EMPTY.withColor(colour).withClickEvent(new ClickEvent(ClickAction.RUN_COMMAND, command)).withHoverEvent(HoverEvent.showText(hover)));
 	}
 
+	public static Text run(Text label, String command, Text hover, Formatting colour) {
+		return label.withStyle(Style.EMPTY.withColor(colour).withClickEvent(new ClickEvent(ClickAction.RUN_COMMAND, command)).withHoverEvent(HoverEvent.showText(hover)));
+	}
+
 	public static Text suggest(String label, String command, Text hover, Formatting colour) {
 		return Text.literal(label, Style.EMPTY.withColor(colour).withClickEvent(new ClickEvent(ClickAction.SUGGEST_COMMAND, command)).withHoverEvent(HoverEvent.showText(hover)));
 	}

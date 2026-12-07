@@ -1,6 +1,7 @@
 package com.nick22985.forensics.core;
 
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.Forensics;
 import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.ServerClock;
@@ -18,10 +19,12 @@ import com.nick22985.forensics.api.source.PageInfo;
 import com.nick22985.forensics.api.source.ParseResult;
 import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.forensics.api.source.TeleportEcho;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.lib.hook.ChatKind;
 import com.nick22985.lib.hook.ChatReceiveEvent;
 import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.module.ModuleContext;
+import com.nick22985.lib.text.Formatting;
 import com.nick22985.lib.text.Text;
 import java.time.Instant;
 import java.util.List;
@@ -146,12 +149,21 @@ public final class ChatIntake {
 	private void follow(PageInfo page) {
 		DriverConfig config = this.settings.driver();
 		LogSource source = this.sources.active();
-		if (source == null || !config.autoPage() || page.page() >= page.pages() || page.page() >= config.maxPages()) {
+		if (source == null || !config.autoPage() || this.driver.stopped() || page.page() >= page.pages() || page.page() >= config.maxPages()) {
 			return;
 		}
 		QueryTemplates queries = source.queries();
-		if (queries.supports(QueryTemplates.PAGE)) {
-			this.driver.submit(Query.of(queries.page(page.page() + 1)).paged(queries::page));
+		if (queries.supports(QueryTemplates.PAGE) && this.driver.submit(Query.of(queries.page(page.page() + 1)).paged(queries::page))) {
+			this.echo(this.paging(page.page() + 1, Math.min(page.pages(), page.page() + config.maxPages())));
 		}
+	}
+
+	private Text paging(int from, int to) {
+		return Text.join(List.of(
+			ForensicsCommandUtil.info(this.ctx.tr("paging.started", from, to)),
+			Text.literal(" "),
+			ForensicsCommandUtil.run(this.ctx.tr("paging.stop"), Forensics.ROOT + " cancel", this.ctx.tr("paging.stop.desc"), Formatting.RED),
+			Text.literal(" "),
+			ForensicsCommandUtil.run(this.ctx.tr("paging.off"), Forensics.ROOT + " autopage off", this.ctx.tr("paging.off.desc"), Formatting.GOLD)));
 	}
 }
