@@ -6,6 +6,7 @@ import com.nick22985.lib.fabric.util.McTextUtil;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Canvas;
+import com.nick22985.lib.ui.PixelImage;
 import com.nick22985.lib.ui.SlotIcon;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -225,6 +226,40 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		GuiComponent.blit(this.graphics, drawX, drawY, u, v, width, height, textureWidth, textureHeight);
+		RenderSystem.disableBlend();
+		*///?}
+	}
+
+	@Override
+	public void image(PixelImage image, int x1, int y1, int x2, int y2) {
+		if (x2 <= x1 || y2 <= y1) {
+			return;
+		}
+		McPixelTexture texture = image.handle() instanceof McPixelTexture existing ? existing : null;
+		if (texture == null) {
+			texture = new McPixelTexture(image.width(), image.height());
+			image.handle(texture);
+		}
+		texture.sync(image);
+		int drawX = x1 + this.offsetX;
+		int drawY = y1 + this.offsetY;
+		int width = x2 - x1;
+		int height = y2 - y1;
+		int imageWidth = image.width();
+		int imageHeight = image.height();
+		//? if >=1.21.6 {
+		this.graphics.blit(RenderPipelines.GUI_TEXTURED, texture.id(), drawX, drawY, 0F, 0F, width, height, imageWidth, imageHeight, imageWidth, imageHeight);
+		//?} else if >=1.21.2 {
+		/*this.graphics.blit(RenderType::guiTextured, texture.id(), drawX, drawY, 0F, 0F, width, height, imageWidth, imageHeight, imageWidth, imageHeight);
+		*///?} else if >=1.20 {
+		/*this.graphics.blit(texture.id(), drawX, drawY, width, height, 0F, 0F, imageWidth, imageHeight, imageWidth, imageHeight);
+		*///?} else {
+		/*RenderSystem.setShader(GameRenderer::getPositionTexShader);
+		RenderSystem.setShaderTexture(0, texture.id());
+		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		GuiComponent.blit(this.graphics, drawX, drawY, width, height, 0F, 0F, imageWidth, imageHeight, imageWidth, imageHeight);
 		RenderSystem.disableBlend();
 		*///?}
 	}

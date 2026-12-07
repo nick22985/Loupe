@@ -35,7 +35,7 @@ public final class MapView extends Widget {
 	private static final int PLAYER = 0xFFFFFF55;
 	private static final int FIT_PADDING = 12;
 	private static final int EDGE = 0xC0000000;
-	private final MapTerrain terrain = new MapTerrain();
+	private MapTerrain terrain = new MapTerrain();
 	private boolean showTerrain;
 	private BiFunction<Integer, Integer, List<Text>> describePlace = (x, z) -> List.of(Text.literal(x + ", " + z));
 	private Supplier<List<Edit>> edits = List::of;
@@ -90,8 +90,8 @@ public final class MapView extends Widget {
 		return this;
 	}
 
-	public MapView terrain(BiFunction<Integer, Integer, SurfaceColumn> source) {
-		this.terrain.source(source);
+	public MapView terrain(MapTerrain terrain) {
+		this.terrain = terrain;
 		return this;
 	}
 

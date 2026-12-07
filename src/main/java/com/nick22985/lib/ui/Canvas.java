@@ -26,6 +26,8 @@ public interface Canvas extends TextMetrics {
 
 	void texture(String id, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight);
 
+	void image(PixelImage image, int x1, int y1, int x2, int y2);
+
 	void button(int x, int y, int width, int height, boolean hovered, boolean enabled);
 
 	void slot(int x, int y);

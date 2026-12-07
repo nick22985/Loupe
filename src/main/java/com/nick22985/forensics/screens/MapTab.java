@@ -38,6 +38,7 @@ public final class MapTab implements ForensicsTab {
 	private static final int MODE_WIDTH = 110;
 	private static final int ZOOM_MIN_WIDTH = 120;
 	private final ModuleContext ctx;
+	private final MapTerrain ground = new MapTerrain();
 	private TabHost screen;
 	private Session session;
 	private MapView map;
@@ -53,6 +54,7 @@ public final class MapTab implements ForensicsTab {
 
 	public MapTab(ModuleContext ctx) {
 		this.ctx = ctx;
+		this.ground.source(this::surface);
 	}
 
 	@Override
@@ -76,6 +78,7 @@ public final class MapTab implements ForensicsTab {
 	public void build(TabHost screen, Rect area) {
 		this.screen = screen;
 		this.session = screen.session();
+		this.ground.world(this.session.key());
 		PlayerColours colours = this.ctx.services().get(PlayerColours.class);
 		ServerClock clock = this.ctx.services().get(ServerClock.class);
 		screen.add(new CycleButton<>(this.ctx.tr("map.colour"), List.of(BY_PLAYER, BY_ACTION, BY_HEIGHT), this.mode, value -> this.ctx.tr("map.colour." + value), value -> this.mode = value))
@@ -110,7 +113,7 @@ public final class MapTab implements ForensicsTab {
 			.selected(this::selected)
 			.player(this::player)
 			.colour(edit -> this.colour(colours, edit))
-			.terrain(this::surface)
+			.terrain(this.ground)
 			.showTerrain(this.terrain)
 			.describePlace(this::place)
 			.describe(edit -> List.of(Text.literal(EditTextUtil.summary(edit, clock.zone(), Instant.now())), this.ctx.tr("map.y", edit.pos().y()), this.ctx.tr("map.hint")))
