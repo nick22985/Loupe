@@ -4,6 +4,7 @@ import com.nick22985.lib.fabric.FabricScheduler;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.item.FabricGameItem;
 import com.nick22985.lib.fabric.ui.HostScreen;
+import com.nick22985.lib.fabric.ui.McContainerPanel;
 import com.nick22985.lib.fabric.ui.McChatWarning;
 import com.nick22985.lib.fabric.ui.McTabBar;
 import com.nick22985.lib.fabric.util.McChatUtil;
@@ -30,6 +31,7 @@ import com.nick22985.lib.ui.HoveredItem;
 import com.nick22985.lib.ui.KeyInput;
 import com.nick22985.lib.ui.tab.InventoryTab;
 import com.nick22985.lib.ui.tab.InventoryTabs;
+import com.nick22985.lib.ui.container.ContainerPanel;
 import com.nick22985.lib.ui.tab.TabScreen;
 import com.nick22985.lib.ui.tab.TabScreenKind;
 import java.nio.file.Path;
@@ -109,6 +111,7 @@ public final class FabricClientHooks {
 			//?} else
 			//ScreenKeyboardEvents.allowKeyPress(screen).register((target, key, scancode, modifiers) -> !this.screenKey(target, new KeyInput(McInputUtil.toCore(key, scancode), scancode, McInputUtil.modifiers(modifiers))));
 			this.tabs(screen);
+			this.containerPanels(screen);
 			if (screen instanceof ChatScreen) {
 				new McChatWarning((ChatScreen) screen).register();
 			}
@@ -128,6 +131,17 @@ public final class FabricClientHooks {
 		List<InventoryTab> shown = service.shown(target);
 		if (!shown.isEmpty()) {
 			new McTabBar(screen, service.position(), shown, kernel.platform().client().sounds()).register();
+		}
+	}
+
+	private void containerPanels(Screen screen) {
+		Kernel kernel = this.kernel.get();
+		if (kernel == null || !(screen instanceof AbstractContainerScreen<?> container) || screen instanceof CreativeModeInventoryScreen) {
+			return;
+		}
+		List<ContainerPanel> panels = kernel.registries().get(ContainerPanel.REGISTRY).values();
+		if (!panels.isEmpty()) {
+			new McContainerPanel(container, panels, kernel.platform().client().sounds()).register();
 		}
 	}
 

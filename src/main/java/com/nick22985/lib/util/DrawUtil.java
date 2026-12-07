@@ -151,6 +151,10 @@ public final class DrawUtil {
 		canvas.text(text, x, y, color, true);
 	}
 
+	public static void textRight(Canvas canvas, Text text, int right, int y, int color) {
+		canvas.text(text, right - canvas.textWidth(text), y, color, true);
+	}
+
 	public static void textCentered(Canvas canvas, Text text, int centerX, int y, int color) {
 		canvas.text(text, centerX - canvas.textWidth(text) / 2, y, color, true);
 	}

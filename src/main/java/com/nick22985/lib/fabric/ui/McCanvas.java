@@ -367,6 +367,16 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 		*///?}
 	}
 
+	public void flushTooltip(int mouseX, int mouseY) {
+		//? if >=26.1 {
+		this.graphics.extractDeferredElements(mouseX, mouseY, this.partialTick);
+		//?} else if >=1.21.9 {
+		/*this.graphics.renderDeferredElements();
+		*///?} else if >=1.21.6 {
+		/*this.graphics.renderDeferredTooltip();
+		*///?}
+	}
+
 	@Override
 	public void itemTooltip(GameItem item, int x, int y) {
 		ItemStack stack = FabricGameItem.stackOf(item);

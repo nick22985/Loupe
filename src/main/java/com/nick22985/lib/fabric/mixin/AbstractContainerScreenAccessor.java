@@ -18,4 +18,10 @@ public interface AbstractContainerScreenAccessor {
 
 	@Accessor("topPos")
 	int nick22985lib$topPos();
+
+	@Accessor("titleLabelX")
+	int nick22985lib$titleLabelX();
+
+	@Accessor("titleLabelY")
+	int nick22985lib$titleLabelY();
 }

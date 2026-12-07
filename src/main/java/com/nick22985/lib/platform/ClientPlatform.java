@@ -34,4 +34,8 @@ public interface ClientPlatform {
 	ResourceService resources();
 
 	ScreenshotService screenshots();
+
+	ChannelService channels();
+
+	PacketService packets();
 }

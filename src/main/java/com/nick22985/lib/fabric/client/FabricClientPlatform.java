@@ -1,8 +1,12 @@
 package com.nick22985.lib.fabric.client;
 
 import com.nick22985.lib.fabric.keybind.FabricKeybindService;
+import com.nick22985.lib.fabric.net.FabricChannelService;
+import com.nick22985.lib.fabric.net.FabricPacketService;
 import com.nick22985.lib.fabric.ui.McUiHost;
 import com.nick22985.lib.keybind.KeybindService;
+import com.nick22985.lib.platform.ChannelService;
+import com.nick22985.lib.platform.PacketService;
 import com.nick22985.lib.platform.ChatService;
 import com.nick22985.lib.platform.ClientPlatform;
 import com.nick22985.lib.platform.DataFixService;
@@ -36,6 +40,8 @@ public final class FabricClientPlatform implements ClientPlatform {
 	private final DataFixService dataFixes = new FabricDataFixService();
 	private final ResourceService resources = new FabricResourceService();
 	private final ScreenshotService screenshots = new FabricScreenshotService();
+	private final ChannelService channels = new FabricChannelService();
+	private final PacketService packets = new FabricPacketService();
 
 	public McUiHost host() {
 		return this.host;
@@ -109,5 +115,15 @@ public final class FabricClientPlatform implements ClientPlatform {
 	@Override
 	public ScreenshotService screenshots() {
 		return this.screenshots;
+	}
+
+	@Override
+	public ChannelService channels() {
+		return this.channels;
+	}
+
+	@Override
+	public PacketService packets() {
+		return this.packets;
 	}
 }

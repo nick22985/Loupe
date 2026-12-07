@@ -120,5 +120,6 @@ public final class McTabBar {
 		} finally {
 			canvas.end();
 		}
+		canvas.flushTooltip(mouseX, mouseY);
 	}
 }

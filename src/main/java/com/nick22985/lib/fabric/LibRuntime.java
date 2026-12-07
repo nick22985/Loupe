@@ -3,6 +3,7 @@ package com.nick22985.lib.fabric;
 import com.nick22985.lib.config.ConfigStore;
 import com.nick22985.lib.fabric.slot.SlotGuard;
 import com.nick22985.lib.fabric.net.FabricTransport;
+import com.nick22985.lib.fabric.net.PacketTap;
 import com.nick22985.lib.fabric.server.FabricServerPlatform;
 import com.nick22985.lib.hook.ChatKind;
 import com.nick22985.lib.hook.Hooks;
@@ -51,6 +52,7 @@ public final class LibRuntime {
 	private final Hooks hooks = new Hooks(this.log.child("hooks"));
 	private final NetService net = new NetService(this.transport, this.log.child("net"));
 	private final SlotGuard slots = new SlotGuard(this.hooks);
+	private final PacketTap tap = new PacketTap();
 	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
@@ -94,6 +96,10 @@ public final class LibRuntime {
 
 	public SlotGuard slots() {
 		return this.slots;
+	}
+
+	public PacketTap tap() {
+		return this.tap;
 	}
 
 	public Kernel kernel() {
