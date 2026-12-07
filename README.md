@@ -4,7 +4,7 @@ A handful of client-side Fabric mods for poking around inside Minecraft. One edi
 
 | Mod | What it's for |
 | --- | --- |
-| [NBT Editor](docs/nbt-editor.md) | Editing the NBT of items, blocks, entities, your player, command storage, game rules and NBT files. Comes with a client-side chest, a head database and a model browser for your resource packs |
+| [NBT Editor](docs/nbt-editor.md) | Editing the NBT of items, blocks, entities, your player, command storage, game rules and NBT files. Comes with a client-side chest and a head database. It can also list every custom model in your resource packs and give you any of them as an item in creative |
 | [Forensics](docs/forensics.md) | Reading LogBlock and CoreProtect lookups from chat and showing who changed what, in the world |
 | [Builder](docs/builder.md) | Seeing your WorldEdit selection, even on old servers behind ViaVersion |
 | [Packet Tools](docs/packet-tools.md) | Watching plugin channels and packets, and checking a container's sync id |
@@ -30,12 +30,6 @@ Every mod's settings live in one place. Open them with `/nbt config` or from Mod
 Every feature is a module, and the Modules tab turns any of them off.
 
 Settings are saved in `config/nick22985lib/config.json`.
-
-## Helping out
-
-Bug reports and ideas go in the issues here. If you speak one of the languages NBT Editor is translated into, the machine translations could really use a check. [Translating](docs/translating.md) explains how, and your name ends up in `/get credits`.
-
-To build it yourself or write your own module, see [Development](docs/development.md).
 
 ## Credits
 
