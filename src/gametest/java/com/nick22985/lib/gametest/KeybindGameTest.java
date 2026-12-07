@@ -3,11 +3,14 @@ package com.nick22985.lib.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.mixin.AbstractContainerScreenAccessor;
+import com.nick22985.lib.fabric.mixin.OptionsAccessor;
 import com.nick22985.lib.fabric.ui.HostScreen;
+import com.nick22985.lib.keybind.KeybindSpec;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.nbteditor.clientchest.ClientChest;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.util.ItemStackUtil;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -28,6 +31,7 @@ public class KeybindGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		Kernel kernel = LibRuntime.INSTANCE.kernel();
+		this.registerLate(context, kernel);
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
 			context.waitTicks(20);
 			world.getServer().runCommand("gamemode creative @a");
@@ -110,6 +114,22 @@ public class KeybindGameTest implements FabricClientGameTest {
 			this.expectScreen(context, "EditorScreen");
 			this.close(context);
 		}
+	}
+
+	private void registerLate(ClientGameTestContext context, Kernel kernel) {
+		context.runOnClient(client -> kernel.platform().client().keybinds().register(KeybindSpec.of("nbteditor", "late_test", KeybindSpec.UNBOUND)));
+		boolean listed = context.computeOnClient(client -> {
+			for (KeyMapping mapping : client.options.keyMappings) {
+				if (mapping.getName().equals("key.nbteditor.late_test")) {
+					return true;
+				}
+			}
+			return false;
+		});
+		if (!listed) {
+			throw new AssertionError("A keybind registered after the options loaded isn't in the Controls list");
+		}
+		context.runOnClient(client -> ((OptionsAccessor) client.options).nick22985lib$keyMappings(Arrays.stream(client.options.keyMappings).filter(mapping -> !mapping.getName().equals("key.nbteditor.late_test")).toArray(KeyMapping[]::new)));
 	}
 
 	private void bind(Minecraft client, String name, int key) {

@@ -256,6 +256,7 @@ tasks {
 			add("ContainerScreenClickMixin")
 			add("ChatScreenAccessor")
 			add("ChatScreenInputMixin")
+			add("OptionsAccessor")
 			if (sc.current.parsed >= "1.21.4") add("PickBlockMixin")
 			if (sc.current.parsed < "1.19") add("GuiChatMixin")
 			else if (sc.current.parsed < "1.19.3") add("ChatListenerMixin")
