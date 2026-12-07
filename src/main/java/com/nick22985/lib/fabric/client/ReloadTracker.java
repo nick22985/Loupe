@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 
 /**
  * @author nick22985 Created on 12/7/26 for NBT-Editor
@@ -56,6 +57,8 @@ public final class ReloadTracker {
 	private final Map<String, int[]> hotspotCounts = new LinkedHashMap<>();
 	private final Map<String, List<String>> hotspotStacks = new LinkedHashMap<>();
 	private boolean installed;
+	private boolean enabled;
+	private Thread capturing;
 
 	public ReloadTracker(ReloadLog log) {
 		this.log = log;
@@ -65,7 +68,14 @@ public final class ReloadTracker {
 		return this.active;
 	}
 
+	public synchronized void enable() {
+		this.enabled = true;
+	}
+
 	public synchronized int start(List<String> packs) {
+		if (!this.enabled) {
+			return 0;
+		}
 		this.install();
 		this.generation++;
 		this.active = true;
@@ -88,6 +98,7 @@ public final class ReloadTracker {
 		this.messages.clear();
 		this.hotspotCounts.clear();
 		this.hotspotStacks.clear();
+		this.capturing = Thread.currentThread();
 		Thread sampler = new Thread(new ReloadSampler(this, this.generation, Thread.currentThread()), "Loupe reload sampler");
 		sampler.setDaemon(true);
 		sampler.start();
@@ -169,7 +180,22 @@ public final class ReloadTracker {
 		}
 	}
 
+	public synchronized ReloadStageProbe probe(PreparableReloadListener listener) {
+		if (!this.active || this.capturing != Thread.currentThread()) {
+			return null;
+		}
+		return new ReloadStageProbe(this, this.generation, listener);
+	}
+
 	public void watch(int generation, CompletableFuture<?> done) {
+		synchronized (this) {
+			if (this.generation == generation) {
+				this.capturing = null;
+			}
+		}
+		if (generation == 0) {
+			return;
+		}
 		done.whenComplete((result, error) -> this.finish(generation, error != null));
 	}
 
@@ -196,8 +222,8 @@ public final class ReloadTracker {
 		this.heapPeak = Math.max(this.heapPeak, this.heapUsed());
 	}
 
-	public synchronized void stage(String name, long prepareNanos, long applyNanos) {
-		if (this.active) {
+	public synchronized void stage(int generation, String name, long prepareNanos, long applyNanos) {
+		if (this.running(generation)) {
 			this.stages.add(new ReloadStage(name, prepareNanos, applyNanos));
 		}
 	}

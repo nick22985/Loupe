@@ -90,4 +90,19 @@ class ItemModelUtilTest {
 		assertEquals(StringTag.of("pack:ruby"), ItemStackUtil.component(item, "item_model"));
 		assertEquals(3, ItemFields.CUSTOM_MODEL_DATA.get(item, GameVersion.V1_21_4));
 	}
+
+	@Test
+	void resolvesTexturesThroughDefinitionsAndParents() {
+		Map<String, String> files = Map.of(
+			"pack:items/gem.json", "{\"model\":{\"type\":\"range_dispatch\",\"property\":\"custom_model_data\",\"entries\":[{\"threshold\":2,\"model\":{\"type\":\"model\",\"model\":\"pack:item/gem_glow\"}}],\"fallback\":{\"type\":\"model\",\"model\":\"pack:item/gem\"}}}",
+			"pack:models/item/gem.json", "{\"parent\":\"pack:item/base\",\"textures\":{\"layer0\":\"pack:item/gem\"}}",
+			"pack:models/item/gem_glow.json", "{\"parent\":\"pack:item/base\",\"textures\":{\"layer0\":\"pack:item/glow\",\"layer1\":\"#layer0\"}}",
+			"pack:models/item/base.json", "{\"parent\":\"builtin/generated\",\"textures\":{\"particle\":\"#layer0\"}}",
+			"minecraft:models/item/stick.json", "{\"textures\":{\"layer0\":\"item/stick\"}}");
+		ResourceService resources = new MapResourceService(files);
+
+		assertEquals(List.of("pack:textures/item/glow.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:paper", "pack:gem", 2, "pack:item/gem_glow"), GameVersion.V1_21_4));
+		assertEquals(List.of("pack:textures/item/glow.png", "pack:textures/item/gem.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:paper", "pack:gem", null, ""), GameVersion.V1_21_4));
+		assertEquals(List.of("minecraft:textures/item/stick.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:stick", null, 3, "item/stick"), GameVersion.V1_20_1));
+	}
 }

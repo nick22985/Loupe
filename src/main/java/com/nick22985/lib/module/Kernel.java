@@ -99,6 +99,12 @@ public final class Kernel {
 			if (module.clientOnly() && !client) {
 				return ModuleState.SKIPPED;
 			}
+			for (String conflict : module.conflicts()) {
+				if (this.platform.game().isModLoaded(conflict)) {
+					this.log.info("Module " + module.id() + " skipped, " + conflict + " is installed");
+					return ModuleState.SKIPPED;
+				}
+			}
 			if (module.canDisable() && !this.config.moduleEnabled(module.id(), module.enabledByDefault())) {
 				return ModuleState.DISABLED;
 			}

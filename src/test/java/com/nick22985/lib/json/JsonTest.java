@@ -44,4 +44,12 @@ class JsonTest {
 		assertEquals(parsed, JsonUtil.parse(JsonUtil.pretty(parsed)));
 		assertEquals("\"\\u2028\"", JsonUtil.quote("\u2028"));
 	}
+
+	@Test
+	void canonicalIgnoresSpacingAndKeyOrder() throws JsonException {
+		String a = JsonUtil.canonical(JsonUtil.parse("{\"model\": {\"type\": \"model\", \"model\": \"demo:item/ruby\"}, \"hand\": [1, 2]}"));
+		String b = JsonUtil.canonical(JsonUtil.parse("{\n  \"hand\":[1,2],\n  \"model\":{\"model\":\"demo:item/ruby\",\"type\":\"model\"}\n}"));
+		assertEquals("{\"hand\":[1,2],\"model\":{\"model\":\"demo:item/ruby\",\"type\":\"model\"}}", a);
+		assertEquals(a, b);
+	}
 }

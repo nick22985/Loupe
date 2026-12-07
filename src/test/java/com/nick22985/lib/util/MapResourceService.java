@@ -1,6 +1,7 @@
 package com.nick22985.lib.util;
 
 import com.nick22985.lib.platform.ResourceService;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,12 @@ final class MapResourceService implements ResourceService {
 	@Override
 	public String read(String id) {
 		return this.files.get(id);
+	}
+
+	@Override
+	public byte[] bytes(String id) {
+		String file = this.read(id);
+		return file == null ? null : file.getBytes(StandardCharsets.UTF_8);
 	}
 
 	@Override

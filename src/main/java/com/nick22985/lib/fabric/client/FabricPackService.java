@@ -2,10 +2,12 @@ package com.nick22985.lib.fabric.client;
 
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.util.McIdUtil;
+import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.platform.PackContents;
 import com.nick22985.lib.platform.PackFile;
 import com.nick22985.lib.platform.PackService;
 import com.nick22985.lib.platform.ReloadReport;
+import com.nick22985.lib.util.JsonUtil;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +38,7 @@ public final class FabricPackService implements PackService {
 
 	@Override
 	public void watch(Consumer<ReloadReport> listener) {
+		LibRuntime.INSTANCE.reloads().enable();
 		LibRuntime.INSTANCE.reloadLog().watch(report -> LibRuntime.INSTANCE.scheduler().client(() -> listener.accept(report)));
 	}
 
@@ -151,11 +154,13 @@ public final class FabricPackService implements PackService {
 	private PackFile file(Identifier id, InputStream in) throws IOException {
 		String path = id.toString();
 		CRC32 crc = new CRC32();
-		if (this.readsText(id.getPath())) {
+		boolean keep = this.readsText(id.getPath());
+		if (keep || path.endsWith(".json")) {
 			byte[] bytes = in.readNBytes(TEXT_LIMIT);
 			crc.update(bytes);
 			long size = bytes.length + this.skip(in, crc);
-			return new PackFile(path, size, -1, -1, size > TEXT_LIMIT ? null : new String(bytes, StandardCharsets.UTF_8), crc.getValue());
+			String text = size > TEXT_LIMIT ? null : new String(bytes, StandardCharsets.UTF_8);
+			return new PackFile(path, size, -1, -1, keep ? text : null, this.contentHash(path, text, crc.getValue()));
 		}
 		if (id.getPath().endsWith(".png")) {
 			byte[] header = in.readNBytes(PNG_HEADER);
@@ -168,6 +173,19 @@ public final class FabricPackService implements PackService {
 		}
 		long size = this.skip(in, crc);
 		return new PackFile(path, size, -1, -1, null, crc.getValue());
+	}
+
+	private long contentHash(String path, String text, long raw) {
+		if (text == null || !path.endsWith(".json")) {
+			return raw;
+		}
+		try {
+			CRC32 crc = new CRC32();
+			crc.update(JsonUtil.canonical(JsonUtil.parse(text, true)).getBytes(StandardCharsets.UTF_8));
+			return crc.getValue();
+		} catch (JsonException | RuntimeException e) {
+			return raw;
+		}
 	}
 
 	private boolean readsText(String path) {

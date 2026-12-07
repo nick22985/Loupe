@@ -1,6 +1,7 @@
 package com.nick22985.designer.glyph;
 
 import com.nick22985.lib.platform.ResourceService;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,12 @@ public final class FontStub implements ResourceService {
 	public String read(String id) {
 		List<String> all = this.readAll(id);
 		return all.isEmpty() ? null : all.get(0);
+	}
+
+	@Override
+	public byte[] bytes(String id) {
+		String file = this.read(id);
+		return file == null ? null : file.getBytes(StandardCharsets.UTF_8);
 	}
 
 	@Override

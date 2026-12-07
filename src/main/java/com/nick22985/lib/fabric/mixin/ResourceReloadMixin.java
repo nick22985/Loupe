@@ -12,8 +12,6 @@ import net.minecraft.server.packs.resources.ReloadInstance;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 //?} else {
 /*import net.minecraft.server.packs.resources.SimpleReloadableResourceManager;
-import org.apache.logging.log4j.Logger;
-import org.spongepowered.asm.mixin.injection.Redirect;
 *///?}
 import net.minecraft.util.Unit;
 import org.spongepowered.asm.mixin.Final;
@@ -22,9 +20,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-//? if >=1.18 {
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-//?}
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -56,16 +51,4 @@ public abstract class ResourceReloadMixin {
 			LibRuntime.INSTANCE.reloads().watch(this.nick22985lib$generation, info.getReturnValue().done());
 		}
 	}
-
-	//? if >=1.18 {
-	@ModifyArg(method = "createReload", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/packs/resources/SimpleReloadInstance;create(Lnet/minecraft/server/packs/resources/ResourceManager;Ljava/util/List;Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Z)Lnet/minecraft/server/packs/resources/ReloadInstance;"), index = 5)
-	private boolean nick22985lib$profile(boolean profiled) {
-		return profiled || this.type == PackType.CLIENT_RESOURCES;
-	}
-	//?} else {
-	/*@Redirect(method = "createReload", at = @At(value = "INVOKE", target = "Lorg/apache/logging/log4j/Logger;isDebugEnabled()Z", remap = false))
-	private boolean nick22985lib$profile(Logger logger) {
-		return logger.isDebugEnabled() || this.type == PackType.CLIENT_RESOURCES;
-	}
-	*///?}
 }

@@ -66,7 +66,7 @@ With no mod on the server and no op, you can still edit items in creative, use t
 | `/get item\|snbt\|preset\|skull\|potion\|soup\|block\|entity` | Gives you items |
 | `/get hdb [search]` | Opens the head database. `tagsearch <tag>` searches tags, `update` downloads it again |
 | `/get hdb all <category> [search <text>]` | Gives you a shulker box of heads, nesting boxes when there are more than 27 |
-| `/get models [search]` | Shows every custom model in your resource packs. In creative, click or drag one to take it |
+| `/get models [search]` | Shows every custom model in your resource packs. In creative, click or drag one to take it. Frames opens a viewer for an animated texture, where you can play it or step through it a frame at a time |
 | `/get lostitem` | Opens your lost items |
 | `/get credits` | Shows who made the mod |
 | `/open [echest]` | Opens the container you're holding or looking at, or your ender chest |

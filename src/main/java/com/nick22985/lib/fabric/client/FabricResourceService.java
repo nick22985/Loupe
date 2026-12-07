@@ -22,6 +22,12 @@ import net.minecraft.server.packs.resources.ResourceManager;
 public final class FabricResourceService implements ResourceService {
 	@Override
 	public String read(String id) {
+		byte[] bytes = this.bytes(id);
+		return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
+	}
+
+	@Override
+	public byte[] bytes(String id) {
 		Identifier location = McIdUtil.tryParse(id);
 		if (location == null) {
 			return null;
@@ -33,13 +39,13 @@ public final class FabricResourceService implements ResourceService {
 			return null;
 		}
 		try (InputStream in = resource.get().open()) {
-			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			return in.readAllBytes();
 		} catch (IOException e) {
 			return null;
 		}
 		//?} else {
 		/*try (Resource resource = manager.getResource(location); InputStream in = resource.getInputStream()) {
-			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			return in.readAllBytes();
 		} catch (IOException | RuntimeException e) {
 			return null;
 		}

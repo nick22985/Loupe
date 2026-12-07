@@ -30,6 +30,7 @@ import com.nick22985.nbteditor.api.util.ExportUtil;
 import com.nick22985.lib.util.ItemModelUtil;
 import com.nick22985.lib.util.ItemStackUtil;
 import com.nick22985.lib.util.TextStyleUtil;
+import com.nick22985.lib.util.TextureAnimationUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -54,6 +55,7 @@ public final class PackModelsScreen extends PanelScreen {
 	private final GameVersion version;
 	private final Map<PackModel, GameItem> stacks = new HashMap<>();
 	private final Map<String, Text> names = new HashMap<>();
+	private final Map<PackModel, List<String>> animated = new HashMap<>();
 	private final Set<ModelFolder> open = new HashSet<>();
 	private ModelCatalog catalog = new ModelCatalog(List.of(), List.of());
 	private List<ModelEntry> visible = List.of();
@@ -107,6 +109,7 @@ public final class PackModelsScreen extends PanelScreen {
 
 	private void load() {
 		this.stacks.clear();
+		this.animated.clear();
 		this.catalog = new ModelCatalog(ItemModelUtil.entries(this.ctx.client().resources(), this.version, id -> this.ctx.client().items().isItem(id)), this.ctx.client().resources().packs());
 		if (!this.catalog.exists(this.folder)) {
 			this.folder = ModelFolder.ALL;
@@ -440,6 +443,34 @@ public final class PackModelsScreen extends PanelScreen {
 			this.toast(this.ctx.tr("models.applied", model.label(), held.name()));
 		}
 		this.detail.refresh();
+	}
+
+	public List<String> animatedTextures(ModelEntry entry) {
+		return this.animated.computeIfAbsent(entry.model(), model -> {
+			List<String> found = new ArrayList<>();
+			for (String texture : ItemModelUtil.textures(this.ctx.client().resources(), model, this.version)) {
+				if (TextureAnimationUtil.animated(this.ctx.client().resources().read(texture + ".mcmeta"))) {
+					found.add(texture);
+				}
+			}
+			return List.copyOf(found);
+		});
+	}
+
+	public void frames(ModelEntry entry) {
+		List<TextureFrames> textures = new ArrayList<>();
+		for (String texture : this.animatedTextures(entry)) {
+			TextureFrames frames = TextureFrames.load(this.ctx.client().resources(), texture);
+			if (frames != null) {
+				textures.add(frames);
+			}
+		}
+		if (textures.isEmpty()) {
+			this.toast(this.ctx.tr("models.frames.none"));
+			return;
+		}
+		FramesPanel panel = this.openOverlay(new FramesPanel(this.ctx, this.ctx.tr("models.frames.title", entry.model().label()), textures));
+		this.setFocus(panel.viewer());
 	}
 
 	public void copyId(ModelEntry entry) {

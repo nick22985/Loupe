@@ -6,7 +6,10 @@ import com.nick22985.lib.data.PackModel;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.ui.HostScreen;
 import com.nick22985.lib.module.Kernel;
+import com.nick22985.nbteditor.tabs.display.FrameViewer;
+import com.nick22985.nbteditor.tabs.display.FramesPanel;
 import com.nick22985.nbteditor.tabs.display.PackModelsScreen;
+import com.nick22985.nbteditor.tabs.display.TextureFrames;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.ui.UiScreen;
 import java.util.List;
@@ -96,6 +99,38 @@ public class ModelsGameTest implements FabricClientGameTest {
 			}
 			context.waitTicks(2);
 			context.takeScreenshot("models-blocks");
+			context.runOnClient(client -> kernel.platform().client().commands().send("get models nbtedit_anim"));
+			context.waitTicks(15);
+			String opened = context.computeOnClient(client -> {
+				PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+				ModelEntry flame = screen.grid().order().get(0);
+				screen.select(flame);
+				List<String> animated = screen.animatedTextures(flame);
+				if (!animated.equals(List.of("nbtedit_anim:textures/item/flame.png"))) {
+					return "animated textures " + animated;
+				}
+				screen.frames(flame);
+				return screen.topOverlay() instanceof FramesPanel ? null : "no frames panel, overlay " + screen.topOverlay();
+			});
+			if (opened != null) {
+				throw new AssertionError("The frame viewer didn't open: " + opened);
+			}
+			context.waitTicks(5);
+			context.takeScreenshot("models-frames");
+			context.getInput().pressKey(InputConstants.KEY_RIGHT);
+			context.getInput().pressKey(InputConstants.KEY_RIGHT);
+			context.waitTicks(2);
+			String stepped = context.computeOnClient(client -> {
+				FrameViewer viewer = ((FramesPanel) this.ui(client).topOverlay()).viewer();
+				TextureFrames texture = viewer.texture();
+				return viewer.playing() || texture.animation().frames().size() != 4 || texture.step(3).time() != 10 ? "playing " + viewer.playing() + ", " + texture.animation() : null;
+			});
+			if (stepped != null) {
+				throw new AssertionError("The frame viewer read the animation wrong: " + stepped);
+			}
+			context.takeScreenshot("models-frames-step");
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(2);
 			context.setScreen(() -> null);
 			context.runOnClient(client -> {
 				client.options.guiScale().set(0);

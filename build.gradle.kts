@@ -259,8 +259,7 @@ tasks {
 			add("ConnectionMixin")
 			add("OptionsAccessor")
 			add("ResourceReloadMixin")
-			add("ProfiledReloadMixin")
-			add("ProfiledStateAccessor")
+			add("SimpleReloadInstanceMixin")
 			add("MinecraftFrameMixin")
 			if (sc.current.parsed >= "1.19.3") add("SpriteLoaderMixin")
 			else {

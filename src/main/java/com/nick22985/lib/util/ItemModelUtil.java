@@ -11,9 +11,12 @@ import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.nbt.StringTag;
 import com.nick22985.lib.platform.ResourceService;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Predicate;
 
@@ -28,6 +31,7 @@ public final class ItemModelUtil {
 	private static final String JSON = ".json";
 	private static final String FILE_PACK = "file/";
 	private static final String ZIP = ".zip";
+	private static final int PARENT_DEPTH = 16;
 
 	private ItemModelUtil() {
 	}
@@ -134,6 +138,117 @@ public final class ItemModelUtil {
 		return item;
 	}
 
+	public static List<String> textures(ResourceService resources, PackModel model, GameVersion version) {
+		Set<String> out = new LinkedHashSet<>();
+		for (String id : models(resources, model, version)) {
+			for (String texture : modelTextures(resources, ItemStackUtil.namespaced(id))) {
+				int colon = texture.indexOf(':');
+				out.add(texture.substring(0, colon + 1) + "textures/" + texture.substring(colon + 1) + ".png");
+			}
+		}
+		return List.copyOf(out);
+	}
+
+	private static List<String> models(ResourceService resources, PackModel model, GameVersion version) {
+		String definition = model.itemModel() != null ? model.itemModel() : model.item();
+		if (Feature.CUSTOM_MODEL_DATA_LISTS.in(version)) {
+			String id = ItemStackUtil.namespaced(definition);
+			int colon = id.indexOf(':');
+			Map<String, Object> root = parse(resources.read(id.substring(0, colon) + ":items/" + id.substring(colon + 1) + JSON));
+			if (root == null) {
+				return List.of();
+			}
+			Object node = model.value() == null ? null : dispatched(root.get("model"), model.value());
+			Set<String> found = new LinkedHashSet<>();
+			collectModels(node == null ? root.get("model") : node, found);
+			return List.copyOf(found);
+		}
+		if (!model.model().isEmpty()) {
+			return List.of(model.model());
+		}
+		String id = ItemStackUtil.namespaced(definition);
+		int colon = id.indexOf(':');
+		return List.of(id.substring(0, colon + 1) + "item/" + id.substring(colon + 1));
+	}
+
+	private static Object dispatched(Object node, int value) {
+		if (node instanceof Map<?, ?> map) {
+			if ("range_dispatch".equals(bare(map.get("type"))) && CUSTOM_MODEL_DATA.equals(bare(map.get("property"))) && index(map) == 0 && map.get("entries") instanceof List<?> entries) {
+				for (Object entry : entries) {
+					if (entry instanceof Map<?, ?> option && option.get("threshold") instanceof Number threshold && threshold(threshold) == value) {
+						return option.get("model");
+					}
+				}
+			}
+			for (Object child : map.values()) {
+				Object found = dispatched(child, value);
+				if (found != null) {
+					return found;
+				}
+			}
+		} else if (node instanceof List<?> list) {
+			for (Object child : list) {
+				Object found = dispatched(child, value);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static void collectModels(Object node, Set<String> found) {
+		if (node instanceof Map<?, ?> map) {
+			if ("model".equals(bare(map.get("type"))) && map.get("model") instanceof String model) {
+				found.add(model);
+			}
+			for (Object child : map.values()) {
+				collectModels(child, found);
+			}
+		} else if (node instanceof List<?> list) {
+			for (Object child : list) {
+				collectModels(child, found);
+			}
+		}
+	}
+
+	private static List<String> modelTextures(ResourceService resources, String id) {
+		Map<String, String> slots = new LinkedHashMap<>();
+		String current = id;
+		for (int depth = 0; current != null && depth < PARENT_DEPTH; depth++) {
+			String namespaced = ItemStackUtil.namespaced(current);
+			int colon = namespaced.indexOf(':');
+			String path = namespaced.substring(colon + 1);
+			if (path.startsWith("builtin/")) {
+				break;
+			}
+			Map<String, Object> root = parse(resources.read(namespaced.substring(0, colon) + ":models/" + path + JSON));
+			if (root == null) {
+				break;
+			}
+			if (root.get("textures") instanceof Map<?, ?> textures) {
+				for (Map.Entry<?, ?> entry : textures.entrySet()) {
+					String value = entry.getValue() instanceof String text ? text : entry.getValue() instanceof Map<?, ?> sprite && sprite.get("sprite") instanceof String text ? text : null;
+					if (value != null) {
+						slots.putIfAbsent(String.valueOf(entry.getKey()), value);
+					}
+				}
+			}
+			current = root.get("parent") instanceof String parent ? parent : null;
+		}
+		Set<String> out = new LinkedHashSet<>();
+		for (String value : slots.values()) {
+			String resolved = value;
+			for (int hop = 0; resolved != null && resolved.startsWith("#") && hop < PARENT_DEPTH; hop++) {
+				resolved = slots.get(resolved.substring(1));
+			}
+			if (resolved != null && !resolved.startsWith("#") && !resolved.isEmpty()) {
+				out.add(ItemStackUtil.namespaced(resolved));
+			}
+		}
+		return List.copyOf(out);
+	}
+
 	public static List<ModelOption> overrideOptions(String json) {
 		Map<Integer, String> found = new TreeMap<>();
 		Map<String, Object> root = parse(json);
@@ -225,6 +340,9 @@ public final class ItemModelUtil {
 	}
 
 	private static Map<String, Object> parse(String json) {
+		if (json == null) {
+			return null;
+		}
 		try {
 			return JsonUtil.parseObject(json);
 		} catch (JsonException e) {

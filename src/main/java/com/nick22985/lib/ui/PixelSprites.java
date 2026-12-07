@@ -6,6 +6,10 @@ package com.nick22985.lib.ui;
 public final class PixelSprites {
 	public static final String[] LEFT = {"...x", "..xx", ".xxx", "..xx", "...x"};
 	public static final String[] RIGHT = {"x...", "xx..", "xxx.", "xx..", "x..."};
+	public static final String[] FIRST = {"x...x", "x..xx", "x.xxx", "x..xx", "x...x"};
+	public static final String[] LAST = {"x...x", "xx..x", "xxx.x", "xx..x", "x...x"};
+	public static final String[] PLAY = {"x...", "xx..", "xxx.", "xxxx", "xxx.", "xx..", "x..."};
+	public static final String[] PAUSE = {"xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx", "xx.xx"};
 	public static final String[] DOWN = {"xxxxx", ".xxx.", "..x.."};
 	public static final String[] UP = {"..x..", ".xxx.", "xxxxx"};
 	public static final String[] CROSS = {"x...x", ".x.x.", "..x..", ".x.x.", "x...x"};

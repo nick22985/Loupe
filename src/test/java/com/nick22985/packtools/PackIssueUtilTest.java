@@ -51,6 +51,15 @@ class PackIssueUtilTest {
 	}
 
 	@Test
+	void groupsIdenticalConfigsApartFromFiles() {
+		List<PackIssue> issues = find(new PackFile("demo:items/ruby.json", 120, -1, -1, null, 5L), new PackFile("demo:items/gem.json", 90, -1, -1, null, 5L),
+			new PackFile("demo:models/item/ruby.json", 80, -1, -1, null, 6L), new PackFile("demo:font/a.ttf", 4000, -1, -1, null, 6L), new PackFile("demo:font/b.ttf", 4000, -1, -1, null, 6L),
+			new PackFile("demo:textures/a.png.mcmeta", 40, -1, -1, "{\"animation\": {}}", 9L), new PackFile("demo:textures/b.png.mcmeta", 40, -1, -1, "{\"animation\": {}}", 9L));
+		assertEquals(List.of(new PackIssue(PackIssue.DUPLICATE, List.of("demo:font/a.ttf", "demo:font/b.ttf"), -1, -1, 4000, 2),
+			new PackIssue(PackIssue.DUPLICATE_CONFIG, List.of("demo:items/ruby.json", "demo:items/gem.json"), -1, -1, 90, 2)), issues);
+	}
+
+	@Test
 	void findsLongSoundsThatAreNotStreamed() {
 		List<PackIssue> issues = find(new PackFile("demo:sounds.json", 300, -1, -1, SOUNDS, 1L),
 			new PackFile("demo:sounds/music/boss.ogg", 3_000_000, -1, -1, null, 2L), new PackFile("demo:sounds/music/calm.ogg", 3_000_000, -1, -1, null, 3L),

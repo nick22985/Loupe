@@ -187,14 +187,14 @@ public final class PackReportRows {
 		Text detail = switch (issue.kind()) {
 			case PackIssue.LARGE -> Text.literal(size);
 			case PackIssue.ANIMATED -> this.counted("issue.frames", issue.amount(), size);
-			case PackIssue.DUPLICATE -> this.counted("issue.copies", issue.amount());
+			case PackIssue.DUPLICATE, PackIssue.DUPLICATE_CONFIG -> this.counted("issue.copies", issue.amount());
 			case PackIssue.BLOATED -> this.ctx.tr("issue.decoded", size, PackFormatUtil.bytes(issue.amount()));
 			case PackIssue.UNSTREAMED -> this.ctx.tr("issue.event", issue.paths().size() > 1 ? issue.paths().get(1) : "");
 			case PackIssue.ATLAS -> this.counted("issue.folder", issue.amount(), issue.paths().size() > 1 ? issue.paths().get(1) : "");
 			default -> Text.EMPTY;
 		};
 		rows.add(ReportRow.of(2, Text.literal(path), Theme.TEXT, detail, bytes, Text.EMPTY, Theme.LABEL));
-		if (issue.kind().equals(PackIssue.DUPLICATE)) {
+		if (issue.kind().equals(PackIssue.DUPLICATE) || issue.kind().equals(PackIssue.DUPLICATE_CONFIG)) {
 			for (String copy : issue.paths().subList(1, issue.paths().size())) {
 				rows.add(ReportRow.of(3, Text.literal(copy), Theme.FAINT, Text.EMPTY, Text.EMPTY, Text.EMPTY, Theme.LABEL));
 			}

@@ -38,7 +38,8 @@ Then, per scanned pack, the checks below. Each lists its worst ten files.
 
 - Textures over 1024 px on a side.
 - Animated textures, with their frame count. The game keeps every frame in memory.
-- Files stored more than once, textures or sounds with the same content, and the space the extra copies take.
+- Files stored more than once, like PNGs, sounds or shaders with the same bytes, and the space the extra copies take.
+- JSON configs stored more than once, like models, item definitions, block states or fonts that say the same thing. Spacing and key order don't count, so a copy that was only reformatted still shows up.
 - PNGs bigger on disk than their decoded pixels, usually from embedded metadata or a bad export.
 - Sounds of 256 KB or more without `"stream": true` in `sounds.json`, which the game loads fully into memory.
 - Core shader overrides, which break easily between versions and with other mods.

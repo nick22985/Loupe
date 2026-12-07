@@ -16,6 +16,10 @@ public interface Module {
 		return List.of();
 	}
 
+	default List<String> conflicts() {
+		return List.of();
+	}
+
 	default boolean enabledByDefault() {
 		return true;
 	}

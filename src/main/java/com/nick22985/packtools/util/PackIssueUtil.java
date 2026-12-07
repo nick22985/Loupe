@@ -34,6 +34,7 @@ public final class PackIssueUtil {
 		}
 		List<PackIssue> issues = new ArrayList<>();
 		Map<String, List<PackFile>> copies = new LinkedHashMap<>();
+		Map<String, List<PackFile>> configs = new LinkedHashMap<>();
 		for (PackFile file : files) {
 			String path = file.path();
 			String folder = PackSummaryUtil.folder(path);
@@ -52,8 +53,12 @@ public final class PackIssueUtil {
 					issues.add(new PackIssue(PackIssue.ANIMATED, List.of(path), file.width(), file.height(), decoded, frames));
 				}
 			}
-			if ((texture || folder.equals("sounds") && path.endsWith(".ogg")) && file.size() > 0 && file.hash() != 0) {
-				copies.computeIfAbsent(file.hash() + ":" + file.size(), key -> new ArrayList<>()).add(file);
+			if (file.size() > 0 && file.hash() != 0 && !path.endsWith(".mcmeta")) {
+				if (path.endsWith(".json")) {
+					configs.computeIfAbsent(String.valueOf(file.hash()), key -> new ArrayList<>()).add(file);
+				} else {
+					copies.computeIfAbsent(file.hash() + ":" + file.size(), key -> new ArrayList<>()).add(file);
+				}
 			}
 			if (path.startsWith("minecraft:shaders/core/") || path.startsWith("minecraft:shaders/include/")) {
 				issues.add(new PackIssue(PackIssue.SHADERS, List.of(path), 0, 0, file.size(), 0));
@@ -65,19 +70,27 @@ public final class PackIssueUtil {
 				issues.addAll(PackIssueUtil.atlasSources(file, files));
 			}
 		}
-		for (List<PackFile> group : copies.values()) {
-			if (group.size() > 1) {
-				List<String> paths = new ArrayList<>();
-				for (PackFile file : group) {
-					if (paths.size() < DUPLICATE_PATHS) {
-						paths.add(file.path());
-					}
-				}
-				PackFile first = group.get(0);
-				issues.add(new PackIssue(PackIssue.DUPLICATE, List.copyOf(paths), first.width(), first.height(), first.size() * (group.size() - 1), group.size()));
-			}
-		}
+		PackIssueUtil.copies(issues, PackIssue.DUPLICATE, copies);
+		PackIssueUtil.copies(issues, PackIssue.DUPLICATE_CONFIG, configs);
 		return issues;
+	}
+
+	private static void copies(List<PackIssue> issues, String kind, Map<String, List<PackFile>> groups) {
+		for (List<PackFile> group : groups.values()) {
+			if (group.size() < 2) {
+				continue;
+			}
+			List<String> paths = new ArrayList<>();
+			long wasted = 0;
+			for (PackFile file : group) {
+				if (paths.size() < DUPLICATE_PATHS) {
+					paths.add(file.path());
+				}
+				wasted += file.size();
+			}
+			PackFile first = group.get(0);
+			issues.add(new PackIssue(kind, List.copyOf(paths), first.width(), first.height(), wasted - first.size(), group.size()));
+		}
 	}
 
 	public static List<PackIssueTotal> totals(List<PackIssue> issues) {

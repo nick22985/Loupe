@@ -5,11 +5,13 @@ import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Canvas;
+import com.nick22985.lib.ui.PixelSprites;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.WidgetGroup;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.DrawUtil;
 import com.nick22985.lib.util.TextWrapUtil;
+import com.nick22985.lib.util.WidgetSizeUtil;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -19,6 +21,7 @@ import java.util.function.Consumer;
 public final class ModelDetail extends WidgetGroup {
 	private static final int LINE = 9;
 	private static final int HINT_LINES = 2;
+	private static final int FRAMES_WIDTH = 56;
 
 	private final PackModelsScreen screen;
 	private final ModuleContext ctx;
@@ -26,6 +29,7 @@ public final class ModelDetail extends WidgetGroup {
 	private final Button apply;
 	private final Button copyId;
 	private final Button copyGive;
+	private final Button frames;
 
 	public ModelDetail(PackModelsScreen screen, ModuleContext ctx) {
 		this.screen = screen;
@@ -34,6 +38,9 @@ public final class ModelDetail extends WidgetGroup {
 		this.apply = this.add(new Button(ctx.tr("models.apply"), () -> this.act(screen::apply)));
 		this.copyId = this.add(new Button(ctx.tr("models.copy_id"), () -> this.act(screen::copyId)));
 		this.copyGive = this.add(new Button(ctx.tr("models.copy_give"), () -> this.act(screen::copyGive)));
+		this.frames = this.add(new Button(ctx.tr("models.frames"), () -> this.act(screen::frames)));
+		this.frames.icon(PixelSprites.PLAY, Theme.TEXT);
+		this.frames.tooltip(ctx.tr("models.frames.tip"));
 	}
 
 	private void act(Consumer<ModelEntry> action) {
@@ -51,6 +58,9 @@ public final class ModelDetail extends WidgetGroup {
 		this.apply.bounds(this.x + half + 3, this.buttonsTop(), this.width - half - 3, Theme.BUTTON_HEIGHT);
 		this.copyId.bounds(this.x, second, half, Theme.BUTTON_HEIGHT);
 		this.copyGive.bounds(this.x + half + 3, second, this.width - half - 3, Theme.BUTTON_HEIGHT);
+		int framesWidth = this.host() == null ? FRAMES_WIDTH : WidgetSizeUtil.buttonWidth(this.host(), this.frames.label()) + DrawUtil.spriteWidth(PixelSprites.PLAY) + 3;
+		int box = this.preview() * 16 + 8;
+		this.frames.bounds(this.right() - framesWidth, this.compact() ? this.y + box + 6 : this.y + box - Theme.BUTTON_HEIGHT, framesWidth, Theme.BUTTON_HEIGHT);
 	}
 
 	private int buttonsTop() {
@@ -64,6 +74,11 @@ public final class ModelDetail extends WidgetGroup {
 		this.apply.visible(shown);
 		this.copyId.visible(shown);
 		this.copyGive.visible(shown);
+		boolean animated = shown && !this.screen.animatedTextures(entry).isEmpty();
+		if (animated != this.frames.visible()) {
+			this.frames.visible(animated);
+			this.onLayout();
+		}
 		if (shown) {
 			this.give.enabled(this.screen.creative());
 			this.apply.enabled(this.screen.applyBlock(entry) == null);
@@ -122,9 +137,13 @@ public final class ModelDetail extends WidgetGroup {
 			canvas.pushClip(infoX + 1, slotY + 1, 16, 16);
 			canvas.item(item, infoX + 1, slotY + 1, 1.0F, false);
 			canvas.popClip();
-			DrawUtil.textClipped(canvas, this.ctx.tr("models.in_slot"), infoX + Theme.SLOT + 4, slotY + 5, infoWidth - Theme.SLOT - 4, Theme.FAINT);
+			int slotText = (this.frames.visible() ? this.frames.x() - 4 : this.right()) - infoX - Theme.SLOT - 4;
+			DrawUtil.textClipped(canvas, this.ctx.tr("models.in_slot"), infoX + Theme.SLOT + 4, slotY + 5, slotText, Theme.FAINT);
 		}
 		top = this.y + box + 6;
+		if (this.compact() && this.frames.visible()) {
+			top += Theme.BUTTON_HEIGHT + 3;
+		}
 		top = this.pairs(canvas, entry, top);
 		top = this.command(canvas, entry, top + 3, limit);
 		if (entry.model().itemModel() != null) {

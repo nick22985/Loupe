@@ -43,6 +43,8 @@ public class PacksGameTest implements FabricClientGameTest {
 	private static final String FONT = "{\"providers\":[{\"type\":\"space\",\"advances\":{\"\\uF801\":-1,\"\\uF802\":-2}}]}";
 	private static final String ANIMATION = "{\"animation\":{\"frametime\":2}}";
 	private static final String BROKEN = "{\"parent\": ";
+	private static final String ITEM = "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"minecraft:item/stick\"}}";
+	private static final String ITEM_REFORMATTED = "{\n  \"model\": {\n    \"model\": \"minecraft:item/stick\",\n    \"type\": \"minecraft:model\"\n  }\n}\n";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -73,8 +75,9 @@ public class PacksGameTest implements FabricClientGameTest {
 			if (summary.textures() != 5 || summary.pixels() != 24 * 24 + 512 * 256 * 2 + 2048 * 64 + 16 * 128 || summary.glyphs() != 2) {
 				throw new AssertionError("Wrong pack summary " + summary);
 			}
-			if (summary.total(PackIssue.LARGE) == null || summary.total(PackIssue.DUPLICATE) == null || summary.issues(PackIssue.ANIMATED).stream().noneMatch(issue -> issue.amount() == 8)) {
-				throw new AssertionError("The pack checks missed the large, copied or animated texture: " + summary.issues());
+			if (summary.total(PackIssue.LARGE) == null || summary.total(PackIssue.DUPLICATE) == null || summary.issues(PackIssue.ANIMATED).stream().noneMatch(issue -> issue.amount() == 8)
+				|| summary.issues(PackIssue.DUPLICATE_CONFIG).stream().noneMatch(issue -> issue.paths().containsAll(List.of("demo:items/stick_a.json", "demo:items/stick_b.json")))) {
+				throw new AssertionError("The pack checks missed the large, copied or animated texture or the copied config: " + summary.issues());
 			}
 			if (report.diagnostics().messages().stream().noneMatch(message -> message.text().contains("broken"))) {
 				throw new AssertionError("The broken model and item weren't logged during the reload: " + report.diagnostics().messages());
@@ -101,7 +104,7 @@ public class PacksGameTest implements FabricClientGameTest {
 				this.clickMenuOption(context, 1);
 				String agent = context.computeOnClient(client -> kernel.platform().client().system().clipboard());
 				for (String part : List.of("# Minecraft resource reload report", "## Setup", "- Minecraft: ", "## Last reloads, newest first", "| Started |", "### Problems", "texture over 1024 px",
-					"stored more than once", "### Log (", "### Atlases", PACK_ID)) {
+					"stored more than once", "2 configs stored more than once", "### Log (", "### Atlases", PACK_ID)) {
 					if (!agent.contains(part)) {
 						throw new AssertionError("The AI agent report is missing " + part + ":\n" + agent);
 					}
@@ -217,6 +220,8 @@ public class PacksGameTest implements FabricClientGameTest {
 			Files.writeString(assets.resolve("textures/block/flame.png.mcmeta"), ANIMATION, StandardCharsets.UTF_8);
 			Files.writeString(assets.resolve("models/item/broken.json"), BROKEN, StandardCharsets.UTF_8);
 			Files.writeString(assets.resolve("items/broken.json"), BROKEN, StandardCharsets.UTF_8);
+			Files.writeString(assets.resolve("items/stick_a.json"), ITEM, StandardCharsets.UTF_8);
+			Files.writeString(assets.resolve("items/stick_b.json"), ITEM_REFORMATTED, StandardCharsets.UTF_8);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

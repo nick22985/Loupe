@@ -3,6 +3,7 @@ package com.nick22985.builder.cui;
 import com.nick22985.lib.module.Module;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.render.WorldLayer;
+import java.util.List;
 
 /**
  * @author nick22985 Created on 12/6/26 for NBT-Editor
@@ -11,6 +12,11 @@ public final class CuiModule implements Module {
 	@Override
 	public String id() {
 		return "builder-cui";
+	}
+
+	@Override
+	public List<String> conflicts() {
+		return List.of("worldeditcui", "worldeditcui_protocol");
 	}
 
 	@Override
