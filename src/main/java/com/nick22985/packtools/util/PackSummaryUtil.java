@@ -5,11 +5,14 @@ import com.nick22985.lib.platform.PackContents;
 import com.nick22985.lib.platform.PackFile;
 import com.nick22985.lib.util.JsonUtil;
 import com.nick22985.packtools.FontEntry;
+import com.nick22985.packtools.PackContext;
 import com.nick22985.packtools.PackIssue;
 import com.nick22985.packtools.PackSummary;
 import com.nick22985.packtools.TextureEntry;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +27,29 @@ public final class PackSummaryUtil {
 	private PackSummaryUtil() {
 	}
 
+	public static List<PackSummary> summarize(List<PackContents> packs) {
+		Set<String> refs = new HashSet<>();
+		for (PackContents pack : packs) {
+			for (PackFile file : pack.files()) {
+				refs.addAll(file.refs());
+			}
+		}
+		Map<String, String> above = new HashMap<>();
+		List<PackSummary> out = new ArrayList<>();
+		for (PackContents pack : packs) {
+			out.add(PackSummaryUtil.summarize(pack, new PackContext(refs, above)));
+			for (PackFile file : pack.files()) {
+				above.putIfAbsent(file.path(), pack.title());
+			}
+		}
+		return out;
+	}
+
 	public static PackSummary summarize(PackContents pack) {
+		return PackSummaryUtil.summarize(pack, PackContext.EMPTY);
+	}
+
+	public static PackSummary summarize(PackContents pack, PackContext context) {
 		long bytes = 0;
 		int textures = 0;
 		long pixels = 0;
@@ -61,7 +86,7 @@ public final class PackSummaryUtil {
 		images.sort(Comparator.comparingLong(TextureEntry::pixels).reversed().thenComparing(TextureEntry::path));
 		fonts.sort(Comparator.comparingInt(FontEntry::glyphs).reversed().thenComparing(FontEntry::path));
 		List<TextureEntry> biggest = List.copyOf(images.subList(0, Math.min(BIGGEST, images.size())));
-		List<PackIssue> issues = PackIssueUtil.find(pack.files());
+		List<PackIssue> issues = PackIssueUtil.find(pack, context);
 		return new PackSummary(pack.id(), pack.title(), pack.source(), pack.error(), pack.files().size(), bytes, textures, pixels, models, items, blockstates, sounds,
 			soundBytes, List.copyOf(fonts), biggest, PackIssueUtil.keep(issues), PackIssueUtil.totals(issues));
 	}

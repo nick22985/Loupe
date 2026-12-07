@@ -2,7 +2,6 @@ package com.nick22985.packtools;
 
 import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.module.ModuleContext;
-import com.nick22985.lib.platform.PackContents;
 import com.nick22985.lib.platform.ReloadReport;
 import com.nick22985.packtools.util.PackFormatUtil;
 import com.nick22985.packtools.util.PackHistoryUtil;
@@ -26,6 +25,7 @@ public final class ReloadHistory {
 	private final List<ReloadRecord> records = new ArrayList<>();
 	private long version;
 	private int scanning;
+	private long pending = -1;
 
 	public ReloadHistory(ModuleContext ctx) {
 		this.ctx = ctx;
@@ -45,8 +45,10 @@ public final class ReloadHistory {
 				newest = report;
 			}
 		}
-		if (newest != null && !this.ctx.client().packs().reloading()) {
-			this.scan(newest.started());
+		if (newest != null) {
+			synchronized (this) {
+				this.pending = newest.started();
+			}
 		}
 		this.ctx.client().packs().watch(report -> this.add(report, true));
 	}
@@ -76,11 +78,29 @@ public final class ReloadHistory {
 				this.records.remove(this.records.size() - 1);
 			}
 			this.version++;
+			if (scan) {
+				this.pending = report.started();
+			}
 			this.save();
 		}
-		if (scan) {
-			this.scan(report.started());
+	}
+
+	public void scanPending() {
+		if (this.ctx.client().packs().reloading()) {
+			return;
 		}
+		long started;
+		synchronized (this) {
+			if (this.pending < 0 || this.scanning > 0) {
+				return;
+			}
+			started = this.pending;
+			this.pending = -1;
+			if (this.records.stream().noneMatch(record -> record.report().started() == started && !record.scanned())) {
+				return;
+			}
+		}
+		this.scan(started);
 	}
 
 	private void scan(long started) {
@@ -88,7 +108,7 @@ public final class ReloadHistory {
 			this.scanning++;
 			this.version++;
 		}
-		this.ctx.client().packs().scan().thenApply(this::summarize).whenComplete((packs, error) -> {
+		this.ctx.client().packs().scan().thenApply(PackSummaryUtil::summarize).whenComplete((packs, error) -> {
 			synchronized (this) {
 				this.scanning--;
 				this.version++;
@@ -104,14 +124,6 @@ public final class ReloadHistory {
 				this.save();
 			}
 		});
-	}
-
-	private List<PackSummary> summarize(List<PackContents> packs) {
-		List<PackSummary> out = new ArrayList<>();
-		for (PackContents pack : packs) {
-			out.add(PackSummaryUtil.summarize(pack));
-		}
-		return out;
 	}
 
 	private void load() {

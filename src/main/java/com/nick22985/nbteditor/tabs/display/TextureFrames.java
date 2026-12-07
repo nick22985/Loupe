@@ -4,6 +4,7 @@ import com.nick22985.lib.data.AnimationFrame;
 import com.nick22985.lib.data.TextureAnimation;
 import com.nick22985.lib.platform.ResourceService;
 import com.nick22985.lib.ui.PixelImage;
+import com.nick22985.lib.util.ItemModelUtil;
 import com.nick22985.lib.util.PixelImageUtil;
 import com.nick22985.lib.util.TextureAnimationUtil;
 import java.util.HashMap;
@@ -37,9 +38,7 @@ public final class TextureFrames {
 	}
 
 	public String label() {
-		String path = this.id.substring(this.id.indexOf(':') + 1);
-		String bare = path.startsWith("textures/") ? path.substring("textures/".length()) : path;
-		return this.id.substring(0, this.id.indexOf(':') + 1) + (bare.endsWith(".png") ? bare.substring(0, bare.length() - 4) : bare);
+		return ItemModelUtil.textureName(this.id);
 	}
 
 	public TextureAnimation animation() {

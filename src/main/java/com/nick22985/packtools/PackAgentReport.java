@@ -15,7 +15,7 @@ import java.util.List;
  * @author nick22985 Created on 12/7/26 for NBT-Editor
  */
 public final class PackAgentReport {
-	private static final int GLOSSARY_LINES = 10;
+	private static final int GLOSSARY_LINES = 11;
 
 	private final ModuleContext ctx;
 	private final PackReportRows builder;
@@ -79,7 +79,7 @@ public final class PackAgentReport {
 
 	private void history(StringBuilder out, List<ReloadRecord> records) {
 		out.append("## ").append(this.text("agent.history")).append("\n\n");
-		List<String> columns = List.of("agent.column.when", "column.total", "column.change", "column.frame", "agent.column.frozen", "column.heap", "column.atlases", "agent.column.packs");
+		List<String> columns = List.of("agent.column.when", "agent.column.loaded", "column.total", "column.change", "column.frame", "agent.column.frozen", "column.heap", "column.atlases", "agent.column.packs");
 		StringBuilder rule = new StringBuilder("|");
 		out.append('|');
 		for (String column : columns) {
@@ -92,7 +92,7 @@ public final class PackAgentReport {
 			ReloadReport report = record.report();
 			String change = i + 1 < records.size() ? PackFormatUtil.signedDuration(report.nanos() - records.get(i + 1).report().nanos()) : "";
 			String total = PackFormatUtil.duration(report.nanos()) + (report.failed() ? " " + this.text("agent.failed") : "");
-			List<String> cells = List.of(PackFormatUtil.date(report.started()), total, change, PackFormatUtil.duration(report.longestFrameNanos()),
+			List<String> cells = List.of(PackFormatUtil.date(report.started()), TextResolveUtil.resolve(this.builder.origin(report), this.host()), total, change, PackFormatUtil.duration(report.longestFrameNanos()),
 				PackFormatUtil.duration(report.stallNanos()), PackFormatUtil.bytes(report.heapPeak()), PackFormatUtil.bytes(record.atlasBytes()), String.valueOf(report.packs().size()));
 			out.append('|');
 			for (String cell : cells) {

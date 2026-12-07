@@ -3,6 +3,7 @@ package com.nick22985.lib.util;
 import com.nick22985.lib.platform.ResourceService;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -11,6 +12,7 @@ import java.util.Map;
  */
 final class MapResourceService implements ResourceService {
 	private final Map<String, String> files;
+	private final Map<String, Integer> reads = new HashMap<>();
 
 	MapResourceService(Map<String, String> files) {
 		this.files = files;
@@ -18,7 +20,12 @@ final class MapResourceService implements ResourceService {
 
 	@Override
 	public String read(String id) {
+		this.reads.merge(id, 1, Integer::sum);
 		return this.files.get(id);
+	}
+
+	int reads(String id) {
+		return this.reads.getOrDefault(id, 0);
 	}
 
 	@Override

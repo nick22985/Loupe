@@ -4,6 +4,7 @@ import com.nick22985.lib.data.Feature;
 import com.nick22985.lib.data.GameVersion;
 import com.nick22985.lib.data.ItemFields;
 import com.nick22985.lib.data.ModelEntry;
+import com.nick22985.lib.data.ModelJsonCache;
 import com.nick22985.lib.data.ModelOption;
 import com.nick22985.lib.data.PackModel;
 import com.nick22985.lib.json.JsonException;
@@ -11,6 +12,7 @@ import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.nbt.StringTag;
 import com.nick22985.lib.platform.ResourceService;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -116,6 +118,13 @@ public final class ItemModelUtil {
 		return cut < 0 ? "" : path.substring(0, cut);
 	}
 
+	public static String textureName(String id) {
+		int colon = id.indexOf(':');
+		String path = id.substring(colon + 1);
+		String bare = path.startsWith("textures/") ? path.substring("textures/".length()) : path;
+		return id.substring(0, colon + 1) + (bare.endsWith(".png") ? bare.substring(0, bare.length() - 4) : bare);
+	}
+
 	public static String packTitle(String pack) {
 		if (pack == null) {
 			return "";
@@ -139,9 +148,13 @@ public final class ItemModelUtil {
 	}
 
 	public static List<String> textures(ResourceService resources, PackModel model, GameVersion version) {
+		return textures(new ModelJsonCache(resources), model, version);
+	}
+
+	public static List<String> textures(ModelJsonCache cache, PackModel model, GameVersion version) {
 		Set<String> out = new LinkedHashSet<>();
-		for (String id : models(resources, model, version)) {
-			for (String texture : modelTextures(resources, ItemStackUtil.namespaced(id))) {
+		for (String id : models(cache, model, version)) {
+			for (String texture : modelTextures(cache, ItemStackUtil.namespaced(id))) {
 				int colon = texture.indexOf(':');
 				out.add(texture.substring(0, colon + 1) + "textures/" + texture.substring(colon + 1) + ".png");
 			}
@@ -149,16 +162,17 @@ public final class ItemModelUtil {
 		return List.copyOf(out);
 	}
 
-	private static List<String> models(ResourceService resources, PackModel model, GameVersion version) {
+	private static List<String> models(ModelJsonCache cache, PackModel model, GameVersion version) {
 		String definition = model.itemModel() != null ? model.itemModel() : model.item();
 		if (Feature.CUSTOM_MODEL_DATA_LISTS.in(version)) {
 			String id = ItemStackUtil.namespaced(definition);
 			int colon = id.indexOf(':');
-			Map<String, Object> root = parse(resources.read(id.substring(0, colon) + ":items/" + id.substring(colon + 1) + JSON));
+			String file = id.substring(0, colon) + ":items/" + id.substring(colon + 1) + JSON;
+			Map<String, Object> root = cache.json(file);
 			if (root == null) {
 				return List.of();
 			}
-			Object node = model.value() == null ? null : dispatched(root.get("model"), model.value());
+			Object node = model.value() == null ? null : cache.dispatch(file, key -> dispatchIndex(root.get("model"))).get(model.value());
 			Set<String> found = new LinkedHashSet<>();
 			collectModels(node == null ? root.get("model") : node, found);
 			return List.copyOf(found);
@@ -171,30 +185,29 @@ public final class ItemModelUtil {
 		return List.of(id.substring(0, colon + 1) + "item/" + id.substring(colon + 1));
 	}
 
-	private static Object dispatched(Object node, int value) {
+	private static Map<Integer, Object> dispatchIndex(Object node) {
+		Map<Integer, Object> out = new HashMap<>();
+		dispatchIndex(node, out);
+		return out;
+	}
+
+	private static void dispatchIndex(Object node, Map<Integer, Object> out) {
 		if (node instanceof Map<?, ?> map) {
 			if ("range_dispatch".equals(bare(map.get("type"))) && CUSTOM_MODEL_DATA.equals(bare(map.get("property"))) && index(map) == 0 && map.get("entries") instanceof List<?> entries) {
 				for (Object entry : entries) {
-					if (entry instanceof Map<?, ?> option && option.get("threshold") instanceof Number threshold && threshold(threshold) == value) {
-						return option.get("model");
+					if (entry instanceof Map<?, ?> option && option.get("threshold") instanceof Number threshold && option.get("model") != null) {
+						out.putIfAbsent(threshold(threshold), option.get("model"));
 					}
 				}
 			}
 			for (Object child : map.values()) {
-				Object found = dispatched(child, value);
-				if (found != null) {
-					return found;
-				}
+				dispatchIndex(child, out);
 			}
 		} else if (node instanceof List<?> list) {
 			for (Object child : list) {
-				Object found = dispatched(child, value);
-				if (found != null) {
-					return found;
-				}
+				dispatchIndex(child, out);
 			}
 		}
-		return null;
 	}
 
 	private static void collectModels(Object node, Set<String> found) {
@@ -212,7 +225,7 @@ public final class ItemModelUtil {
 		}
 	}
 
-	private static List<String> modelTextures(ResourceService resources, String id) {
+	private static List<String> modelTextures(ModelJsonCache cache, String id) {
 		Map<String, String> slots = new LinkedHashMap<>();
 		String current = id;
 		for (int depth = 0; current != null && depth < PARENT_DEPTH; depth++) {
@@ -222,7 +235,7 @@ public final class ItemModelUtil {
 			if (path.startsWith("builtin/")) {
 				break;
 			}
-			Map<String, Object> root = parse(resources.read(namespaced.substring(0, colon) + ":models/" + path + JSON));
+			Map<String, Object> root = cache.json(namespaced.substring(0, colon) + ":models/" + path + JSON);
 			if (root == null) {
 				break;
 			}

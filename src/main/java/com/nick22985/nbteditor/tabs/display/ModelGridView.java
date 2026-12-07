@@ -27,6 +27,9 @@ public final class ModelGridView extends ScrollPanel {
 	private static final int CRUMB = 12;
 	private static final int BLOCK_MIN = 96;
 	private static final int BLOCK_GAP = 8;
+	private static final int MARKER = 5;
+	private static final int MARKER_STEP = 4;
+	private static final int MARKER_EDGE = 0xFF000000;
 
 	private final Function<ModelEntry, GameItem> items;
 	private final BiFunction<ModelGroup, Boolean, Text> titles;
@@ -34,6 +37,8 @@ public final class ModelGridView extends ScrollPanel {
 	private final Function<ModelEntry, List<Text>> tooltips;
 	private final BiConsumer<ModelEntry, MouseInput> onClick;
 	private final Set<String> folded = new HashSet<>();
+	private Function<ModelEntry, Set<ModelFlag>> flags = entry -> Set.of();
+	private Function<ModelFlag, String> flagNames = ModelFlag::id;
 	private final List<ModelLine> lines = new ArrayList<>();
 	private final List<ModelEntry> order = new ArrayList<>();
 	private List<ModelGroup> groups = List.of();
@@ -56,6 +61,12 @@ public final class ModelGridView extends ScrollPanel {
 		this.groups = groups;
 		this.headers = headers;
 		this.layout();
+		return this;
+	}
+
+	public ModelGridView flags(Function<ModelEntry, Set<ModelFlag>> flags, Function<ModelFlag, String> names) {
+		this.flags = flags;
+		this.flagNames = names;
 		return this;
 	}
 
@@ -270,6 +281,8 @@ public final class ModelGridView extends ScrollPanel {
 		}
 		ModelEntry hovered = inside ? this.entryAt(mouseX, mouseY) : null;
 		int[] highlight = null;
+		List<int[]> marked = new ArrayList<>();
+		List<Set<ModelFlag>> markers = new ArrayList<>();
 		for (ModelLine line : this.lines) {
 			if (line.bottom() <= viewTop || line.y() >= viewBottom) {
 				continue;
@@ -283,14 +296,24 @@ public final class ModelGridView extends ScrollPanel {
 					ModelEntry entry = line.entries().get(i);
 					int slotX = line.x() + i * PITCH;
 					this.drawTile(canvas, entry, slotX, line.y() + 1);
+					Set<ModelFlag> flags = this.flags.apply(entry);
+					if (!flags.isEmpty()) {
+						marked.add(new int[] {slotX, line.y() + 1});
+						markers.add(flags);
+					}
 					if (entry == hovered) {
 						highlight = new int[] {slotX, line.y() + 1};
 					}
 				}
 			}
 		}
-		if (highlight != null) {
+		if (highlight != null || !marked.isEmpty()) {
 			canvas.nextLayer();
+		}
+		for (int i = 0; i < marked.size(); i++) {
+			this.drawMarkers(canvas, markers.get(i), marked.get(i)[0], marked.get(i)[1]);
+		}
+		if (highlight != null) {
 			DrawUtil.slotHighlight(canvas, highlight[0] + 1, highlight[1] + 1, Theme.SLOT_HIGHLIGHT);
 		}
 		canvas.popOffset();
@@ -335,6 +358,18 @@ public final class ModelGridView extends ScrollPanel {
 		}
 	}
 
+	private void drawMarkers(Canvas canvas, Set<ModelFlag> flags, int slotX, int slotY) {
+		int markerX = slotX + 1;
+		for (ModelFlag flag : flags) {
+			if (flag == ModelFlag.ANIMATED) {
+				continue;
+			}
+			DrawUtil.rect(canvas, markerX, slotY + 1, MARKER, MARKER, MARKER_EDGE);
+			DrawUtil.rect(canvas, markerX + 1, slotY + 2, MARKER - 2, MARKER - 2, flag.color());
+			markerX += MARKER_STEP;
+		}
+	}
+
 	private void drawRow(Canvas canvas, ModelLine line, boolean hovered) {
 		ModelEntry entry = line.entries().get(0);
 		int left = this.contentX();
@@ -358,6 +393,15 @@ public final class ModelGridView extends ScrollPanel {
 				right -= chip;
 				DrawUtil.chip(canvas, entry.pack(), right, line.y() + 4, Theme.FAINT);
 				right -= Theme.GAP;
+			}
+		}
+		for (ModelFlag flag : this.flags.apply(entry)) {
+			String name = this.flagNames.apply(flag);
+			int chip = DrawUtil.chipWidth(canvas, name);
+			if (chip < width / 4) {
+				right -= chip;
+				DrawUtil.chip(canvas, name, right, line.y() + 4, flag.color());
+				right -= 2;
 			}
 		}
 		int textX = left + 22;

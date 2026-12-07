@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.ToLongFunction;
 
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
@@ -143,9 +144,9 @@ public final class ModelCatalog {
 		}
 	}
 
-	public List<ModelGroup> groups(List<ModelEntry> visible, ModelGrouping grouping, ModelSorting sorting) {
+	public List<ModelGroup> groups(List<ModelEntry> visible, ModelGrouping grouping, ModelSorting sorting, ToLongFunction<ModelEntry> memory) {
 		List<ModelEntry> sorted = new ArrayList<>(visible);
-		sorted.sort(this.comparator(sorting));
+		sorted.sort(this.comparator(sorting, memory));
 		Map<String, List<ModelEntry>> grouped = new LinkedHashMap<>();
 		for (ModelEntry entry : sorted) {
 			grouped.computeIfAbsent(this.key(entry, grouping), key -> new ArrayList<>()).add(entry);
@@ -177,13 +178,15 @@ public final class ModelCatalog {
 		}
 	}
 
-	private Comparator<ModelEntry> comparator(ModelSorting sorting) {
+	private Comparator<ModelEntry> comparator(ModelSorting sorting, ToLongFunction<ModelEntry> memory) {
 		Comparator<ModelEntry> byName = Comparator.comparing(ModelCatalog::name).thenComparingInt(ModelCatalog::value);
 		switch (sorting) {
 			case VALUE:
 				return Comparator.comparingInt(ModelCatalog::value).thenComparing(byName);
 			case PACK_ORDER:
 				return Comparator.comparingInt(ModelEntry::order);
+			case MEMORY:
+				return Comparator.comparingLong(memory).reversed().thenComparing(byName);
 			default:
 				return byName;
 		}

@@ -1,5 +1,6 @@
 package com.nick22985.lib.fabric.client;
 
+import com.nick22985.lib.util.GcUtil;
 import com.sun.management.GarbageCollectionNotificationInfo;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -34,6 +35,9 @@ public final class ReloadGcListener implements NotificationListener {
 			return;
 		}
 		GarbageCollectionNotificationInfo info = GarbageCollectionNotificationInfo.from(data);
+		if (GcUtil.concurrent(info.getGcName())) {
+			return;
+		}
 		this.tracker.pause(this.jvmStart + info.getGcInfo().getStartTime(), info.getGcInfo().getDuration(), info.getGcName(), info.getGcCause());
 	}
 }

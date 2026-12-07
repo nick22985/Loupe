@@ -10,9 +10,12 @@ import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.WidgetGroup;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.DrawUtil;
+import com.nick22985.lib.util.ItemModelUtil;
 import com.nick22985.lib.util.TextWrapUtil;
 import com.nick22985.lib.util.WidgetSizeUtil;
+import com.nick22985.nbteditor.api.util.NbtFileUtil;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -22,6 +25,7 @@ public final class ModelDetail extends WidgetGroup {
 	private static final int LINE = 9;
 	private static final int HINT_LINES = 2;
 	private static final int FRAMES_WIDTH = 56;
+	private static final int COMMAND_ROOM = LINE * 2 + 8;
 
 	private final PackModelsScreen screen;
 	private final ModuleContext ctx;
@@ -30,6 +34,7 @@ public final class ModelDetail extends WidgetGroup {
 	private final Button copyId;
 	private final Button copyGive;
 	private final Button frames;
+	private final Button compare;
 
 	public ModelDetail(PackModelsScreen screen, ModuleContext ctx) {
 		this.screen = screen;
@@ -41,6 +46,9 @@ public final class ModelDetail extends WidgetGroup {
 		this.frames = this.add(new Button(ctx.tr("models.frames"), () -> this.act(screen::frames)));
 		this.frames.icon(PixelSprites.PLAY, Theme.TEXT);
 		this.frames.tooltip(ctx.tr("models.frames.tip"));
+		this.compare = this.add(new Button(ctx.tr("models.compare"), () -> this.act(screen::compare)));
+		this.compare.icon(PixelSprites.GRID, ModelFlag.DUPLICATE.color());
+		this.compare.tooltip(ctx.tr("models.compare.tip"));
 	}
 
 	private void act(Consumer<ModelEntry> action) {
@@ -58,9 +66,17 @@ public final class ModelDetail extends WidgetGroup {
 		this.apply.bounds(this.x + half + 3, this.buttonsTop(), this.width - half - 3, Theme.BUTTON_HEIGHT);
 		this.copyId.bounds(this.x, second, half, Theme.BUTTON_HEIGHT);
 		this.copyGive.bounds(this.x + half + 3, second, this.width - half - 3, Theme.BUTTON_HEIGHT);
-		int framesWidth = this.host() == null ? FRAMES_WIDTH : WidgetSizeUtil.buttonWidth(this.host(), this.frames.label()) + DrawUtil.spriteWidth(PixelSprites.PLAY) + 3;
 		int box = this.preview() * 16 + 8;
-		this.frames.bounds(this.right() - framesWidth, this.compact() ? this.y + box + 6 : this.y + box - Theme.BUTTON_HEIGHT, framesWidth, Theme.BUTTON_HEIGHT);
+		int buttonY = this.compact() ? this.y + box + 6 : this.y + box - Theme.BUTTON_HEIGHT;
+		int right = this.right();
+		for (Button button : List.of(this.frames, this.compare)) {
+			if (!button.visible()) {
+				continue;
+			}
+			int width = this.host() == null ? FRAMES_WIDTH : WidgetSizeUtil.buttonWidth(this.host(), button.label()) + DrawUtil.spriteWidth(PixelSprites.PLAY) + 3;
+			button.bounds(right - width, buttonY, width, Theme.BUTTON_HEIGHT);
+			right -= width + 3;
+		}
 	}
 
 	private int buttonsTop() {
@@ -75,8 +91,11 @@ public final class ModelDetail extends WidgetGroup {
 		this.copyId.visible(shown);
 		this.copyGive.visible(shown);
 		boolean animated = shown && !this.screen.animatedTextures(entry).isEmpty();
-		if (animated != this.frames.visible()) {
+		ModelTextures textures = this.screen.textures();
+		boolean duplicated = shown && textures != null && !textures.duplicates(entry.model()).isEmpty();
+		if (animated != this.frames.visible() || duplicated != this.compare.visible()) {
 			this.frames.visible(animated);
+			this.compare.visible(duplicated);
 			this.onLayout();
 		}
 		if (shown) {
@@ -145,6 +164,7 @@ public final class ModelDetail extends WidgetGroup {
 			top += Theme.BUTTON_HEIGHT + 3;
 		}
 		top = this.pairs(canvas, entry, top);
+		top = this.textures(canvas, entry, top + 2, limit);
 		top = this.command(canvas, entry, top + 3, limit);
 		if (entry.model().itemModel() != null) {
 			top += 4;
@@ -181,6 +201,48 @@ public final class ModelDetail extends WidgetGroup {
 				DrawUtil.textClipped(canvas, values[i], this.x + keyWidth, top, this.width - keyWidth, Theme.TEXT);
 			}
 			top += LINE + 1;
+		}
+		return top;
+	}
+
+	private int textures(Canvas canvas, ModelEntry entry, int top, int limit) {
+		ModelTextures textures = this.screen.textures();
+		if (textures == null) {
+			DrawUtil.textClipped(canvas, this.screen.checking(), this.x, top, this.width, Theme.FAINT);
+			return top + LINE + 1;
+		}
+		List<ModelTexture> used = textures.textures(entry.model());
+		if (used.isEmpty()) {
+			return top;
+		}
+		String memory = NbtFileUtil.size(textures.memory(entry.model()));
+		int memoryWidth = canvas.textWidth(memory);
+		DrawUtil.textClipped(canvas, this.ctx.tr("models.textures", used.size()), this.x, top, this.width - memoryWidth - 4, Theme.LABEL);
+		DrawUtil.text(canvas, memory, this.right() - memoryWidth, top, Theme.FAINT);
+		top += LINE + 1;
+		int budget = Math.max(2, (limit - top - COMMAND_ROOM) / (LINE + 1));
+		for (int i = 0; i < used.size(); i++) {
+			ModelTexture texture = used.get(i);
+			List<String> twins = textures.twins(texture.id());
+			int lines = twins.isEmpty() ? 1 : 2;
+			if (budget - lines < (i < used.size() - 1 ? 1 : 0)) {
+				DrawUtil.textClipped(canvas, this.ctx.tr("models.textures.more", used.size() - i), this.x + 4, top, this.width - 4, Theme.FAINT);
+				return top + LINE + 1;
+			}
+			budget -= lines;
+			Set<ModelFlag> flags = textures.flags(texture);
+			ModelFlag first = flags.isEmpty() ? null : flags.iterator().next();
+			int color = first == null || first == ModelFlag.ANIMATED ? Theme.FAINT : first.color();
+			Text size = texture.found() ? Text.literal(texture.width() + "×" + texture.height()) : this.ctx.tr("models.flag.missing");
+			int sizeWidth = canvas.textWidth(size);
+			DrawUtil.textClipped(canvas, texture.label(), this.x + 4, top, this.width - sizeWidth - 8, flags.contains(ModelFlag.ANIMATED) ? Theme.AQUA : Theme.TEXT);
+			DrawUtil.text(canvas, size, this.right() - sizeWidth, top, color);
+			top += LINE + 1;
+			if (!twins.isEmpty()) {
+				String twin = ItemModelUtil.textureName(twins.get(0)) + (twins.size() > 1 ? " +" + (twins.size() - 1) : "");
+				DrawUtil.textClipped(canvas, this.ctx.tr("models.texture.same", twin), this.x + 8, top, this.width - 8, ModelFlag.DUPLICATE.color());
+				top += LINE + 1;
+			}
 		}
 		return top;
 	}

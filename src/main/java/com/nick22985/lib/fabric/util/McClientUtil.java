@@ -3,6 +3,8 @@ package com.nick22985.lib.fabric.util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -28,6 +30,18 @@ public final class McClientUtil {
 		mc().gui.setScreen(screen);
 		//?} else
 		//mc().setScreen(screen);
+	}
+
+	public static String place() {
+		IntegratedServer world = mc().getSingleplayerServer();
+		if (world != null) {
+			return world.getWorldData().getLevelName();
+		}
+		ServerData server = mc().getCurrentServer();
+		if (server == null) {
+			return null;
+		}
+		return server.name == null || server.name.isBlank() || server.name.equals(server.ip) ? server.ip : server.name + " (" + server.ip + ")";
 	}
 
 	public static boolean hudHidden() {

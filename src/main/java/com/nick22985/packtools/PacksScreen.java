@@ -43,6 +43,7 @@ public final class PacksScreen extends PanelScreen {
 	private int viewY;
 	private int labelWidth;
 	private int hoveredRow = -1;
+	private int hoveredRecord = -1;
 
 	public PacksScreen(ModuleContext ctx, ReloadHistory history) {
 		super(ctx.tr("title"));
@@ -68,6 +69,7 @@ public final class PacksScreen extends PanelScreen {
 		int listHeight = Math.max(LINE * 3, (bottom - listY) * 2 / 7);
 		this.list = this.add(new LineList(LINE));
 		this.list.bounds(this.bodyX, listY, this.bodyWidth, listHeight);
+		this.list.tooltip(this::recordTooltip);
 		this.list.painter(this::paintRecord).onSelect(index -> {
 			this.followed = index == 0 ? -1 : this.records.get(index).report().started();
 			this.showRows();
@@ -91,12 +93,14 @@ public final class PacksScreen extends PanelScreen {
 		this.footerButton(this.ctx.tr("copy"), () -> {
 		}).onPress(button -> this.openMenu(button, this.ctx.tr("copy.text"), () -> this.copy(false), this.ctx.tr("copy.agent"), () -> this.copy(true)));
 		this.footerButton(this.ctx.tr("reload"), () -> this.ctx.client().packs().reload());
+		this.history.scanPending();
 		this.refresh();
 	}
 
 	@Override
 	protected void onTick() {
 		boolean reloading = this.ctx.client().packs().reloading();
+		this.history.scanPending();
 		if (this.history.version() != this.seen || reloading != this.reloading) {
 			this.reloading = reloading;
 			this.refresh();
@@ -155,9 +159,17 @@ public final class PacksScreen extends PanelScreen {
 		ReloadReport report = record.report();
 		ReloadRecord previous = index + 1 < this.records.size() ? this.records.get(index + 1) : null;
 		int textY = y + 2;
-		int column = (width - TIME_WIDTH) / COLUMNS;
+		int column = this.column(canvas, width);
 		DrawUtil.text(canvas, PackFormatUtil.time(report.started()), x, textY, Theme.FAINT);
 		int right = x + width;
+		Text origin = this.builder.origin(report);
+		int originWidth = right - COLUMNS * column - Theme.GAP - x - TIME_WIDTH;
+		DrawUtil.textClipped(canvas, origin, x + TIME_WIDTH, textY, originWidth, report.place() == null ? Theme.FAINT : Theme.AQUA);
+		if (hovered && canvas.textWidth(origin) > originWidth) {
+			this.hoveredRecord = index;
+		} else if (this.hoveredRecord == index) {
+			this.hoveredRecord = -1;
+		}
 		DrawUtil.textRight(canvas, Text.literal(PackFormatUtil.bytes(record.atlasBytes())), right, textY, record.mipWarnings() > 0 ? Theme.GOLD : Theme.LABEL);
 		right -= column;
 		DrawUtil.textRight(canvas, Text.literal(PackFormatUtil.bytes(report.heapPeak())), right, textY, Theme.LABEL);
@@ -203,6 +215,21 @@ public final class PacksScreen extends PanelScreen {
 		}
 	}
 
+	private int column(Canvas canvas, int width) {
+		int widest = 0;
+		for (String key : List.of("column.total", "column.change", "column.frame", "column.heap", "column.atlases")) {
+			widest = Math.max(widest, canvas.textWidth(this.ctx.tr(key)));
+		}
+		return Math.max(widest + Theme.GAP * 2, (width - TIME_WIDTH) / (COLUMNS + 2));
+	}
+
+	private List<Text> recordTooltip() {
+		if (this.hoveredRecord < 0 || this.hoveredRecord >= this.records.size()) {
+			return List.of();
+		}
+		return List.of(this.builder.origin(this.records.get(this.hoveredRecord).report()));
+	}
+
 	private List<Text> rowTooltip() {
 		if (this.hoveredRow < 0 || this.hoveredRow >= this.rows.size()) {
 			return List.of();
@@ -217,9 +244,10 @@ public final class PacksScreen extends PanelScreen {
 		int x = this.bodyX + 4 + 2;
 		int width = this.bodyWidth - 8 - Theme.SCROLLBAR_WIDTH - 1 - 4;
 		int y = this.columnsY + 1;
-		int column = (width - TIME_WIDTH) / COLUMNS;
+		int column = this.column(canvas, width);
 		int right = x + width;
 		DrawUtil.text(canvas, this.ctx.tr("column.time"), x, y, Theme.LABEL);
+		DrawUtil.text(canvas, this.ctx.tr("column.packs"), x + TIME_WIDTH, y, Theme.LABEL);
 		DrawUtil.textRight(canvas, this.ctx.tr("column.atlases"), right, y, Theme.LABEL);
 		right -= column;
 		DrawUtil.textRight(canvas, this.ctx.tr("column.heap"), right, y, Theme.LABEL);

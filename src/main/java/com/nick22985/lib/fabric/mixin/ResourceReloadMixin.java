@@ -1,6 +1,7 @@
 package com.nick22985.lib.fabric.mixin;
 
 import com.nick22985.lib.fabric.LibRuntime;
+import com.nick22985.lib.fabric.util.McClientUtil;
 import com.nick22985.lib.fabric.util.McPackUtil;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -41,7 +42,7 @@ public abstract class ResourceReloadMixin {
 	@Inject(method = "createReload", at = @At("HEAD"))
 	private void nick22985lib$start(Executor background, Executor main, CompletableFuture<Unit> waiting, List<PackResources> packs, CallbackInfoReturnable<ReloadInstance> info) {
 		if (this.type == PackType.CLIENT_RESOURCES) {
-			this.nick22985lib$generation = LibRuntime.INSTANCE.reloads().start(McPackUtil.ids(packs));
+			this.nick22985lib$generation = LibRuntime.INSTANCE.reloads().start(McPackUtil.ids(packs), McClientUtil.place());
 		}
 	}
 

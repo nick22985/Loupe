@@ -72,6 +72,10 @@ public final class PackReportRows {
 		ReloadReport before = previous == null ? null : previous.report();
 		List<ReportRow> rows = new ArrayList<>();
 		rows.add(ReportRow.heading(this.ctx.tr(report.failed() ? "summary.heading.failed" : "summary.heading", PackFormatUtil.date(report.started()))));
+		if (report.place() != null) {
+			rows.add(ReportRow.of(0, this.ctx.tr("summary.place"), Theme.LABEL, Text.literal(report.place()), Text.EMPTY, Text.EMPTY, Theme.LABEL));
+		}
+		rows.add(ReportRow.of(0, this.ctx.tr("summary.loaded"), Theme.LABEL, this.packKinds(report), Text.EMPTY, Text.EMPTY, Theme.LABEL));
 		rows.add(this.metric(0, "summary.total", Text.EMPTY, report.nanos(), before == null ? null : before.nanos(), PackFormatUtil::duration, PackFormatUtil::signedDuration));
 		rows.add(this.metric(0, "summary.longest", this.counted("summary.frames", report.frames()), report.longestFrameNanos(), before == null ? null : before.longestFrameNanos(),
 			PackFormatUtil::duration, PackFormatUtil::signedDuration));
@@ -95,12 +99,12 @@ public final class PackReportRows {
 		rows.add(ReportRow.heading(this.ctx.tr("summary.packs", report.packs().size())));
 		for (String pack : report.packs()) {
 			boolean added = before != null && !before.packs().contains(pack);
-			rows.add(ReportRow.of(1, Text.literal(pack), Theme.TEXT, Text.EMPTY, Text.EMPTY, added ? this.ctx.tr("change.added") : Text.EMPTY, Theme.AQUA));
+			rows.add(ReportRow.of(1, Text.literal(pack), Theme.TEXT, this.packKind(pack), Text.EMPTY, added ? this.ctx.tr("change.added") : Text.EMPTY, Theme.AQUA));
 		}
 		if (before != null) {
 			for (String pack : before.packs()) {
 				if (!report.packs().contains(pack)) {
-					rows.add(ReportRow.of(1, Text.literal(pack), Theme.FAINT, Text.EMPTY, Text.EMPTY, this.ctx.tr("change.removed"), Theme.FAINT));
+					rows.add(ReportRow.of(1, Text.literal(pack), Theme.FAINT, this.packKind(pack), Text.EMPTY, this.ctx.tr("change.removed"), Theme.FAINT));
 				}
 			}
 		}
@@ -168,7 +172,11 @@ public final class PackReportRows {
 	private void packIssues(List<ReportRow> rows, PackSummary pack) {
 		for (PackIssueTotal total : pack.totals()) {
 			String key = "issue." + total.kind();
-			int color = total.kind().equals(PackIssue.ATLAS) ? Theme.LABEL : Theme.GOLD;
+			int color = switch (total.kind()) {
+				case PackIssue.ATLAS -> Theme.LABEL;
+				case PackIssue.BROKEN, PackIssue.MISSING, PackIssue.INVALID_PATH -> Theme.RED;
+				default -> Theme.GOLD;
+			};
 			this.finding(rows, color, this.ctx.tr("issue.pack", pack.title(), this.counted(key, total.count(), PackFormatUtil.bytes(total.bytes()))), key + ".tip");
 			List<PackIssue> issues = pack.issues(total.kind());
 			for (PackIssue issue : issues) {
@@ -183,7 +191,7 @@ public final class PackReportRows {
 	private void issue(List<ReportRow> rows, PackIssue issue) {
 		String path = issue.paths().get(0);
 		String size = PackFormatUtil.size(issue.width(), issue.height());
-		Text bytes = Text.literal(PackFormatUtil.bytes(issue.bytes()));
+		Text bytes = issue.kind().equals(PackIssue.MISSING) ? Text.EMPTY : Text.literal(PackFormatUtil.bytes(issue.bytes()));
 		Text detail = switch (issue.kind()) {
 			case PackIssue.LARGE -> Text.literal(size);
 			case PackIssue.ANIMATED -> this.counted("issue.frames", issue.amount(), size);
@@ -191,6 +199,11 @@ public final class PackReportRows {
 			case PackIssue.BLOATED -> this.ctx.tr("issue.decoded", size, PackFormatUtil.bytes(issue.amount()));
 			case PackIssue.UNSTREAMED -> this.ctx.tr("issue.event", issue.paths().size() > 1 ? issue.paths().get(1) : "");
 			case PackIssue.ATLAS -> this.counted("issue.folder", issue.amount(), issue.paths().size() > 1 ? issue.paths().get(1) : "");
+			case PackIssue.BROKEN -> this.broken(issue.paths().size() > 1 ? issue.paths().get(1) : "");
+			case PackIssue.MISSING -> this.counted("issue.referrers", issue.amount(), issue.paths().size() > 1 ? issue.paths().get(1) : "");
+			case PackIssue.HIDDEN -> this.ctx.tr("issue.hidden_by", issue.paths().size() > 1 ? issue.paths().get(1) : "");
+			case PackIssue.UNUSED -> Text.literal(size);
+			case PackIssue.STEREO -> this.ctx.tr("issue.channels", issue.amount());
 			default -> Text.EMPTY;
 		};
 		rows.add(ReportRow.of(2, Text.literal(path), Theme.TEXT, detail, bytes, Text.EMPTY, Theme.LABEL));
@@ -199,6 +212,14 @@ public final class PackReportRows {
 				rows.add(ReportRow.of(3, Text.literal(copy), Theme.FAINT, Text.EMPTY, Text.EMPTY, Text.EMPTY, Theme.LABEL));
 			}
 		}
+	}
+
+	private Text broken(String error) {
+		String[] parts = error.split(":", 3);
+		if (parts.length < 3) {
+			return Text.literal(error);
+		}
+		return this.ctx.tr("issue.broken.at", parts[0], parts[1], parts[2]);
 	}
 
 	private void freezes(List<ReportRow> rows, ReloadReport report) {
@@ -214,6 +235,7 @@ public final class PackReportRows {
 			for (ReloadPause pause : report.diagnostics().pauses()) {
 				gc += Math.max(0, Math.min(end, pause.offsetMillis() + pause.millis()) - Math.max(start, pause.offsetMillis()));
 			}
+			gc = Math.min(gc, freeze.nanos() / 1_000_000L);
 			Text detail = gc > 0 ? this.ctx.tr("problem.freeze.gc", PackFormatUtil.duration(gc * 1_000_000L)) : Text.EMPTY;
 			rows.add(ReportRow.of(0, this.ctx.tr("problem.at", PackFormatUtil.duration(start * 1_000_000L)), Theme.LABEL, detail, Text.literal(PackFormatUtil.duration(freeze.nanos())),
 				Text.EMPTY, Theme.LABEL));
@@ -374,6 +396,58 @@ public final class PackReportRows {
 			}
 		}
 		return rows;
+	}
+
+	public Text origin(ReloadReport report) {
+		Text packs = this.packKinds(report);
+		return report.place() == null ? packs : this.ctx.tr("origin.at", report.place(), packs);
+	}
+
+	private Text packKinds(ReloadReport report) {
+		List<String> servers = new ArrayList<>();
+		boolean world = false;
+		List<String> local = new ArrayList<>();
+		for (String pack : report.packs()) {
+			String name = PackFormatUtil.localPack(pack);
+			if (PackFormatUtil.serverPack(pack)) {
+				servers.add(PackFormatUtil.serverTag(pack));
+			} else if (PackFormatUtil.worldPack(pack)) {
+				world = true;
+			} else if (name != null) {
+				local.add(name);
+			}
+		}
+		List<Text> parts = new ArrayList<>();
+		if (!servers.isEmpty()) {
+			parts.add(this.counted("origin.server", servers.size(), servers.get(0)));
+		}
+		if (world) {
+			parts.add(this.ctx.tr("origin.world"));
+		}
+		for (String name : local) {
+			parts.add(Text.literal(name));
+		}
+		if (parts.isEmpty()) {
+			return this.ctx.tr("origin.none");
+		}
+		List<Text> joined = new ArrayList<>();
+		for (Text part : parts) {
+			if (!joined.isEmpty()) {
+				joined.add(Text.literal(", "));
+			}
+			joined.add(part);
+		}
+		return Text.join(joined);
+	}
+
+	private Text packKind(String pack) {
+		if (PackFormatUtil.serverPack(pack)) {
+			return this.ctx.tr("kind.server");
+		}
+		if (PackFormatUtil.worldPack(pack)) {
+			return this.ctx.tr("kind.world");
+		}
+		return PackFormatUtil.localPack(pack) != null ? this.ctx.tr("kind.local") : this.ctx.tr("kind.builtin");
 	}
 
 	public Text counted(String key, long count, Object... args) {

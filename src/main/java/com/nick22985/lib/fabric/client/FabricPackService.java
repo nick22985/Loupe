@@ -2,34 +2,44 @@ package com.nick22985.lib.fabric.client;
 
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.util.McIdUtil;
+import com.nick22985.lib.fabric.util.McPackEntryUtil;
+import com.nick22985.lib.fabric.util.McPackUtil;
 import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.platform.PackContents;
 import com.nick22985.lib.platform.PackFile;
 import com.nick22985.lib.platform.PackService;
 import com.nick22985.lib.platform.ReloadReport;
+import com.nick22985.lib.util.HashUtil;
 import com.nick22985.lib.util.JsonUtil;
+import com.nick22985.lib.util.OggUtil;
+import com.nick22985.lib.util.PackRefUtil;
+import com.nick22985.lib.util.PngUtil;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
-import java.util.zip.CRC32;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * @author nick22985 Created on 12/7/26 for NBT-Editor
  */
 public final class FabricPackService implements PackService {
-	private static final List<String> FOLDERS = List.of("atlases", "blockstates", "equipment", "font", "items", "lang", "models", "particles", "post_effect", "shaders", "sounds", "texts", "textures", "waypoint_style");
 	private static final int TEXT_LIMIT = 1 << 20;
-	private static final int PNG_HEADER = 24;
 
 	@Override
 	public List<ReloadReport> reloads() {
@@ -81,6 +91,7 @@ public final class FabricPackService implements PackService {
 
 	private PackContents scan(Pack pack) {
 		List<PackFile> files = new ArrayList<>();
+		List<PackFile> loose = List.of();
 		String error = null;
 		//? if >=26.3 {
 		List<PackResources> layers = pack.open().toList();
@@ -88,6 +99,7 @@ public final class FabricPackService implements PackService {
 			for (PackResources layer : layers) {
 				this.scan(layer, files);
 			}
+			loose = McPackEntryUtil.entries(layers);
 		} catch (RuntimeException e) {
 			error = String.valueOf(e.getMessage());
 		} finally {
@@ -96,18 +108,136 @@ public final class FabricPackService implements PackService {
 			}
 		}
 		//?} else {
-		/*try (PackResources resources = pack.open()) {
+		/*List<PackResources> layers;
+		try (PackResources resources = pack.open()) {
+			layers = List.of(resources);
 			this.scan(resources, files);
+			loose = McPackEntryUtil.entries(layers);
 		} catch (RuntimeException e) {
+			layers = List.of();
 			error = String.valueOf(e.getMessage());
 		}
 		*///?}
-		return new PackContents(pack.getId(), pack.getTitle().getString(), this.source(pack), files, error);
+		Map<String, Long> vanilla = Map.of();
+		Set<String> found = null;
+		try {
+			vanilla = this.vanilla(files);
+			found = this.found(files, Set.copyOf(McPackUtil.ids(layers)));
+		} catch (RuntimeException ignored) {
+		}
+		return new PackContents(pack.getId(), pack.getTitle().getString(), this.source(pack), files, error, loose, vanilla, found);
+	}
+
+	private PackResources vanillaPack() {
+		//? if >=26.3 {
+		return Minecraft.getInstance().getVanillaPackResources().fullResources();
+		//?} else if >=1.19.3 {
+		/*return Minecraft.getInstance().getVanillaPackResources();
+		*///?} else
+		//return Minecraft.getInstance().getClientPackSource().getVanillaPack();
+	}
+
+	private Map<String, Long> vanilla(List<PackFile> files) {
+		Map<String, Long> out = new HashMap<>();
+		PackResources pack = this.vanillaPack();
+		for (PackFile file : files) {
+			Identifier id = McIdUtil.tryParse(file.path());
+			if (id == null) {
+				continue;
+			}
+			//? if >=1.19.3 {
+			var supplier = pack.getResource(PackType.CLIENT_RESOURCES, id);
+			if (supplier == null) {
+				continue;
+			}
+			try (InputStream in = supplier.get()) {
+				out.put(file.path(), this.file(id, in).hash());
+			} catch (IOException | RuntimeException ignored) {
+			}
+			//?} else {
+			/*if (!pack.hasResource(PackType.CLIENT_RESOURCES, id)) {
+				continue;
+			}
+			try (InputStream in = pack.getResource(PackType.CLIENT_RESOURCES, id)) {
+				out.put(file.path(), this.file(id, in).hash());
+			} catch (IOException | RuntimeException ignored) {
+			}
+			*///?}
+		}
+		return out;
+	}
+
+	private Set<String> found(List<PackFile> files, Set<String> ids) {
+		Set<String> own = new HashSet<>();
+		for (PackFile file : files) {
+			own.add(file.path());
+		}
+		Set<String> generated = this.generated(files);
+		Set<String> found = new HashSet<>();
+		ResourceManager manager = Minecraft.getInstance().getResourceManager();
+		for (PackFile file : files) {
+			String local = file.path().substring(file.path().indexOf(':') + 1);
+			if ((local.startsWith("textures/block/") || local.startsWith("textures/item/")) && local.endsWith(".png") && this.elsewhere(manager, file.path(), ids)) {
+				found.add(file.path());
+			}
+			for (String ref : file.refs()) {
+				if (!own.contains(ref) && !found.contains(ref) && (generated.contains(ref) || this.elsewhere(manager, ref, Set.of()))) {
+					found.add(ref);
+				}
+			}
+		}
+		return found;
+	}
+
+	private Set<String> generated(List<PackFile> files) {
+		Set<String> out = new HashSet<>();
+		for (PackFile file : files) {
+			if (file.path().contains(":atlases/") && file.text() != null) {
+				try {
+					out.addAll(PackRefUtil.generated(JsonUtil.parse(file.text(), true)));
+				} catch (JsonException | RuntimeException ignored) {
+				}
+			}
+		}
+		//? if >=1.19.3 {
+		this.vanillaPack().listResources(PackType.CLIENT_RESOURCES, "minecraft", "atlases", (id, supplier) -> {
+			try (InputStream in = supplier.get()) {
+				out.addAll(PackRefUtil.generated(JsonUtil.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8), true)));
+			} catch (IOException | JsonException | RuntimeException ignored) {
+			}
+		});
+		//?}
+		return out;
+	}
+
+	private boolean elsewhere(ResourceManager manager, String path, Set<String> ids) {
+		Identifier id = McIdUtil.tryParse(path);
+		if (id == null) {
+			return false;
+		}
+		//? if >=1.19 {
+		for (Resource resource : manager.getResourceStack(id)) {
+			if (!ids.contains(resource.sourcePackId())) {
+				return true;
+			}
+		}
+		return false;
+		//?} else {
+		/*boolean other = false;
+		try {
+			for (Resource resource : manager.getResources(id)) {
+				other |= !ids.contains(resource.getSourceName());
+				resource.close();
+			}
+		} catch (IOException | RuntimeException ignored) {
+		}
+		return other;
+		*///?}
 	}
 
 	private void scan(PackResources resources, List<PackFile> files) {
 		for (String namespace : resources.getNamespaces(PackType.CLIENT_RESOURCES)) {
-			for (String folder : FOLDERS) {
+			for (String folder : PackRefUtil.FOLDERS) {
 				//? if >=1.19.3 {
 				resources.listResources(PackType.CLIENT_RESOURCES, namespace, folder, (id, supplier) -> {
 					try (InputStream in = supplier.get()) {
@@ -153,57 +283,61 @@ public final class FabricPackService implements PackService {
 
 	private PackFile file(Identifier id, InputStream in) throws IOException {
 		String path = id.toString();
-		CRC32 crc = new CRC32();
-		boolean keep = this.readsText(id.getPath());
-		if (keep || path.endsWith(".json")) {
+		String local = id.getPath();
+		MessageDigest digest = HashUtil.digest();
+		boolean keep = this.readsText(local);
+		if (keep || local.endsWith(".json")) {
 			byte[] bytes = in.readNBytes(TEXT_LIMIT);
-			crc.update(bytes);
-			long size = bytes.length + this.skip(in, crc);
-			String text = size > TEXT_LIMIT ? null : new String(bytes, StandardCharsets.UTF_8);
-			return new PackFile(path, size, -1, -1, keep ? text : null, this.contentHash(path, text, crc.getValue()));
-		}
-		if (id.getPath().endsWith(".png")) {
-			byte[] header = in.readNBytes(PNG_HEADER);
-			crc.update(header);
-			long size = header.length + this.skip(in, crc);
-			if (header.length == PNG_HEADER && header[12] == 'I' && header[13] == 'H' && header[14] == 'D' && header[15] == 'R') {
-				return new PackFile(path, size, this.integer(header, 16), this.integer(header, 20), null, crc.getValue());
+			digest.update(bytes);
+			long size = bytes.length + this.skip(in, digest);
+			if (size > TEXT_LIMIT) {
+				return new PackFile(path, size, -1, -1, null, HashUtil.value(digest));
 			}
-			return new PackFile(path, size, -1, -1, null, crc.getValue());
+			String text = new String(bytes, StandardCharsets.UTF_8);
+			Object root;
+			try {
+				root = JsonUtil.parse(text, true);
+			} catch (JsonException e) {
+				return new PackFile(path, size, -1, -1, keep ? text : null, HashUtil.value(digest), List.of(), PackRefUtil.error(text, e), 0);
+			} catch (RuntimeException e) {
+				return new PackFile(path, size, -1, -1, keep ? text : null, HashUtil.value(digest));
+			}
+			long hash = local.endsWith(".json") ? this.contentHash(root) : HashUtil.value(digest);
+			return new PackFile(path, size, -1, -1, keep ? text : null, hash, PackRefUtil.refs(path, root), null, 0);
 		}
-		long size = this.skip(in, crc);
-		return new PackFile(path, size, -1, -1, null, crc.getValue());
+		if (local.endsWith(".png")) {
+			byte[] header = in.readNBytes(PngUtil.HEADER);
+			digest.update(header);
+			long size = header.length + this.skip(in, digest);
+			int[] dimensions = PngUtil.size(header);
+			return dimensions == null ? new PackFile(path, size, -1, -1, null, HashUtil.value(digest)) : new PackFile(path, size, dimensions[0], dimensions[1], null, HashUtil.value(digest));
+		}
+		if (local.endsWith(".ogg")) {
+			byte[] header = in.readNBytes(OggUtil.HEADER);
+			digest.update(header);
+			long size = header.length + this.skip(in, digest);
+			return new PackFile(path, size, -1, -1, null, HashUtil.value(digest), List.of(), null, OggUtil.channels(header));
+		}
+		long size = this.skip(in, digest);
+		return new PackFile(path, size, -1, -1, null, HashUtil.value(digest));
 	}
 
-	private long contentHash(String path, String text, long raw) {
-		if (text == null || !path.endsWith(".json")) {
-			return raw;
-		}
-		try {
-			CRC32 crc = new CRC32();
-			crc.update(JsonUtil.canonical(JsonUtil.parse(text, true)).getBytes(StandardCharsets.UTF_8));
-			return crc.getValue();
-		} catch (JsonException | RuntimeException e) {
-			return raw;
-		}
+	private long contentHash(Object root) {
+		return HashUtil.hash(JsonUtil.canonical(root).getBytes(StandardCharsets.UTF_8));
 	}
 
 	private boolean readsText(String path) {
 		return path.endsWith(".mcmeta") || path.equals("sounds.json") || (path.startsWith("font/") || path.startsWith("atlases/")) && path.endsWith(".json");
 	}
 
-	private long skip(InputStream in, CRC32 crc) throws IOException {
+	private long skip(InputStream in, MessageDigest digest) throws IOException {
 		byte[] buffer = new byte[8192];
 		long total = 0;
 		int read;
 		while ((read = in.read(buffer)) > 0) {
-			crc.update(buffer, 0, read);
+			digest.update(buffer, 0, read);
 			total += read;
 		}
 		return total;
-	}
-
-	private int integer(byte[] bytes, int offset) {
-		return (bytes[offset] & 0xFF) << 24 | (bytes[offset + 1] & 0xFF) << 16 | (bytes[offset + 2] & 0xFF) << 8 | bytes[offset + 3] & 0xFF;
 	}
 }

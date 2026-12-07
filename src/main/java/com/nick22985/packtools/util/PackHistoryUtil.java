@@ -50,6 +50,9 @@ public final class PackHistoryUtil {
 		out.put("nanos", report.nanos());
 		out.put("failed", report.failed());
 		out.put("packs", report.packs());
+		if (report.place() != null) {
+			out.put("place", report.place());
+		}
 		out.put("heap", List.of(report.heapBefore(), report.heapAfter(), report.heapPeak(), report.heapMax()));
 		out.put("gc", List.of(report.gcCount(), report.gcMillis()));
 		out.put("frames", List.of(report.frames(), report.longestFrameNanos(), report.stalls(), report.stallNanos()));
@@ -181,7 +184,7 @@ public final class PackHistoryUtil {
 			PackHistoryUtil.strings(node.get("packs")), List.copyOf(stages), List.copyOf(atlases), PackHistoryUtil.number(heap, 0), PackHistoryUtil.number(heap, 1),
 			PackHistoryUtil.number(heap, 2), PackHistoryUtil.number(heap, 3), PackHistoryUtil.number(gc, 0), PackHistoryUtil.number(gc, 1),
 			(int) PackHistoryUtil.number(frames, 0), PackHistoryUtil.number(frames, 1), (int) PackHistoryUtil.number(frames, 2), PackHistoryUtil.number(frames, 3),
-			PackHistoryUtil.diagnostics(node.get("diagnostics")));
+			PackHistoryUtil.diagnostics(node.get("diagnostics")), node.get("place") instanceof String place ? place : null);
 		if (!(node.get("contents") instanceof List<?> contents)) {
 			return new ReloadRecord(report, List.of(), false);
 		}

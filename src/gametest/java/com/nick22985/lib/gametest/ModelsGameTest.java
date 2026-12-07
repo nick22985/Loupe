@@ -6,13 +6,23 @@ import com.nick22985.lib.data.PackModel;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.ui.HostScreen;
 import com.nick22985.lib.module.Kernel;
+import com.nick22985.nbteditor.tabs.display.ComparePanel;
 import com.nick22985.nbteditor.tabs.display.FrameViewer;
 import com.nick22985.nbteditor.tabs.display.FramesPanel;
+import com.nick22985.nbteditor.tabs.display.ModelFilter;
+import com.nick22985.nbteditor.tabs.display.ModelFlag;
+import com.nick22985.nbteditor.tabs.display.ModelSorting;
+import com.nick22985.nbteditor.tabs.display.ModelTexture;
+import com.nick22985.nbteditor.tabs.display.ModelTextures;
 import com.nick22985.nbteditor.tabs.display.PackModelsScreen;
 import com.nick22985.nbteditor.tabs.display.TextureFrames;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.ui.UiScreen;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -131,6 +141,7 @@ public class ModelsGameTest implements FabricClientGameTest {
 			context.takeScreenshot("models-frames-step");
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(2);
+			this.textures(context);
 			context.setScreen(() -> null);
 			context.runOnClient(client -> {
 				client.options.guiScale().set(0);
@@ -142,6 +153,94 @@ public class ModelsGameTest implements FabricClientGameTest {
 			context.getInput().resizeWindow(854, 480);
 			context.waitTicks(2);
 		}
+	}
+
+	private void textures(ClientGameTestContext context) {
+		Kernel kernel = LibRuntime.INSTANCE.kernel();
+		context.runOnClient(client -> kernel.platform().client().commands().send("get models nbtedit_tex"));
+		context.waitTicks(15);
+		for (int i = 0; i < 200 && context.computeOnClient(client -> ((PackModelsScreen) this.ui(client)).textures() == null); i++) {
+			context.waitTicks(1);
+		}
+		String flagged = context.computeOnClient(client -> {
+			PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+			ModelTextures textures = screen.textures();
+			if (textures == null) {
+				return "the texture scan never finished";
+			}
+			Map<String, Set<ModelFlag>> expected = Map.of("big", Set.of(ModelFlag.BIG), "copy_a", Set.of(ModelFlag.DUPLICATE), "copy_b", Set.of(ModelFlag.DUPLICATE), "gone", Set.of(ModelFlag.MISSING), "plain", Set.of());
+			Map<String, Set<ModelFlag>> found = new HashMap<>();
+			for (ModelEntry entry : screen.grid().order()) {
+				String label = entry.model().label();
+				found.put(label.substring(label.indexOf(':') + 1), textures.flags(entry.model()));
+			}
+			return expected.equals(found) ? null : "flags " + found;
+		});
+		if (flagged != null) {
+			throw new AssertionError("The model browser flagged textures wrong: " + flagged);
+		}
+		String sorted = context.computeOnClient(client -> {
+			PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+			screen.sort(ModelSorting.MEMORY);
+			ModelEntry first = screen.grid().order().get(0);
+			for (ModelEntry entry : screen.grid().order()) {
+				if (entry.model().label().endsWith("copy_a")) {
+					screen.select(entry);
+				}
+			}
+			return first.model().label().endsWith("big") ? null : first.model().label();
+		});
+		if (sorted != null) {
+			throw new AssertionError("Sorting by texture memory put " + sorted + " first");
+		}
+		context.waitTicks(2);
+		context.takeScreenshot("models-textures");
+		double[] tile = context.computeOnClient(client -> this.tile(client, 1));
+		context.getInput().setCursorPos(tile[0], tile[1]);
+		context.waitTicks(2);
+		context.takeScreenshot("models-textures-tip");
+		context.getInput().setCursorPos(0, 0);
+		List<String> duplicates = context.computeOnClient(client -> {
+			PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+			screen.filter(ModelFilter.DUPLICATE);
+			screen.view(true);
+			List<String> labels = new ArrayList<>();
+			for (PackModel model : screen.shown()) {
+				labels.add(model.label());
+			}
+			return labels;
+		});
+		if (!duplicates.equals(List.of("nbtedit_tex:copy_a", "nbtedit_tex:copy_b"))) {
+			throw new AssertionError("The duplicate filter showed " + duplicates);
+		}
+		context.waitTicks(2);
+		context.takeScreenshot("models-duplicates");
+		String compared = context.computeOnClient(client -> {
+			PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+			screen.select(screen.grid().order().get(0));
+			screen.compare(screen.selected());
+			if (!(screen.topOverlay() instanceof ComparePanel panel)) {
+				return "no compare panel, overlay " + screen.topOverlay();
+			}
+			List<String> ids = new ArrayList<>();
+			for (ModelTexture texture : panel.compare().group()) {
+				ids.add(texture.id());
+			}
+			return ids.equals(List.of("nbtedit_tex:textures/item/copy_a.png", "nbtedit_tex:textures/item/copy_b.png")) ? null : "group " + ids;
+		});
+		if (compared != null) {
+			throw new AssertionError("The compare panel showed the wrong textures: " + compared);
+		}
+		context.waitTicks(5);
+		context.takeScreenshot("models-compare");
+		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+		context.waitTicks(2);
+		context.runOnClient(client -> {
+			PackModelsScreen screen = (PackModelsScreen) this.ui(client);
+			screen.filter(ModelFilter.ALL);
+		});
+		context.waitTicks(2);
+		context.takeScreenshot("models-textures-list");
 	}
 
 	private double[] tile(Minecraft client, int index) {

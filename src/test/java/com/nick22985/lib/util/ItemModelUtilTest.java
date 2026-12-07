@@ -6,11 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.nick22985.lib.data.GameVersion;
 import com.nick22985.lib.data.ItemFields;
 import com.nick22985.lib.data.ModelEntry;
+import com.nick22985.lib.data.ModelJsonCache;
 import com.nick22985.lib.data.ModelOption;
 import com.nick22985.lib.data.PackModel;
 import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.nbt.StringTag;
 import com.nick22985.lib.platform.ResourceService;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -104,5 +106,27 @@ class ItemModelUtilTest {
 		assertEquals(List.of("pack:textures/item/glow.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:paper", "pack:gem", 2, "pack:item/gem_glow"), GameVersion.V1_21_4));
 		assertEquals(List.of("pack:textures/item/glow.png", "pack:textures/item/gem.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:paper", "pack:gem", null, ""), GameVersion.V1_21_4));
 		assertEquals(List.of("minecraft:textures/item/stick.png"), ItemModelUtil.textures(resources, new PackModel("minecraft:stick", null, 3, "item/stick"), GameVersion.V1_20_1));
+	}
+
+	@Test
+	void sharedCacheReadsEachFileOnce() {
+		StringBuilder entries = new StringBuilder();
+		for (int i = 1; i <= 500; i++) {
+			entries.append(i == 1 ? "" : ",").append("{\"threshold\":").append(i).append(",\"model\":{\"type\":\"model\",\"model\":\"pack:item/gem_").append(i).append("\"}}");
+		}
+		Map<String, String> files = new HashMap<>();
+		files.put("pack:items/gem.json", "{\"model\":{\"type\":\"range_dispatch\",\"property\":\"custom_model_data\",\"entries\":[" + entries + "]}}");
+		files.put("pack:models/item/base.json", "{\"parent\":\"builtin/generated\"}");
+		for (int i = 1; i <= 500; i++) {
+			files.put("pack:models/item/gem_" + i + ".json", "{\"parent\":\"pack:item/base\",\"textures\":{\"layer0\":\"pack:item/gem_" + i + "\"}}");
+		}
+		MapResourceService resources = new MapResourceService(files);
+		ModelJsonCache cache = new ModelJsonCache(resources);
+
+		for (int i = 1; i <= 500; i++) {
+			assertEquals(List.of("pack:textures/item/gem_" + i + ".png"), ItemModelUtil.textures(cache, new PackModel("minecraft:paper", "pack:gem", i, ""), GameVersion.V1_21_4));
+		}
+		assertEquals(1, resources.reads("pack:items/gem.json"));
+		assertEquals(1, resources.reads("pack:models/item/base.json"));
 	}
 }

@@ -10,6 +10,8 @@ import com.nick22985.lib.nbt.CompoundTag;
 import com.nick22985.lib.nbt.StringTag;
 import com.nick22985.lib.platform.GameItem;
 import com.nick22985.lib.platform.PlayerService;
+import com.nick22985.lib.platform.ResourceService;
+import com.nick22985.lib.platform.Scheduler;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.ui.Canvas;
 import com.nick22985.lib.ui.Key;
@@ -27,6 +29,7 @@ import com.nick22985.lib.ui.widget.TextField;
 import com.nick22985.lib.util.CommandUtil;
 import com.nick22985.lib.util.DrawUtil;
 import com.nick22985.nbteditor.api.util.ExportUtil;
+import com.nick22985.nbteditor.api.util.NbtFileUtil;
 import com.nick22985.lib.util.ItemModelUtil;
 import com.nick22985.lib.util.ItemStackUtil;
 import com.nick22985.lib.util.TextStyleUtil;
@@ -39,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
@@ -50,6 +54,7 @@ public final class PackModelsScreen extends PanelScreen {
 	private static final int SEARCH_MIN = 90;
 	private static final int HOTBAR = 9;
 	private static final String SEPARATOR = " / ";
+	private static final int TOOLTIP_FLAGS = 4;
 
 	private final ModuleContext ctx;
 	private final GameVersion version;
@@ -63,6 +68,11 @@ public final class PackModelsScreen extends PanelScreen {
 	private String item = "";
 	private ModelGrouping grouping = ModelGrouping.FOLDER;
 	private ModelSorting sorting = ModelSorting.NAME;
+	private ModelFilter filter = ModelFilter.ALL;
+	private ModelTextures textures;
+	private int scans;
+	private AtomicInteger checked = new AtomicInteger();
+	private Dropdown<ModelFilter> show;
 	private boolean list;
 	private ModelFolder folder = ModelFolder.ALL;
 	private ModelEntry selected;
@@ -117,6 +127,56 @@ public final class PackModelsScreen extends PanelScreen {
 		if (!this.item.isEmpty() && !this.catalog.items().contains(this.item)) {
 			this.item = "";
 		}
+		this.scan();
+	}
+
+	private void scan() {
+		this.textures = null;
+		int run = ++this.scans;
+		ResourceService resources = this.ctx.client().resources();
+		List<ModelEntry> entries = this.catalog.entries();
+		List<String> packs = this.catalog.packs();
+		AtomicInteger done = new AtomicInteger();
+		this.checked = done;
+		Scheduler scheduler = this.ctx.platform().scheduler();
+		scheduler.async(() -> ModelTextures.create(resources, this.version, entries, packs, done)).whenComplete((result, error) -> {
+			if (error != null) {
+				this.ctx.log().warn("Couldn't read the model textures", error);
+			}
+			scheduler.client(() -> this.scanned(run, error == null ? result : ModelTextures.empty()));
+		});
+	}
+
+	private void scanned(int run, ModelTextures result) {
+		if (run != this.scans) {
+			return;
+		}
+		this.textures = result;
+		if (this.grid != null) {
+			this.show.value(this.filter);
+			this.populate();
+		}
+	}
+
+	public ModelTextures textures() {
+		return this.textures;
+	}
+
+	public Text checking() {
+		int total = this.catalog.entries().size();
+		return this.ctx.tr("models.textures.progress", String.format(Locale.ROOT, "%,d", Math.min(this.checked.get(), total)), String.format(Locale.ROOT, "%,d", total));
+	}
+
+	public void filter(ModelFilter filter) {
+		this.filter = filter;
+		this.show.value(filter);
+		this.grid.scroll(0);
+		this.populate();
+	}
+
+	public void sort(ModelSorting sorting) {
+		this.sorting = sorting;
+		this.populate();
 	}
 
 	private void reload() {
@@ -140,11 +200,8 @@ public final class PackModelsScreen extends PanelScreen {
 		gridView.icon(PixelSprites.GRID, Theme.TEXT).selected(!this.list).tooltip(this.ctx.tr("models.view.grid"));
 		gridView.bounds(right - TOGGLE * 2 - 2, toolbarY, TOGGLE, Theme.FIELD_HEIGHT);
 		int dropdownRight = right - TOGGLE * 2 - 2 - Theme.GAP;
-		int dropdown = DrawUtil.clamp((dropdownRight - this.bodyX - Theme.GAP - SEARCH_MIN - 6) / 3, 60, 120);
-		Dropdown<ModelSorting> sort = this.add(new Dropdown<>(Arrays.asList(ModelSorting.values()), this.sorting, value -> this.ctx.tr("models.sort", this.ctx.tr("models.sort." + value.id())), value -> {
-			this.sorting = value;
-			this.populate();
-		}));
+		int dropdown = DrawUtil.clamp((dropdownRight - this.bodyX - Theme.GAP - SEARCH_MIN - 9) / 4, 60, 120);
+		Dropdown<ModelSorting> sort = this.add(new Dropdown<>(Arrays.asList(ModelSorting.values()), this.sorting, value -> this.ctx.tr("models.sort", this.ctx.tr("models.sort." + value.id())), this::sort));
 		sort.bounds(dropdownRight - dropdown, toolbarY, dropdown, Theme.FIELD_HEIGHT);
 		Dropdown<ModelGrouping> group = this.add(new Dropdown<>(Arrays.asList(ModelGrouping.values()), this.grouping, value -> this.ctx.tr("models.group", this.ctx.tr("models.group." + value.id())), value -> {
 			this.grouping = value;
@@ -160,13 +217,16 @@ public final class PackModelsScreen extends PanelScreen {
 		}));
 		itemFilter.columns(Math.min(4, Math.max(1, (items.size() + 15) / 16)));
 		itemFilter.bounds(dropdownRight - dropdown * 3 - 6, toolbarY, dropdown, Theme.FIELD_HEIGHT);
+		this.show = this.add(new Dropdown<>(Arrays.asList(ModelFilter.values()), this.filter, this::filterLabel, this::filter));
+		this.show.tooltip(this.ctx.tr("models.show.tip"));
+		this.show.bounds(dropdownRight - dropdown * 4 - 9, toolbarY, dropdown, Theme.FIELD_HEIGHT);
 		this.search = this.add(new TextField(this.query));
 		this.search.placeholder(this.ctx.tr("models.search")).onChange(value -> {
 			this.query = value;
 			this.grid.scroll(0);
 			this.populate();
 		}).onSubmit(value -> this.move(0, 1));
-		this.search.bounds(this.bodyX, toolbarY, dropdownRight - dropdown * 3 - 6 - Theme.GAP - this.bodyX, Theme.FIELD_HEIGHT);
+		this.search.bounds(this.bodyX, toolbarY, dropdownRight - dropdown * 4 - 9 - Theme.GAP - this.bodyX, Theme.FIELD_HEIGHT);
 		int paneY = toolbarY + Theme.FIELD_HEIGHT + Theme.GAP;
 		int paneHeight = this.bodyY + this.bodyHeight - paneY;
 		int treeWidth = DrawUtil.clamp(this.bodyWidth / 6, 90, 220);
@@ -177,7 +237,7 @@ public final class PackModelsScreen extends PanelScreen {
 		int gridX = this.bodyX + treeWidth + Theme.GAP;
 		int gridWidth = this.bodyWidth - treeWidth - detailWidth - Theme.GAP * 2;
 		this.grid = this.add(new ModelGridView(this::item, this::groupTitle, this::groupTag, this::tileTooltip, this::clicked));
-		this.grid.empty(this.catalog.entries().isEmpty() ? this.ctx.tr("models.empty") : this.ctx.tr("browse.none"));
+		this.grid.flags(entry -> this.textures == null ? Set.of() : this.textures.flags(entry.model()), this::flagName);
 		this.grid.list(this.list);
 		this.grid.bounds(gridX, paneY, gridWidth, paneHeight);
 		this.detail = this.add(new ModelDetail(this, this.ctx));
@@ -200,8 +260,44 @@ public final class PackModelsScreen extends PanelScreen {
 		}
 	}
 
+	private Text filterLabel(ModelFilter value) {
+		if (value.flag() == null) {
+			return this.ctx.tr("models.show", this.ctx.tr("models.show.all"));
+		}
+		String count = this.textures == null ? "…" : String.format(Locale.ROOT, "%,d", this.textures.count(value.flag()));
+		return this.ctx.tr("models.show", this.ctx.tr("models.show." + value.id(), count));
+	}
+
+	private String flagName(ModelFlag flag) {
+		return this.host() == null ? flag.id() : this.host().translate(this.ctx.key("models.flag." + flag.id()));
+	}
+
+	public Text flagLine(ModelTexture texture, ModelFlag flag) {
+		switch (flag) {
+			case MISSING:
+				return this.ctx.tr("models.texture.missing", texture.label());
+			case BIG:
+				return this.ctx.tr("models.texture.big", texture.label(), texture.width(), texture.height(), NbtFileUtil.size(texture.memory()));
+			case DUPLICATE:
+				List<String> twins = this.textures.twins(texture.id());
+				return this.ctx.tr("models.texture.duplicate", texture.label(), twins.isEmpty() ? "" : ItemModelUtil.textureName(twins.get(0)));
+			default:
+				return this.ctx.tr("models.texture.animated", texture.label());
+		}
+	}
+
+	private boolean passes(ModelEntry entry) {
+		ModelFlag flag = this.filter.flag();
+		return flag == null || this.textures != null && this.textures.has(entry.model(), flag);
+	}
+
 	private void populate() {
-		List<ModelEntry> searched = this.catalog.search(this.query, this.item);
+		List<ModelEntry> searched = new ArrayList<>();
+		for (ModelEntry entry : this.catalog.search(this.query, this.item)) {
+			if (this.passes(entry)) {
+				searched.add(entry);
+			}
+		}
 		List<ModelEntry> shown = new ArrayList<>();
 		for (ModelEntry entry : searched) {
 			if (this.folder.contains(entry)) {
@@ -213,7 +309,14 @@ public final class PackModelsScreen extends PanelScreen {
 			this.selected = null;
 		}
 		this.grid.crumb(this.folder.all() ? null : this.ctx.tr("models.crumb", this.folderTitle(this.folder.pack(), this.folder.path())));
-		this.grid.groups(this.catalog.groups(shown, this.grouping, this.sorting), this.grouping != ModelGrouping.NONE);
+		if (this.catalog.entries().isEmpty()) {
+			this.grid.empty(this.ctx.tr("models.empty"));
+		} else if (this.filter.flag() != null) {
+			this.grid.empty(this.ctx.tr(this.textures == null ? "models.textures.checking" : "models.show.none"));
+		} else {
+			this.grid.empty(this.ctx.tr("browse.none"));
+		}
+		this.grid.groups(this.catalog.groups(shown, this.grouping, this.sorting, entry -> this.textures == null ? 0 : this.textures.memory(entry.model())), this.grouping != ModelGrouping.NONE);
 		this.grid.selected(this.selected);
 		List<Row> rows = new ArrayList<>();
 		Row heading = new Row(TREE_ROW + 2);
@@ -324,6 +427,21 @@ public final class PackModelsScreen extends PanelScreen {
 		lines.add(Text.literal(entry.model().label()));
 		if (!entry.model().model().isEmpty()) {
 			lines.add(TextStyleUtil.colored(entry.model().model(), Theme.FAINT));
+		}
+		if (this.textures != null) {
+			List<ModelTexture> used = this.textures.textures(entry.model());
+			if (!used.isEmpty()) {
+				lines.add(TextStyleUtil.colored(this.ctx.tr(used.size() == 1 ? "models.textures.summary.one" : "models.textures.summary", used.size(), NbtFileUtil.size(this.textures.memory(entry.model()))), Theme.FAINT));
+			}
+			int flagged = 0;
+			for (ModelTexture texture : used) {
+				for (ModelFlag flag : this.textures.flags(texture)) {
+					if (flag != ModelFlag.ANIMATED && flagged < TOOLTIP_FLAGS) {
+						lines.add(TextStyleUtil.colored(this.flagLine(texture, flag), flag.color()));
+						flagged++;
+					}
+				}
+			}
 		}
 		lines.add(TextStyleUtil.colored(this.ctx.tr("models.tile.hint"), Theme.BLUE));
 		return lines;
@@ -471,6 +589,15 @@ public final class PackModelsScreen extends PanelScreen {
 		}
 		FramesPanel panel = this.openOverlay(new FramesPanel(this.ctx, this.ctx.tr("models.frames.title", entry.model().label()), textures));
 		this.setFocus(panel.viewer());
+	}
+
+	public void compare(ModelEntry entry) {
+		List<ModelTexture> duplicates = this.textures == null ? List.of() : this.textures.duplicates(entry.model());
+		if (duplicates.isEmpty()) {
+			this.toast(this.ctx.tr("models.compare.none"));
+			return;
+		}
+		this.openOverlay(new ComparePanel(this.ctx, this.ctx.tr("models.compare.title", entry.model().label()), this.textures, duplicates));
 	}
 
 	public void copyId(ModelEntry entry) {

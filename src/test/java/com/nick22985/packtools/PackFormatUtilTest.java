@@ -5,6 +5,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author nick22985 Created on 12/7/26 for NBT-Editor
@@ -20,6 +23,19 @@ class PackFormatUtilTest {
 	void dropsTheVanillaNamespaceFromStages() {
 		assertEquals("models (ModelManager)", PackFormatUtil.stage("minecraft:models (ModelManager)"));
 		assertEquals("demo:icons", PackFormatUtil.stage("demo:icons"));
+	}
+
+	@Test
+	void sortsPacksByWhereTheyCameFrom() {
+		assertTrue(PackFormatUtil.serverPack("server/0/3f2a91c0-1111-2222-3333-444455556666"));
+		assertTrue(PackFormatUtil.serverPack("server"));
+		assertFalse(PackFormatUtil.serverPack("file/server.zip"));
+		assertEquals("3f2a91c0", PackFormatUtil.serverTag("server/0/3f2a91c0-1111-2222-3333-444455556666"));
+		assertEquals("", PackFormatUtil.serverTag("server"));
+		assertTrue(PackFormatUtil.worldPack("world"));
+		assertEquals("Demo Pack", PackFormatUtil.localPack("file/Demo Pack.zip"));
+		assertEquals("demo_folder", PackFormatUtil.localPack("file/demo_folder"));
+		assertNull(PackFormatUtil.localPack("vanilla"));
 	}
 
 	@Test

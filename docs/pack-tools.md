@@ -12,9 +12,12 @@ A big server pack can freeze the game for seconds when you join, or run you out 
 
 ## Reading a reload
 
-The list at the top keeps the last 30 reloads, newest first. Each row has the total time, the change from the reload before it, the longest frame, the peak heap and the memory the texture atlases take. Pick a row and the views below show that reload:
+The list at the top keeps the last 30 reloads, newest first. Each row says where you were and which packs loaded, then the total time, the change from the reload before it, the longest frame, the peak heap and the memory the texture atlases take. Pick a row and the views below show that reload.
 
-- Summary has the total time, the longest frame, freezes, garbage collection, the heap before, after and at its peak, and the packs that were loaded, top first. A freeze is a frame that took over 250 ms. Packs that were added or removed since the last reload are marked.
+The Packs column tells a slow reload with a server pack apart from a quick one without it. It starts with the world or server you were on, then lists the server packs, the world pack and your own packs from the resource pack screen. Server packs all have the same title in game, so each one shows the first 8 characters of its pack id instead. Most servers send the same id for the same pack each time you join. Reloads recorded before this column existed don't know where you were, so they only show the pack types.
+
+
+- Summary has where you were, the pack types, the total time, the longest frame, freezes, garbage collection, the heap before, after and at its peak, and the packs that were loaded, top first. A freeze is a frame that took over 250 ms. Each pack is marked server, world, local or built in, and packs that were added or removed since the last reload are marked too.
 - Problems lists what stood out and what to try, then the details. See [Finding problems](#finding-problems).
 - Stages has the time each part of the reload took, like models, atlases, fonts, sounds and shaders, split into loading and applying. Loading runs on worker threads and the times add up every thread, so a stage can take longer than the whole reload. Applying runs on the main thread, and that's the part that freezes the game. Stages under 1 ms are left out.
 - Atlases has each texture atlas with its size, mip level, sprite count and memory. When one texture's size stops the atlas from keeping its full mipmaps, it names the textures that did it. A 24×24 texture on the blocks atlas cuts every block's mipmaps down to level 3, for example. Make its sides a multiple of 16 and they come back.
@@ -36,12 +39,20 @@ Problems starts with findings, each followed by a tip on what to change:
 
 Then, per scanned pack, the checks below. Each lists its worst ten files.
 
-- Textures over 1024 px on a side.
+- JSON that doesn't parse, with the line, column and what the parser expected. The game skips these files.
+- Missing files. A model, item definition, block state, atlas, font, particle, equipment file or `sounds.json` points at a texture, model or sound that no pack, mod or vanilla has. Each row names the first file that uses it and how many do.
+- Paths the game won't load, like ones with capital letters or spaces. It logs a warning and ignores the file.
+- Textures of 512×512 pixels or more. The rule counts pixels, so a long, thin animation strip isn't listed.
 - Animated textures, with their frame count. The game keeps every frame in memory.
-- Files stored more than once, like PNGs, sounds or shaders with the same bytes, and the space the extra copies take.
+- Files stored more than once, like PNGs, sounds or shaders with the same bytes, and the space the extra copies take. The scan compares SHA-256 hashes of the file contents, the same check the model browser uses.
 - JSON configs stored more than once, like models, item definitions, block states or fonts that say the same thing. Spacing and key order don't count, so a copy that was only reformatted still shows up.
+- Unchanged copies of vanilla files. They do nothing and can be deleted.
+- Files a pack higher in the list replaces, so this pack's copy never loads. `sounds.json`, language files, fonts and atlases don't count, because the game merges those.
+- Textures in `textures/block` or `textures/item` that nothing points at. The game puts every file in those folders on the atlas, used or not, so they still cost memory.
+- Junk the game never reads, like `.DS_Store`, `Thumbs.db`, `.psd` or `.bbmodel` projects, backups, zips, and `__MACOSX` or `.git` folders.
 - PNGs bigger on disk than their decoded pixels, usually from embedded metadata or a bad export.
 - Sounds of 256 KB or more without `"stream": true` in `sounds.json`, which the game loads fully into memory.
+- Stereo sounds outside `sounds/music`. The game can only place mono sounds in the world, so a stereo one plays at full volume wherever you stand.
 - Core shader overrides, which break easily between versions and with other mods.
 - Atlas files that pull in a whole texture folder, with how many of the pack's textures that adds.
 
@@ -49,7 +60,7 @@ Below the findings:
 
 - Freezes has when each one started, counted from the start of the reload, and how much of it was garbage collection.
 - Hot spots shows where the main thread was while the game was frozen. Pack Tools samples its stack every 20 ms once a frame is 250 ms late. Each row names the first method outside the JDK, then the methods that called it, and the time spent there. On 1.21.x and older the names are intermediary, like `method_1234`.
-- Garbage collection pauses lists the longest pauses with the collector and the cause.
+- Garbage collection pauses lists the longest pauses with the collector and the cause. Only pauses that stop every thread count. ZGC and Shenandoah run most of a collection alongside the game, so their cycles aren't counted as pauses or towards the garbage collection time.
 - Log has the warnings and errors logged during the reload, with the logger and how many times each came up. Broken JSON, missing models and missing textures show up here.
 
 ## Sharing a reload

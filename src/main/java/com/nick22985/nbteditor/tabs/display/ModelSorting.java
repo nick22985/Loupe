@@ -6,7 +6,8 @@ package com.nick22985.nbteditor.tabs.display;
 public enum ModelSorting {
 	NAME("name"),
 	VALUE("value"),
-	PACK_ORDER("pack_order");
+	PACK_ORDER("pack_order"),
+	MEMORY("memory");
 
 	private final String id;
 

@@ -9,6 +9,7 @@ import com.nick22985.lib.platform.ReloadMessage;
 import com.nick22985.lib.platform.ReloadPause;
 import com.nick22985.lib.platform.ReloadReport;
 import com.nick22985.lib.platform.ReloadStage;
+import com.nick22985.lib.util.GcUtil;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public final class ReloadTracker {
 	private final List<ReloadStage> stages = new ArrayList<>();
 	private final List<AtlasInfo> atlases = new ArrayList<>();
 	private List<String> packs = List.of();
+	private String place;
 	private int generation;
 	private boolean active;
 	private long startNanos;
@@ -72,7 +74,7 @@ public final class ReloadTracker {
 		this.enabled = true;
 	}
 
-	public synchronized int start(List<String> packs) {
+	public synchronized int start(List<String> packs, String place) {
 		if (!this.enabled) {
 			return 0;
 		}
@@ -80,6 +82,7 @@ public final class ReloadTracker {
 		this.generation++;
 		this.active = true;
 		this.packs = List.copyOf(packs);
+		this.place = place;
 		this.stages.clear();
 		this.atlases.clear();
 		this.startNanos = System.nanoTime();
@@ -250,7 +253,7 @@ public final class ReloadTracker {
 			atlases.sort(Comparator.comparingLong(AtlasInfo::bytes).reversed());
 			report = new ReloadReport(this.startMillis, System.nanoTime() - this.startNanos, failed, this.packs, List.copyOf(stages), List.copyOf(atlases),
 				this.heapBefore, heapAfter, Math.max(this.heapPeak, heapAfter), Runtime.getRuntime().maxMemory(), this.gcCount() - this.gcCountBefore,
-				this.gcMillis() - this.gcMillisBefore, this.frames, this.longestFrame, this.stalls, this.stallNanos, this.diagnostics());
+				this.gcMillis() - this.gcMillisBefore, this.frames, this.longestFrame, this.stalls, this.stallNanos, this.diagnostics(), this.place);
 		}
 		this.log.add(report);
 	}
@@ -275,7 +278,9 @@ public final class ReloadTracker {
 	private long gcCount() {
 		long total = 0;
 		for (GarbageCollectorMXBean bean : ManagementFactory.getGarbageCollectorMXBeans()) {
-			total += Math.max(0, bean.getCollectionCount());
+			if (!GcUtil.concurrent(bean.getName())) {
+				total += Math.max(0, bean.getCollectionCount());
+			}
 		}
 		return total;
 	}
@@ -283,7 +288,9 @@ public final class ReloadTracker {
 	private long gcMillis() {
 		long total = 0;
 		for (GarbageCollectorMXBean bean : ManagementFactory.getGarbageCollectorMXBeans()) {
-			total += Math.max(0, bean.getCollectionTime());
+			if (!GcUtil.concurrent(bean.getName())) {
+				total += Math.max(0, bean.getCollectionTime());
+			}
 		}
 		return total;
 	}

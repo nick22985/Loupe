@@ -124,6 +124,23 @@ public final class PackFormatUtil {
 		return text.replace("\r", "").replace('\n', ' ').replace('\t', ' ');
 	}
 
+	public static boolean serverPack(String id) {
+		return id.equals("server") || id.startsWith("server/");
+	}
+
+	public static String serverTag(String id) {
+		String tail = id.substring(id.lastIndexOf('/') + 1);
+		return tail.equals("server") ? "" : tail.substring(0, Math.min(8, tail.length()));
+	}
+
+	public static boolean worldPack(String id) {
+		return id.equals("world");
+	}
+
+	public static String localPack(String id) {
+		return id.startsWith("file/") ? id.substring("file/".length()).replaceFirst("(?i)\\.zip$", "") : null;
+	}
+
 	public static String logger(String name) {
 		int dot = name.lastIndexOf('.');
 		return dot < 0 ? name : name.substring(dot + 1);

@@ -27,7 +27,7 @@ class PackHistoryUtilTest {
 			List.of(new AtlasInfo("minecraft:textures/atlas/blocks.png", 8192, 4096, 2, 4, 900, 23, List.of("demo:block/odd 24x24, mip 3"))),
 			100L << 20, 300L << 20, 900L << 20, 4096L << 20, 12, 340, 31, 2_500_000_000L, 2, 3_100_000_000L,
 			new ReloadDiagnostics(List.of(new ReloadFreeze(1200, 2_500_000_000L)), List.of(new ReloadPause(1300, 180, "G1 Young Generation", "G1 Evacuation Pause")),
-				List.of(new ReloadHotspot(List.of("demo.Atlas.stitch", "demo.Models.bake"), 90)), List.of(new ReloadMessage("WARN", "demo.Models", "Missing model demo:item/x", 3)), 20));
+				List.of(new ReloadHotspot(List.of("demo.Atlas.stitch", "demo.Models.bake"), 90)), List.of(new ReloadMessage("WARN", "demo.Models", "Missing model demo:item/x", 3)), 20), "Demo World");
 	}
 
 	@Test

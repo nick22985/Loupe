@@ -1,9 +1,13 @@
 package com.nick22985.packtools;
 
+import com.nick22985.lib.platform.PackContents;
 import com.nick22985.lib.platform.PackFile;
 import com.nick22985.packtools.util.PackIssueUtil;
+import com.nick22985.packtools.util.PackSummaryUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,6 +44,7 @@ class PackIssueUtilTest {
 		assertEquals(32, issues.get(0).amount());
 		assertEquals(8, issues.get(1).amount());
 		assertEquals(0, PackIssueUtil.frames("{\"texture\": {\"blur\": true}}", 16, 32));
+		assertEquals(4, PackIssueUtil.frames("{\"animation\": {\"width\": 8}}", 32, 16));
 	}
 
 	@Test
@@ -81,7 +86,7 @@ class PackIssueUtilTest {
 	void keepsTheWorstOfEachKindAndTotalsAll() {
 		List<PackFile> files = new ArrayList<>();
 		for (int i = 1; i <= 15; i++) {
-			files.add(new PackFile("demo:textures/t" + i + ".png", 100, 1024 + i * 16, 16, null, i));
+			files.add(new PackFile("demo:textures/t" + i + ".png", 100, 512 + i * 16, 512, null, i));
 		}
 		List<PackIssue> issues = PackIssueUtil.find(files);
 		List<PackIssue> kept = PackIssueUtil.keep(issues);
@@ -89,5 +94,46 @@ class PackIssueUtilTest {
 		assertEquals("demo:textures/t15.png", kept.get(0).paths().get(0));
 		PackIssueTotal total = PackIssueUtil.totals(issues).get(0);
 		assertEquals(15, total.count());
+	}
+
+	@Test
+	void findsBrokenJsonStereoSoundsAndJunk() {
+		PackContents pack = new PackContents("p", "Pack", "local", List.of(new PackFile("demo:models/item/bad.json", 30, -1, -1, null, 1L, List.of(), "2:5:Expected a value", 0),
+			new PackFile("demo:sounds/block/hum.ogg", 5000, -1, -1, null, 2L, List.of(), null, 2), new PackFile("demo:sounds/music/theme.ogg", 9000, -1, -1, null, 3L, List.of(), null, 2),
+			new PackFile("demo:sounds/block/tick.ogg", 900, -1, -1, null, 4L, List.of(), null, 1)), null,
+			List.of(new PackFile("pack.png", 10, -1, -1, null, 0), new PackFile(".DS_Store", 6000, -1, -1, null, 0), new PackFile("assets/demo/textures/item/Gem Big.png", 70, -1, -1, null, 0),
+				new PackFile("source/gem.psd", 90000, -1, -1, null, 0), new PackFile("overlay_a/assets/demo/models/Thing.json", 20, -1, -1, null, 0),
+				new PackFile("assets/demo/textures/item/gem.png", 70, -1, -1, null, 0)), Map.of(), null);
+		List<PackIssue> issues = PackIssueUtil.find(pack, PackContext.EMPTY);
+		assertEquals(List.of(new PackIssue(PackIssue.BROKEN, List.of("demo:models/item/bad.json", "2:5:Expected a value"), 0, 0, 30, 0),
+			new PackIssue(PackIssue.STEREO, List.of("demo:sounds/block/hum.ogg"), 0, 0, 5000, 2), new PackIssue(PackIssue.JUNK, List.of(".DS_Store"), 0, 0, 6000, 0),
+			new PackIssue(PackIssue.INVALID_PATH, List.of("assets/demo/textures/item/Gem Big.png"), 0, 0, 70, 0), new PackIssue(PackIssue.JUNK, List.of("source/gem.psd"), 0, 0, 90000, 0),
+			new PackIssue(PackIssue.INVALID_PATH, List.of("overlay_a/assets/demo/models/Thing.json"), 0, 0, 20, 0)), issues);
+	}
+
+	@Test
+	void findsMissingAndUnusedFiles() {
+		PackContents pack = new PackContents("p", "Pack", "local", List.of(
+			new PackFile("demo:models/item/gem.json", 80, -1, -1, null, 1L, List.of("minecraft:models/item/generated.json", "demo:textures/item/gem.png", "demo:textures/item/gone.png"), null, 0),
+			new PackFile("demo:models/item/rod.json", 80, -1, -1, null, 2L, List.of("demo:textures/item/gone.png"), null, 0), new PackFile("demo:textures/item/gem.png", 70, 16, 16, null, 3L),
+			new PackFile("demo:textures/item/spare.png", 70, 32, 32, null, 4L), new PackFile("minecraft:textures/item/stick.png", 70, 16, 16, null, 5L)), null, List.of(), Map.of(),
+			Set.of("minecraft:models/item/generated.json", "minecraft:textures/item/stick.png"));
+		List<PackIssue> issues = PackIssueUtil.find(pack, new PackContext(Set.of("demo:textures/item/gem.png"), Map.of()));
+		assertEquals(List.of(new PackIssue(PackIssue.UNUSED, List.of("demo:textures/item/spare.png"), 32, 32, 32L * 32 * 4, 0),
+			new PackIssue(PackIssue.MISSING, List.of("demo:textures/item/gone.png", "demo:models/item/gem.json"), 0, 0, 0, 2)), issues);
+	}
+
+	@Test
+	void findsVanillaCopiesAndFilesCoveredByAHigherPack() {
+		PackContents top = new PackContents("top", "Top", "server", List.of(new PackFile("demo:textures/item/gem.png", 70, 16, 16, null, 1L),
+			new PackFile("demo:lang/en_us.json", 40, -1, -1, null, 2L)), null);
+		PackContents bottom = new PackContents("bottom", "Bottom", "local", List.of(new PackFile("demo:textures/item/gem.png", 90, 16, 16, null, 3L),
+			new PackFile("demo:lang/en_us.json", 40, -1, -1, null, 4L), new PackFile("minecraft:textures/block/dirt.png", 300, 16, 16, null, 5L),
+			new PackFile("minecraft:textures/block/stone.png", 300, 16, 16, null, 6L)), null, List.of(),
+			Map.of("minecraft:textures/block/dirt.png", 5L, "minecraft:textures/block/stone.png", 99L), null);
+		List<PackSummary> summaries = PackSummaryUtil.summarize(List.of(top, bottom));
+		assertEquals(List.of(), summaries.get(0).issues());
+		assertEquals(List.of(new PackIssue(PackIssue.VANILLA, List.of("minecraft:textures/block/dirt.png"), 16, 16, 300, 0),
+			new PackIssue(PackIssue.HIDDEN, List.of("demo:textures/item/gem.png", "Top"), 16, 16, 90, 0)), summaries.get(1).issues());
 	}
 }
