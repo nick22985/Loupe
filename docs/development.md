@@ -21,7 +21,7 @@ Fabric's client gametest API only exists from 1.21.4, so older versions get a sm
 
 ## Layout
 
-The repo builds the lib and four mods, all with the same version number.
+The repo builds the lib and six mods, all with the same version number.
 
 | | mod id | package | jar |
 |---|---|---|---|
@@ -30,6 +30,8 @@ The repo builds the lib and four mods, all with the same version number.
 | Forensics | `forensics` | `com.nick22985.forensics` | `forensics-<version>+<mc>.jar`, with the lib inside |
 | Builder | `builder` | `com.nick22985.builder` | `builder-<version>+<mc>.jar`, with the lib inside |
 | Packet Tools | `packettools` | `com.nick22985.packettools` | `packettools-<version>+<mc>.jar`, with the lib inside |
+| Pack Tools | `packtools` | `com.nick22985.packtools` | `packtools-<version>+<mc>.jar`, with the lib inside |
+| Designer | `designer` | `com.nick22985.designer` | `designer-<version>+<mc>.jar`, with the lib inside |
 
 Everything is in one source tree, built once per Minecraft version.
 
@@ -44,6 +46,8 @@ src/main/java/com/nick22985/nbteditor/    NBT Editor: api/ (what its modules sha
 src/main/java/com/nick22985/forensics/    Forensics: api/ (what its modules share), one package per module
 src/main/java/com/nick22985/builder/      Builder: building helpers, starting with the WorldEdit CUI
 src/main/java/com/nick22985/packettools/  Packet Tools: channel viewer, packet logger and container info
+src/main/java/com/nick22985/packtools/    Pack Tools: resource reload timings and pack scans
+src/main/java/com/nick22985/designer/     Designer: Java dialog and Bedrock form editor
 src/main/resources/                       the lib's fabric.mod.json, mixins, access widener and assets
 src/main/lang/                            English, one file per module
 src/main/mods/<mod>/                      mod.properties and icon.png for each mod built on the lib

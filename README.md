@@ -1,6 +1,6 @@
 # Loupe
 
-A handful of client-side Fabric mods for poking around inside Minecraft. One edits NBT, one reads block logs, one draws WorldEdit selections and one watches network traffic. Install whichever you want. They share a small base library, nick22985 Lib, which is already packed inside every jar.
+A handful of client-side Fabric mods for poking around inside Minecraft. One edits NBT, one reads block logs, one draws WorldEdit selections, one watches network traffic, one times resource pack loads and one builds dialogs. Install whichever you want. They share a small base library, nick22985 Lib, which is already packed inside every jar.
 
 | Mod | What it's for |
 | --- | --- |
@@ -8,6 +8,8 @@ A handful of client-side Fabric mods for poking around inside Minecraft. One edi
 | [Forensics](docs/forensics.md) | Reading LogBlock and CoreProtect lookups from chat and showing who changed what, in the world |
 | [Builder](docs/builder.md) | Seeing your WorldEdit selection, even on old servers behind ViaVersion |
 | [Packet Tools](docs/packet-tools.md) | Watching plugin channels and packets, and checking a container's sync id |
+| [Pack Tools](docs/pack-tools.md) | Timing resource pack loads and finding the packs and textures that make them slow or eat memory |
+| [Designer](docs/designer.md) | Building Java dialogs and Bedrock forms with a live preview, then copying out the JSON |
 
 Each mod's page has its commands, keys and settings.
 
@@ -19,7 +21,7 @@ You don't need a separate lib jar. Every mod is built for 1.17.1, 1.18.2, 1.19.2
 
 ## Switching between tools
 
-Each tool screen has a row of tabs along the top. Depending on which mods you have, that's NBT Editor, Heads, Models, Packets, Channels and Forensics. Click one to jump straight to it. If the editor has unsaved changes, it asks before leaving. The NBT Editor tab is greyed out when you aren't holding an item or looking at a block or entity, since there'd be nothing to edit.
+Each tool screen has a row of tabs along the top. Depending on which mods you have, that's NBT Editor, Heads, Models, Packets, Channels, Packs, Forensics and Designer. Click one to jump straight to it. Tabs that don't fit on a narrow window go under More at the right end. If the editor has unsaved changes, it asks before leaving. The NBT Editor tab is greyed out when you aren't holding an item or looking at a block or entity, since there'd be nothing to edit.
 
 From chat, `/tools` reopens whatever you used last and `/tools <tool>` opens a specific one.
 
