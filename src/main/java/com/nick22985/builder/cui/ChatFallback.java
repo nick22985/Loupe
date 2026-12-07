@@ -17,8 +17,8 @@ public final class ChatFallback {
 	private static final String POSITION = "\\(" + NUMBER + ", ?" + NUMBER + ", ?" + NUMBER + "\\)";
 	private static final String PREFIX = "^(?:\\(FAWE\\) |\\[[^\\]<>]{1,24}] )?";
 	private static final Pattern FORMATTING = Pattern.compile("§.");
-	private static final Pattern FIRST = Pattern.compile(PREFIX + "First position set to " + POSITION);
-	private static final Pattern SECOND = Pattern.compile(PREFIX + "Second position set to " + POSITION);
+	private static final Pattern FIRST = Pattern.compile(PREFIX + "(?:First position|pos1) set to " + POSITION);
+	private static final Pattern SECOND = Pattern.compile(PREFIX + "(?:Second position|pos2) set to " + POSITION);
 	private static final Pattern STARTED = Pattern.compile(PREFIX + "Started selection at " + POSITION);
 	private static final Pattern EXTENDED = Pattern.compile(PREFIX + "Extended selection to encompass " + POSITION);
 	private static final Pattern POLYGON_START = Pattern.compile(PREFIX + "Starting a new polygon at " + POSITION);
