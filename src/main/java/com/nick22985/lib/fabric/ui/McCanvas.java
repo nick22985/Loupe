@@ -58,8 +58,12 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 	private final float partialTick;
 	private final Deque<int[]> offsets = new ArrayDeque<>();
 	private final Deque<int[]> clips = new ArrayDeque<>();
+	private final Deque<float[]> scales = new ArrayDeque<>();
 	private int offsetX;
 	private int offsetY;
+	private float scale = 1.0F;
+	private float shiftX;
+	private float shiftY;
 
 	//? if >=1.20 {
 	public McCanvas(GuiGraphicsExtractor graphics, Screen screen, float partialTick) {
@@ -433,10 +437,12 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 
 	@Override
 	public void pushClip(int x, int y, int width, int height) {
-		int x1 = x + this.offsetX;
-		int y1 = y + this.offsetY;
-		int x2 = x1 + Math.max(0, width);
-		int y2 = y1 + Math.max(0, height);
+		int localX = x + this.offsetX;
+		int localY = y + this.offsetY;
+		int x1 = Math.round(localX * this.scale + this.shiftX);
+		int y1 = Math.round(localY * this.scale + this.shiftY);
+		int x2 = Math.round((localX + Math.max(0, width)) * this.scale + this.shiftX);
+		int y2 = Math.round((localY + Math.max(0, height)) * this.scale + this.shiftY);
 		int[] parent = this.clips.peek();
 		if (parent != null) {
 			x1 = Math.max(x1, parent[0]);
@@ -446,9 +452,14 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 		}
 		int[] clip = {x1, y1, x2, y2};
 		this.clips.push(clip);
-		//? if >=1.20 {
+		//? if >=1.21.6 {
+		this.graphics.pose().pushMatrix();
+		this.graphics.pose().identity();
 		this.graphics.enableScissor(x1, y1, x2, y2);
-		//?} else
+		this.graphics.pose().popMatrix();
+		//?} else if >=1.20 {
+		/*this.graphics.enableScissor(x1, y1, x2, y2);
+		*///?} else
 		//this.applyScissor(clip);
 	}
 
@@ -494,6 +505,48 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 			this.offsetX = previous[0];
 			this.offsetY = previous[1];
 		}
+	}
+
+	@Override
+	public void pushScale(int x, int y, float scale) {
+		float pivotX = x + this.offsetX;
+		float pivotY = y + this.offsetY;
+		this.scales.push(new float[] {this.scale, this.shiftX, this.shiftY});
+		this.shiftX += pivotX * this.scale * (1.0F - scale);
+		this.shiftY += pivotY * this.scale * (1.0F - scale);
+		this.scale *= scale;
+		//? if >=1.21.6 {
+		this.graphics.pose().pushMatrix();
+		this.graphics.pose().translate(pivotX, pivotY);
+		this.graphics.pose().scale(scale, scale);
+		this.graphics.pose().translate(-pivotX, -pivotY);
+		//?} else if >=1.20 {
+		/*this.graphics.pose().pushPose();
+		this.graphics.pose().translate(pivotX, pivotY, 0.0F);
+		this.graphics.pose().scale(scale, scale, 1.0F);
+		this.graphics.pose().translate(-pivotX, -pivotY, 0.0F);
+		*///?} else {
+		/*this.graphics.pushPose();
+		this.graphics.translate(pivotX, pivotY, 0.0F);
+		this.graphics.scale(scale, scale, 1.0F);
+		this.graphics.translate(-pivotX, -pivotY, 0.0F);
+		*///?}
+	}
+
+	@Override
+	public void popScale() {
+		float[] previous = this.scales.poll();
+		if (previous != null) {
+			this.scale = previous[0];
+			this.shiftX = previous[1];
+			this.shiftY = previous[2];
+		}
+		//? if >=1.21.6 {
+		this.graphics.pose().popMatrix();
+		//?} else if >=1.20 {
+		/*this.graphics.pose().popPose();
+		*///?} else
+		//this.graphics.popPose();
 	}
 
 	@Override

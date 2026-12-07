@@ -1,0 +1,327 @@
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.ShadowColor;
+import net.kyori.adventure.text.format.Style;
+
+public final class DialogGlyphLayout {
+	private static final int PADDING = 8;
+	private static final int MAX_WIDTH = 1024;
+
+	private final int frame;
+	private final List<DialogGlyphPiece> pieces = new ArrayList<>();
+	private final List<DialogGlyphPiece> group = new ArrayList<>();
+	private final List<String> texts = new ArrayList<>();
+	private final List<Style> styles = new ArrayList<>();
+	private int cursor;
+	private int span;
+	private boolean used;
+	private int height;
+	private int width = 1;
+
+	public DialogGlyphLayout(int frame) {
+		this.frame = frame;
+	}
+
+	public void group(int span, boolean used) {
+		this.group.clear();
+		this.span = span;
+		this.used = used;
+		this.height = 1;
+	}
+
+	public void add(int offset, DialogGlyphPiece piece) {
+		if (offset > 0 && offset >= this.height) {
+			return;
+		}
+		this.group.add(piece.at(piece.x(), offset));
+		this.height = Math.max(this.height, offset + this.wraps(piece));
+	}
+
+	public void close() {
+		if (this.group.isEmpty() && this.used) {
+			return;
+		}
+		int last = 0;
+		for (DialogGlyphPiece piece : this.group) {
+			if (piece.extended()) {
+				last = Math.max(last, piece.line());
+			}
+		}
+		for (DialogGlyphPiece piece : this.group) {
+			this.pieces.add(piece.at(piece.x(), this.cursor + piece.line()));
+			if (piece.extended() && piece.line() == last) {
+				for (int extra = this.span; extra < this.height; extra++) {
+					this.pieces.add(piece.at(piece.x(), this.cursor + extra));
+				}
+			}
+		}
+		this.cursor += this.height;
+	}
+
+	public int width() {
+		return this.width;
+	}
+
+	public Component build() {
+		if (this.frame > 0) {
+			for (DialogGlyphPiece piece : this.pieces) {
+				if (piece.anchor() != DialogGlyphPiece.LEFT) {
+					int boxWidth = this.bounds(piece);
+					int base = piece.anchor() == DialogGlyphPiece.CENTER ? (this.frame - boxWidth) / 2 : this.frame - boxWidth;
+					piece.x(base + piece.offset());
+				}
+			}
+		}
+		return this.write(this.expand(this.pieces));
+	}
+
+	private int wraps(DialogGlyphPiece piece) {
+		if (piece.kind() != DialogGlyphPiece.TEXT || piece.wrap() <= 0) {
+			return 1;
+		}
+		return Math.max(1, DialogFontUtil.wrap(piece.text(), piece.style(), piece.wrap()).size());
+	}
+
+	private int pieceWidth(DialogGlyphPiece piece) {
+		if (piece.kind() == DialogGlyphPiece.STRETCH) {
+			return this.spanWidth(piece) + 1;
+		}
+		if (piece.kind() == DialogGlyphPiece.GLYPH) {
+			return piece.glyph().advance();
+		}
+		return DialogFontUtil.width(piece.text(), piece.style());
+	}
+
+	private int bounds(DialogGlyphPiece piece) {
+		List<DialogGlyphPiece> flat = this.expand(List.of(piece));
+		if (flat.isEmpty()) {
+			return 1;
+		}
+		int left = Integer.MAX_VALUE;
+		int right = Integer.MIN_VALUE;
+		for (DialogGlyphPiece part : flat) {
+			int width = this.pieceWidth(part);
+			left = Math.min(left, part.x());
+			right = Math.max(right, part.x() + Math.max(1, part.kind() == DialogGlyphPiece.TEXT ? width : width - 1));
+		}
+		return right - left;
+	}
+
+	private int labelWidth(DialogGlyphPiece piece) {
+		int width = 0;
+		for (DialogGlyphPiece part : piece.label()) {
+			width += DialogFontUtil.width(part.text(), part.style());
+		}
+		return width;
+	}
+
+	private boolean labelled(DialogGlyphPiece piece) {
+		for (DialogGlyphPiece part : piece.label()) {
+			if (!part.text().isEmpty()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private int spanWidth(DialogGlyphPiece piece) {
+		int caps = piece.capLeft().visual() + piece.capRight().visual();
+		int width = piece.span();
+		if (width <= 0) {
+			width = this.labelled(piece) ? this.labelWidth(piece) + piece.pad() * 2 : caps + piece.glyph().visual();
+		}
+		return Math.max(caps + 1, width);
+	}
+
+	private List<DialogGlyphPiece> expand(List<DialogGlyphPiece> pieces) {
+		List<DialogGlyphPiece> flat = new ArrayList<>();
+		for (DialogGlyphPiece piece : pieces) {
+			if (piece.kind() == DialogGlyphPiece.STRETCH) {
+				this.stretch(piece, flat);
+			} else if (piece.kind() == DialogGlyphPiece.TEXT && piece.wrap() > 0) {
+				List<String> lines = DialogFontUtil.wrap(piece.text(), piece.style(), piece.wrap());
+				for (int i = 0; i < lines.size(); i++) {
+					if (!lines.get(i).isEmpty()) {
+						flat.add(DialogGlyphPiece.text(lines.get(i), piece.style(), piece.x()).at(piece.x(), piece.line() + i));
+					}
+				}
+			} else {
+				flat.add(piece);
+			}
+		}
+		return flat;
+	}
+
+	private void stretch(DialogGlyphPiece piece, List<DialogGlyphPiece> into) {
+		int width = this.spanWidth(piece);
+		int start = piece.x();
+		int line = piece.line();
+		int fill = piece.glyph().visual();
+		if (!piece.capLeft().text().isEmpty()) {
+			into.add(DialogGlyphPiece.glyph(piece.capLeft(), piece.style(), start).at(start, line));
+		}
+		int from = start + piece.capLeft().visual();
+		int to = start + width - piece.capRight().visual();
+		if (to > from) {
+			int position = from;
+			while (position + fill < to) {
+				into.add(DialogGlyphPiece.glyph(piece.glyph(), piece.style(), position).at(position, line));
+				position += fill;
+			}
+			int end = Math.max(from, to - fill);
+			into.add(DialogGlyphPiece.glyph(piece.glyph(), piece.style(), end).at(end, line));
+		}
+		if (!piece.capRight().text().isEmpty()) {
+			into.add(DialogGlyphPiece.glyph(piece.capRight(), piece.style(), to).at(to, line));
+		}
+		if (this.labelled(piece)) {
+			int cursor = start + (width - this.labelWidth(piece)) / 2;
+			for (DialogGlyphPiece part : piece.label()) {
+				if (part.text().isEmpty()) {
+					continue;
+				}
+				Style style = part.style();
+				if (style.clickEvent() == null && piece.style().clickEvent() != null) {
+					style = style.clickEvent(piece.style().clickEvent());
+				}
+				if (style.hoverEvent() == null && piece.style().hoverEvent() != null) {
+					style = style.hoverEvent(piece.style().hoverEvent());
+				}
+				into.add(DialogGlyphPiece.text(part.text(), style, cursor).at(cursor, line));
+				cursor += DialogFontUtil.width(part.text(), style);
+			}
+		}
+	}
+
+	private Style spanStyle(DialogGlyphPiece piece) {
+		if (piece.kind() == DialogGlyphPiece.TEXT) {
+			return piece.style();
+		}
+		Style style = piece.style().font(piece.glyph().font());
+		if (style.color() == null) {
+			style = style.color(NamedTextColor.WHITE);
+		}
+		if (style.shadowColor() == null) {
+			style = style.shadowColor(ShadowColor.shadowColor(0));
+		}
+		return style;
+	}
+
+	private Component write(List<DialogGlyphPiece> flat) {
+		int left = 0;
+		if (this.frame <= 0 && !flat.isEmpty()) {
+			left = Integer.MAX_VALUE;
+			for (DialogGlyphPiece piece : flat) {
+				left = Math.min(left, piece.x());
+			}
+		}
+		int target = this.frame;
+		int lines = 0;
+		for (DialogGlyphPiece piece : flat) {
+			target = Math.max(target, piece.x() - left + this.pieceWidth(piece));
+			lines = Math.max(lines, piece.line() + 1);
+		}
+		List<List<String>> rowTexts = new ArrayList<>();
+		List<List<Style>> rowStyles = new ArrayList<>();
+		int[] ends = new int[lines];
+		Style[] lasts = new Style[lines];
+		for (int line = 0; line < lines; line++) {
+			this.texts.clear();
+			this.styles.clear();
+			List<DialogGlyphPiece> row = new ArrayList<>();
+			for (DialogGlyphPiece piece : flat) {
+				if (piece.line() == line) {
+					row.add(piece);
+				}
+			}
+			if (!DialogFontUtil.LAYERED) {
+				row.sort(Comparator.comparingInt(DialogGlyphPiece::x));
+			}
+			int cursor = 0;
+			Style previous = null;
+			for (DialogGlyphPiece piece : row) {
+				Style style = this.spanStyle(piece);
+				DialogGlyph run = this.space(piece.x() - left - cursor, previous, style);
+				cursor += run.advance();
+				target = Math.max(target, cursor);
+				this.append(run.text(), this.spaceStyle(run, previous, style));
+				this.append(piece.text(), style);
+				cursor += this.pieceWidth(piece);
+				target = Math.max(target, cursor);
+				previous = style;
+			}
+			ends[line] = cursor;
+			lasts[line] = previous;
+			rowTexts.add(new ArrayList<>(this.texts));
+			rowStyles.add(new ArrayList<>(this.styles));
+		}
+		this.texts.clear();
+		this.styles.clear();
+		int reach = 0;
+		for (int line = 0; line < lines; line++) {
+			if (line > 0) {
+				this.append("\n", Style.empty());
+			}
+			if (rowTexts.get(line).isEmpty()) {
+				continue;
+			}
+			for (int i = 0; i < rowTexts.get(line).size(); i++) {
+				this.append(rowTexts.get(line).get(i), rowStyles.get(line).get(i));
+			}
+			DialogGlyph tail = this.space(target - ends[line], lasts[line], null);
+			this.append(tail.text(), this.spaceStyle(tail, lasts[line], null));
+			reach = Math.max(reach, ends[line] + tail.advance());
+		}
+		this.width = Math.max(1, Math.min(MAX_WIDTH, Math.max(reach, target) + PADDING));
+		if (this.texts.isEmpty()) {
+			return Component.empty();
+		}
+		if (this.texts.size() == 1) {
+			return Component.text(this.texts.get(0), this.styles.get(0));
+		}
+		TextComponent.Builder out = Component.text();
+		for (int i = 0; i < this.texts.size(); i++) {
+			out.append(Component.text(this.texts.get(i), this.styles.get(i)));
+		}
+		return out.build();
+	}
+
+	private DialogGlyph space(int delta, Style previous, Style next) {
+		if (delta == 0) {
+			return DialogGlyph.NONE;
+		}
+		for (Style style : new Style[] {previous, next}) {
+			if (style != null && style.font() != null && DialogFontUtil.exact(style.font(), delta)) {
+				return DialogFontUtil.run(style.font(), delta);
+			}
+		}
+		return DialogFontUtil.run(DialogFontUtil.BEST, delta);
+	}
+
+	private Style spaceStyle(DialogGlyph run, Style previous, Style next) {
+		for (Style style : new Style[] {previous, next}) {
+			if (style != null && run.font().equals(style.font())) {
+				return style.clickEvent(null).hoverEvent(null);
+			}
+		}
+		return Style.style().font(run.font()).build();
+	}
+
+	private void append(String text, Style style) {
+		if (text.isEmpty()) {
+			return;
+		}
+		int last = this.texts.size() - 1;
+		if (last >= 0 && this.styles.get(last).equals(style)) {
+			this.texts.set(last, this.texts.get(last) + text);
+			return;
+		}
+		this.texts.add(text);
+		this.styles.add(style);
+	}
+}

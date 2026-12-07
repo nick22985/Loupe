@@ -8,6 +8,8 @@ import java.util.List;
 public interface ResourceService {
 	String read(String id);
 
+	List<String> readAll(String id);
+
 	List<String> list(String folder);
 
 	String pack(String id);

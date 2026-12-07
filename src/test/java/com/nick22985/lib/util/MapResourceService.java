@@ -21,6 +21,12 @@ final class MapResourceService implements ResourceService {
 	}
 
 	@Override
+	public List<String> readAll(String id) {
+		String file = this.files.get(id);
+		return file == null ? List.of() : List.of(file);
+	}
+
+	@Override
 	public List<String> list(String folder) {
 		List<String> out = new ArrayList<>();
 		for (String id : this.files.keySet()) {

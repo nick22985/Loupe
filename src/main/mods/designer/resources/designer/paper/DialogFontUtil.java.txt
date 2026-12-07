@@ -1,0 +1,163 @@
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextDecoration;
+
+public final class DialogFontUtil {
+	public static final Key DEFAULT = Key.key("minecraft:default");
+	public static final Key BEST = Key.key(%BEST%);
+	public static final boolean LAYERED = %LAYERED%;
+	private static final int MISSING = 6;
+	private static final Map<Key, Map<Integer, Integer>> WIDTHS = new HashMap<>();
+	private static final Map<Key, TreeMap<Integer, Integer>> SPACES = new HashMap<>();
+	private static final Map<Key, Map<Integer, DialogGlyph>> RUNS = new HashMap<>();
+
+	static {
+%TABLES%
+	}
+
+	private DialogFontUtil() {
+	}
+
+	private static void widths(String font, String characters, int... widths) {
+		Map<Integer, Integer> table = WIDTHS.computeIfAbsent(Key.key(font), key -> new HashMap<>());
+		int index = 0;
+		int at = 0;
+		while (at < characters.length() && index < widths.length) {
+			int codepoint = characters.codePointAt(at);
+			table.put(codepoint, widths[index++]);
+			at += Character.charCount(codepoint);
+		}
+	}
+
+	private static void spaces(String font, int... pairs) {
+		TreeMap<Integer, Integer> set = SPACES.computeIfAbsent(Key.key(font), key -> new TreeMap<>());
+		for (int i = 0; i + 1 < pairs.length; i += 2) {
+			set.putIfAbsent(pairs[i], pairs[i + 1]);
+		}
+	}
+
+	public static Key font(Style style) {
+		return style.font() == null ? DEFAULT : style.font();
+	}
+
+	public static int width(String text, Style style) {
+		int width = 0;
+		int at = 0;
+		while (at < text.length()) {
+			int codepoint = text.codePointAt(at);
+			width += DialogFontUtil.width(codepoint, style);
+			at += Character.charCount(codepoint);
+		}
+		return width;
+	}
+
+	private static int width(int codepoint, Style style) {
+		Key font = DialogFontUtil.font(style);
+		Integer width = WIDTHS.getOrDefault(font, Map.of()).get(codepoint);
+		int out = width == null ? MISSING : width;
+		boolean space = codepoint == ' ' || SPACES.getOrDefault(font, new TreeMap<>()).containsValue(codepoint);
+		if (!space && style.decoration(TextDecoration.BOLD) == TextDecoration.State.TRUE) {
+			out++;
+		}
+		return out;
+	}
+
+	public static List<String> wrap(String text, Style style, int max) {
+		List<String> lines = new ArrayList<>();
+		String rest = text;
+		while (true) {
+			int split = DialogFontUtil.split(rest, style, max);
+			if (split >= rest.length()) {
+				lines.add(rest);
+				return lines;
+			}
+			lines.add(rest.substring(0, split));
+			char at = rest.charAt(split);
+			rest = rest.substring(at == ' ' || at == '\n' ? split + 1 : split);
+		}
+	}
+
+	private static int split(String text, Style style, int max) {
+		int width = 0;
+		int space = -1;
+		boolean drawn = false;
+		int at = 0;
+		while (at < text.length()) {
+			int codepoint = text.codePointAt(at);
+			if (codepoint == '\n') {
+				return at;
+			}
+			if (codepoint == ' ') {
+				space = at;
+			}
+			int advance = DialogFontUtil.width(codepoint, style);
+			width += advance;
+			if (drawn && width > max) {
+				return space != -1 ? space : at;
+			}
+			drawn |= advance != 0;
+			at += Character.charCount(codepoint);
+		}
+		return text.length();
+	}
+
+	public static boolean exact(Key font, int delta) {
+		return DialogFontUtil.run(font, delta).advance() == delta;
+	}
+
+	public static DialogGlyph run(Key font, int delta) {
+		TreeMap<Integer, Integer> set = SPACES.get(font);
+		if (delta == 0 || set == null || set.isEmpty()) {
+			return DialogGlyph.NONE;
+		}
+		return RUNS.computeIfAbsent(font, key -> new HashMap<>()).computeIfAbsent(delta, key -> DialogFontUtil.search(font, set, key));
+	}
+
+	private static DialogGlyph search(Key font, TreeMap<Integer, Integer> set, int delta) {
+		int reach = Math.max(Math.abs(set.firstKey()), Math.abs(set.lastKey()));
+		int low = Math.min(0, delta) - reach;
+		int high = Math.max(0, delta) + reach;
+		int span = high - low + 1;
+		int[] from = new int[span];
+		int[] via = new int[span];
+		boolean[] seen = new boolean[span];
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		seen[-low] = true;
+		queue.add(0);
+		int best = 0;
+		while (!queue.isEmpty()) {
+			int state = queue.poll();
+			if (Math.abs(delta - state) < Math.abs(delta - best)) {
+				best = state;
+			}
+			if (state == delta) {
+				break;
+			}
+			for (int advance : set.keySet()) {
+				int next = state + advance;
+				if (next < low || next > high || seen[next - low]) {
+					continue;
+				}
+				seen[next - low] = true;
+				from[next - low] = state;
+				via[next - low] = advance;
+				queue.add(next);
+			}
+		}
+		StringBuilder back = new StringBuilder();
+		StringBuilder forward = new StringBuilder();
+		int state = best;
+		while (state != 0) {
+			int advance = via[state - low];
+			(advance < 0 ? back : forward).appendCodePoint(set.get(advance));
+			state = from[state - low];
+		}
+		return new DialogGlyph(back.append(forward).toString(), font, best);
+	}
+}

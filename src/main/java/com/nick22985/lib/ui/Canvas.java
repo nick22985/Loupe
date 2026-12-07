@@ -48,6 +48,10 @@ public interface Canvas extends TextMetrics {
 
 	void popOffset();
 
+	void pushScale(int x, int y, float scale);
+
+	void popScale();
+
 	void nextLayer();
 
 	default void item(GameItem item, int x, int y) {

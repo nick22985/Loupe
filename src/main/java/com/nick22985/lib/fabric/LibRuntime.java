@@ -12,6 +12,7 @@ import com.nick22985.lib.module.Module;
 import com.nick22985.lib.module.ModuleSource;
 import com.nick22985.lib.net.NetService;
 import com.nick22985.lib.platform.ClientPlatform;
+import com.nick22985.lib.platform.DialogLog;
 import com.nick22985.lib.platform.PickListener;
 import com.nick22985.lib.platform.PlayerInfo;
 import com.nick22985.lib.ui.tool.ToolCommand;
@@ -54,6 +55,7 @@ public final class LibRuntime {
 	private final NetService net = new NetService(this.transport, this.log.child("net"));
 	private final SlotGuard slots = new SlotGuard(this.hooks);
 	private final PacketTap tap = new PacketTap();
+	private final DialogLog dialogLog = new DialogLog();
 	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
@@ -101,6 +103,10 @@ public final class LibRuntime {
 
 	public PacketTap tap() {
 		return this.tap;
+	}
+
+	public DialogLog dialogLog() {
+		return this.dialogLog;
 	}
 
 	public Kernel kernel() {

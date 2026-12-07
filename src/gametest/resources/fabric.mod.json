@@ -27,7 +27,8 @@
       "com.nick22985.lib.gametest.ForensicsExtrasGameTest",
       "com.nick22985.lib.gametest.ForensicsTimelineGameTest",
       "com.nick22985.lib.gametest.BuilderCuiGameTest",
-      "com.nick22985.lib.gametest.PacketToolsGameTest"
+      "com.nick22985.lib.gametest.PacketToolsGameTest",
+      "com.nick22985.lib.gametest.DesignerGameTest"
     ]
   },
   "depends": {
@@ -35,6 +36,7 @@
     "nbteditor": "*",
     "forensics": "*",
     "builder": "*",
-    "packettools": "*"
+    "packettools": "*",
+    "designer": "*"
   }
 }

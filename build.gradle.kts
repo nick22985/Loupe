@@ -261,6 +261,7 @@ tasks {
 			if (sc.current.parsed >= "1.20.5") add("CustomPayloadCodecMixin")
 			else if (sc.current.parsed >= "1.20.2") add("CustomPayloadPacketMixin")
 			if (sc.current.parsed >= "1.21.4") add("PickBlockMixin")
+			if (sc.current.parsed >= "1.21.6") add("DialogCaptureMixin")
 			if (sc.current.parsed < "1.19") add("GuiChatMixin")
 			else if (sc.current.parsed < "1.19.3") add("ChatListenerMixin")
 		}

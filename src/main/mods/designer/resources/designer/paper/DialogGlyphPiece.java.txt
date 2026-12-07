@@ -1,0 +1,160 @@
+import java.util.ArrayList;
+import java.util.List;
+import net.kyori.adventure.text.format.Style;
+
+public final class DialogGlyphPiece {
+	public static final int GLYPH = 0;
+	public static final int TEXT = 1;
+	public static final int STRETCH = 2;
+	public static final int LEFT = 0;
+	public static final int CENTER = 1;
+	public static final int RIGHT = 2;
+
+	private final int kind;
+	private final String text;
+	private final DialogGlyph glyph;
+	private final Style style;
+	private int x;
+	private int line;
+	private int anchor = LEFT;
+	private int offset;
+	private int wrap;
+	private DialogGlyph capLeft = DialogGlyph.NONE;
+	private DialogGlyph capRight = DialogGlyph.NONE;
+	private int span;
+	private int pad = 3;
+	private final List<DialogGlyphPiece> label = new ArrayList<>();
+	private boolean extend;
+
+	private DialogGlyphPiece(int kind, String text, DialogGlyph glyph, Style style, int x) {
+		this.kind = kind;
+		this.text = text;
+		this.glyph = glyph;
+		this.style = style;
+		this.x = x;
+	}
+
+	public static DialogGlyphPiece glyph(DialogGlyph glyph, Style style, int x) {
+		return new DialogGlyphPiece(GLYPH, glyph.text(), glyph, style, x);
+	}
+
+	public static DialogGlyphPiece text(String text, Style style, int x) {
+		return new DialogGlyphPiece(TEXT, text, DialogGlyph.NONE, style, x);
+	}
+
+	public static DialogGlyphPiece stretch(DialogGlyph fill, Style style, int x) {
+		return new DialogGlyphPiece(STRETCH, fill.text(), fill, style, x);
+	}
+
+	public DialogGlyphPiece anchor(int anchor, int offset) {
+		this.anchor = anchor;
+		this.offset = offset;
+		return this;
+	}
+
+	public DialogGlyphPiece wrap(int wrap) {
+		this.wrap = Math.max(0, wrap);
+		return this;
+	}
+
+	public DialogGlyphPiece caps(DialogGlyph left, DialogGlyph right) {
+		this.capLeft = left;
+		this.capRight = right;
+		return this;
+	}
+
+	public DialogGlyphPiece span(int span, int pad) {
+		this.span = Math.max(0, span);
+		this.pad = Math.max(0, pad);
+		return this;
+	}
+
+	public DialogGlyphPiece label(String text, Style style) {
+		this.label.add(DialogGlyphPiece.text(text, style, 0));
+		return this;
+	}
+
+	public DialogGlyphPiece extend() {
+		this.extend = true;
+		return this;
+	}
+
+	public DialogGlyphPiece at(int x, int line) {
+		DialogGlyphPiece copy = new DialogGlyphPiece(this.kind, this.text, this.glyph, this.style, x);
+		copy.line = line;
+		copy.anchor = this.anchor;
+		copy.offset = this.offset;
+		copy.wrap = this.wrap;
+		copy.capLeft = this.capLeft;
+		copy.capRight = this.capRight;
+		copy.span = this.span;
+		copy.pad = this.pad;
+		copy.label.addAll(this.label);
+		copy.extend = this.extend;
+		return copy;
+	}
+
+	public int kind() {
+		return this.kind;
+	}
+
+	public String text() {
+		return this.text;
+	}
+
+	public DialogGlyph glyph() {
+		return this.glyph;
+	}
+
+	public Style style() {
+		return this.style;
+	}
+
+	public int x() {
+		return this.x;
+	}
+
+	public void x(int x) {
+		this.x = x;
+	}
+
+	public int line() {
+		return this.line;
+	}
+
+	public int anchor() {
+		return this.anchor;
+	}
+
+	public int offset() {
+		return this.offset;
+	}
+
+	public int wrap() {
+		return this.wrap;
+	}
+
+	public DialogGlyph capLeft() {
+		return this.capLeft;
+	}
+
+	public DialogGlyph capRight() {
+		return this.capRight;
+	}
+
+	public int span() {
+		return this.span;
+	}
+
+	public int pad() {
+		return this.pad;
+	}
+
+	public List<DialogGlyphPiece> label() {
+		return this.label;
+	}
+
+	public boolean extended() {
+		return this.extend;
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "providers": [
+    {
+      "type": "reference",
+      "id": "loupe_glyph:space"
+    },
+    {
+      "type": "bitmap",
+      "file": "loupe_glyph:font/icons.png",
+      "ascent": 12,
+      "height": 16,
+      "chars": [
+        "\ue000\ue001\ue002\ue003"
+      ]
+    }
+  ]
+}

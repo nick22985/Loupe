@@ -1,0 +1,9 @@
+import net.kyori.adventure.key.Key;
+
+public record DialogGlyph(String text, Key font, int advance) {
+	public static final DialogGlyph NONE = new DialogGlyph("", Key.key("minecraft:default"), 0);
+
+	public int visual() {
+		return this.text.isEmpty() ? 0 : Math.max(1, this.advance - 1);
+	}
+}

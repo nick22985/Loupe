@@ -47,6 +47,34 @@ public final class FabricResourceService implements ResourceService {
 	}
 
 	@Override
+	public List<String> readAll(String id) {
+		Identifier location = McIdUtil.tryParse(id);
+		List<String> out = new ArrayList<>();
+		if (location == null) {
+			return out;
+		}
+		ResourceManager manager = Minecraft.getInstance().getResourceManager();
+		//? if >=1.19 {
+		for (Resource resource : manager.getResourceStack(location)) {
+			try (InputStream in = resource.open()) {
+				out.add(0, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+			} catch (IOException ignored) {
+			}
+		}
+		//?} else {
+		/*try {
+			for (Resource resource : manager.getResources(location)) {
+				try (resource; InputStream in = resource.getInputStream()) {
+					out.add(0, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+				}
+			}
+		} catch (IOException | RuntimeException ignored) {
+		}
+		*///?}
+		return out;
+	}
+
+	@Override
 	public List<String> list(String folder) {
 		ResourceManager manager = Minecraft.getInstance().getResourceManager();
 		List<String> out = new ArrayList<>();

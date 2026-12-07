@@ -38,4 +38,6 @@ public interface ClientPlatform {
 	ChannelService channels();
 
 	PacketService packets();
+
+	DialogService dialogs();
 }
