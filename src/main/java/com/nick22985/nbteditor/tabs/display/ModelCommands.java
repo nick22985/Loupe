@@ -22,6 +22,10 @@ public final class ModelCommands {
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, node, "itemmodels");
 	}
 
+	public void open() {
+		this.ctx.client().screens().open(new PackModelsScreen(this.ctx, null));
+	}
+
 	private void open(String query) {
 		CommandUtil.later(this.ctx, () -> this.ctx.client().screens().open(new PackModelsScreen(this.ctx, query)));
 	}

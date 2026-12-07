@@ -1,5 +1,6 @@
 {
   "module.name": "Editor",
+  "tool": "NBT Editor",
   "config.history_limit": "Undo history",
   "config.history_limit.desc": "How many edits each editor keeps for undo",
   "config.highlight_limit": "Highlighting limit",

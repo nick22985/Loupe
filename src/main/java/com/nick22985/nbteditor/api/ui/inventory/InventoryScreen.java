@@ -25,6 +25,7 @@ import com.nick22985.lib.ui.MouseInput;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.tool.ToolStrip;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.DrawUtil;
 import com.nick22985.lib.util.InventoryUtil;
@@ -130,6 +131,12 @@ public abstract class InventoryScreen extends UiScreen {
 	protected final void build() {
 		this.views.clear();
 		this.sideButtons.clear();
+		ToolStrip tools = ToolStrip.of(this);
+		int top = Theme.PAD;
+		if (tools != null) {
+			this.add(tools).place(this.width);
+			top += ToolStrip.HEIGHT;
+		}
 		int contentWidth = 0;
 		int y = LABEL_TOP;
 		List<int[]> offsets = new ArrayList<>();
@@ -157,7 +164,7 @@ public abstract class InventoryScreen extends UiScreen {
 			this.sideX = this.panelX + this.panelWidth + Theme.PAD;
 			sideWidth = Math.max(SIDE_MIN_WIDTH, Math.min(SIDE_WIDTH, this.width - Theme.PAD - this.sideX));
 		}
-		this.panelY = Math.max(Theme.PAD, (this.height - this.panelHeight) / 2);
+		this.panelY = Math.max(top, (this.height - this.panelHeight) / 2);
 		for (int i = 0; i < this.sections.size(); i++) {
 			SlotSection section = this.sections.get(i);
 			int[] offset = offsets.get(i);
@@ -170,7 +177,7 @@ public abstract class InventoryScreen extends UiScreen {
 			this.sideLines = side == null ? List.of() : this.host().wrap(side, sideWidth);
 			int textHeight = this.sideLines.isEmpty() ? 0 : this.sideLines.size() * 9 + SIDE_SPACING + 1;
 			int sideHeight = textHeight + this.sideButtons.size() * (Theme.BUTTON_HEIGHT + SIDE_SPACING) - SIDE_SPACING;
-			this.sideY = Math.max(Theme.PAD, this.panelY + (this.panelHeight - sideHeight) / 2);
+			this.sideY = Math.max(top, this.panelY + (this.panelHeight - sideHeight) / 2);
 			int buttonY = this.sideY + textHeight;
 			for (Widget button : this.sideButtons) {
 				button.bounds(this.sideX, buttonY, sideWidth, Theme.BUTTON_HEIGHT);

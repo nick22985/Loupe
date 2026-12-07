@@ -3,6 +3,7 @@ package com.nick22985.forensics.screens;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.lib.module.Module;
 import com.nick22985.lib.module.ModuleContext;
+import com.nick22985.lib.ui.tool.ToolTab;
 import java.util.List;
 
 /**
@@ -38,5 +39,6 @@ public final class ScreensModule implements Module {
 		ctx.register(ForensicsTab.REGISTRY, "settings", new SettingsTab(ctx, launcher), 900);
 		new ScreenCommands(ctx, launcher).register();
 		new ScreenKeys(ctx, launcher).register();
+		ctx.register(ToolTab.REGISTRY, "forensics", ToolTab.of(ctx.tr("screen.title"), ForensicsScreen.class, launcher::open), 300);
 	}
 }

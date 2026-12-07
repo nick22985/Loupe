@@ -1,6 +1,8 @@
 package com.nick22985.lib.ui;
 
 import com.nick22985.lib.text.Text;
+import com.nick22985.lib.ui.tool.ToolTab;
+import java.util.List;
 
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
@@ -33,4 +35,10 @@ public interface UiHost extends TextMetrics {
 	boolean hasTranslation(String key);
 
 	void toast(Text title, Text message);
+
+	List<ToolTab> tools();
+
+	ToolTab lastTool();
+
+	void switching(UiScreen from);
 }

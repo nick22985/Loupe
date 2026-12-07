@@ -60,6 +60,10 @@ public final class HeadCommands {
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, node, "headdb");
 	}
 
+	public void open() {
+		this.ctx.client().screens().open(new HeadDbScreen(this.ctx, this.database, null));
+	}
+
 	private void open(String query) {
 		CommandUtil.later(this.ctx, () -> this.ctx.client().screens().open(new HeadDbScreen(this.ctx, this.database, query)));
 	}

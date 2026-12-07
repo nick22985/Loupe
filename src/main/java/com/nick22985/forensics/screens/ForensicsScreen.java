@@ -209,7 +209,7 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 			Text next = undo.peek();
 			return List.of(next == null ? this.ctx.tr("undo.none") : this.ctx.tr("undo.next", next));
 		});
-		this.add(button).bounds(this.togglesLeft, Theme.PAD, width, Theme.BUTTON_HEIGHT);
+		this.add(button).bounds(this.togglesLeft, this.headerY, width, Theme.BUTTON_HEIGHT);
 		this.togglesLeft -= TOGGLE_GAP;
 		this.undo = button;
 		button.enabled(undo.size() > 0);
@@ -221,7 +221,7 @@ public final class ForensicsScreen extends PanelScreen implements TabHost {
 		this.togglesLeft -= width;
 		Button button = new Button(label, () -> set.accept(!state.getAsBoolean())).style(ButtonStyle.FLAT).selected(state.getAsBoolean());
 		button.tooltip(this.ctx.tr(key + ".desc"));
-		this.add(button).bounds(this.togglesLeft, Theme.PAD, width, Theme.BUTTON_HEIGHT);
+		this.add(button).bounds(this.togglesLeft, this.headerY, width, Theme.BUTTON_HEIGHT);
 		this.togglesLeft -= TOGGLE_GAP;
 		this.toggles.add(new ScreenToggle(button, state));
 	}

@@ -14,6 +14,7 @@ import com.nick22985.lib.net.NetService;
 import com.nick22985.lib.platform.ClientPlatform;
 import com.nick22985.lib.platform.PickListener;
 import com.nick22985.lib.platform.PlayerInfo;
+import com.nick22985.lib.ui.tool.ToolCommand;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -186,6 +187,7 @@ public final class LibRuntime {
 		config.load();
 		this.kernel = new Kernel(platform, config, this.hooks, this.net);
 		this.kernel.start(this.discover());
+		new ToolCommand(this.kernel).register();
 	}
 
 	public void stop() {

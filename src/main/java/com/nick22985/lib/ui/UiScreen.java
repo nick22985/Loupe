@@ -92,6 +92,10 @@ public abstract class UiScreen extends WidgetGroup {
 		}
 	}
 
+	public void leave(Runnable then) {
+		then.run();
+	}
+
 	public void onRemoved() {
 	}
 

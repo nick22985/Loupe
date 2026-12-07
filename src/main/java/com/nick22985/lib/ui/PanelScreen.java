@@ -1,6 +1,7 @@
 package com.nick22985.lib.ui;
 
 import com.nick22985.lib.text.Text;
+import com.nick22985.lib.ui.tool.ToolStrip;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.DrawUtil;
 import com.nick22985.lib.util.WidgetSizeUtil;
@@ -14,6 +15,7 @@ public abstract class PanelScreen extends UiScreen {
 	protected int bodyWidth;
 	protected int bodyHeight;
 	protected int footerY;
+	protected int headerY;
 	private int footerRight;
 
 	protected PanelScreen(Text title) {
@@ -22,8 +24,14 @@ public abstract class PanelScreen extends UiScreen {
 
 	@Override
 	protected final void build() {
+		ToolStrip tools = ToolStrip.of(this);
+		this.headerY = Theme.PAD;
+		if (tools != null) {
+			this.add(tools).place(this.width);
+			this.headerY += ToolStrip.HEIGHT;
+		}
 		this.bodyX = Theme.PAD;
-		this.bodyY = Theme.PAD + Theme.FIELD_HEIGHT + Theme.GAP + 2 + Theme.GAP;
+		this.bodyY = this.headerY + Theme.FIELD_HEIGHT + Theme.GAP + 2 + Theme.GAP;
 		this.bodyWidth = this.width - Theme.PAD * 2;
 		this.footerY = this.height - Theme.PAD_BOTTOM - Theme.BUTTON_HEIGHT;
 		this.bodyHeight = this.footerY - Theme.GAP - 2 - Theme.GAP - this.bodyY;
@@ -60,13 +68,13 @@ public abstract class PanelScreen extends UiScreen {
 
 	@Override
 	protected void renderBackground(Canvas canvas, int mouseX, int mouseY, float delta) {
-		DrawUtil.text(canvas, this.title(), Theme.PAD + 1, Theme.PAD + 4, Theme.TEXT);
+		DrawUtil.text(canvas, this.title(), Theme.PAD + 1, this.headerY + 4, Theme.TEXT);
 		Text subtitle = this.subtitle();
 		if (subtitle != null) {
 			int subtitleX = Theme.PAD + 1 + canvas.textWidth(this.title()) + 8;
-			DrawUtil.textClipped(canvas, subtitle, subtitleX, Theme.PAD + 4, this.headerRight() - subtitleX, Theme.FAINT);
+			DrawUtil.textClipped(canvas, subtitle, subtitleX, this.headerY + 4, this.headerRight() - subtitleX, Theme.FAINT);
 		}
-		DrawUtil.separator(canvas, 0, Theme.PAD + Theme.FIELD_HEIGHT + Theme.GAP, this.width);
+		DrawUtil.separator(canvas, 0, this.headerY + Theme.FIELD_HEIGHT + Theme.GAP, this.width);
 		DrawUtil.separator(canvas, 0, this.footerY - Theme.GAP - 2, this.width);
 		this.renderPanelBackground(canvas, mouseX, mouseY, delta);
 	}

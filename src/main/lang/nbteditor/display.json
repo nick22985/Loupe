@@ -67,6 +67,7 @@
   "browse.none": "No models match your search.",
   "browse.page": "%s models, page %s of %s",
   "models.title": "Resource pack models",
+  "models.tool": "Models",
   "models.reload": "Reload",
   "models.reload.hint": "Reads the models from your resource packs again",
   "models.empty": "No models found",

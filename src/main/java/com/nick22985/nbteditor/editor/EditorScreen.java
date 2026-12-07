@@ -20,6 +20,7 @@ import com.nick22985.lib.ui.KeyInput;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.tool.ToolStrip;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.ItemSlot;
 import com.nick22985.lib.ui.widget.MenuOption;
@@ -76,6 +77,7 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 	private int statusColor;
 	private long statusUntil;
 	private boolean closing;
+	private int top;
 
 	public EditorScreen(EditorSession session, List<EditorTab> tabs, String tab, ModuleContext ctx) {
 		super(session.target().displayName());
@@ -169,7 +171,13 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 		EditorTab current = this.currentTab(visible);
 		this.tab = current == null ? null : current.id();
 		this.pane = current == null ? null : this.panes.computeIfAbsent(current.id(), id -> current.create(this.session));
-		int tabsY = Theme.PAD + Theme.SLOT + Theme.GAP;
+		ToolStrip tools = ToolStrip.of(this);
+		this.top = Theme.PAD;
+		if (tools != null) {
+			this.add(tools).place(this.width);
+			this.top += ToolStrip.HEIGHT;
+		}
+		int tabsY = this.top + Theme.SLOT + Theme.GAP;
 		this.bodyX = Theme.PAD;
 		this.bodyY = tabsY + TabBar.HEIGHT + 2 + Theme.GAP;
 		this.bodyWidth = this.width - Theme.PAD * 2;
@@ -196,11 +204,11 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 		this.saveButton = null;
 		if (this.session.writable()) {
 			this.saveButton = this.add(new Button(this.ctx.tr("save"), () -> this.requestSave()));
-			this.saveButton.bounds(saveX, Theme.PAD + 1, this.saveWidth(), Theme.BUTTON_HEIGHT);
+			this.saveButton.bounds(saveX, this.top + 1, this.saveWidth(), Theme.BUTTON_HEIGHT);
 		}
 		if (this.session.target().can(TargetCapability.PREVIEW_ITEM)) {
 			ItemSlot slot = this.add(new ItemSlot(this.session::previewItem));
-			slot.bounds(Theme.PAD, Theme.PAD, Theme.SLOT, Theme.SLOT);
+			slot.bounds(Theme.PAD, this.top, Theme.SLOT, Theme.SLOT);
 		}
 		if (!this.session.isItem()) {
 			return;
@@ -210,7 +218,7 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 		int available = fieldsRight - fieldsX;
 		int nameWidth = (int) (available * 0.54);
 		int idWidth = available - nameWidth - COUNT_WIDTH - Theme.GAP * 2;
-		int fieldY = Theme.PAD + 1;
+		int fieldY = this.top + 1;
 		TextSyntax syntax = this.ctx.services().find(TextSyntax.class).orElse(LegacyTextSyntax.INSTANCE);
 		this.nameField = this.add(new RichTextField(false));
 		this.nameField.defaults(Style.EMPTY.withItalic(true));
@@ -420,24 +428,36 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 	}
 
 	private void confirmClose() {
+		this.confirmLeave(this::close);
+	}
+
+	private void confirmLeave(Runnable then) {
 		ModalPanel panel = new ModalPanel(this.ctx.tr("close.title")).warn(Theme.GOLD).message(this.ctx.tr("close.message"));
 		panel.closingAction(Text.translatable("gui.cancel"), null);
 		panel.dangerAction(this.ctx.tr("close.discard"), () -> {
 			panel.close();
-			this.forceClose();
+			this.closing = true;
+			then.run();
 		});
 		if (this.session.writable()) {
 			panel.defaultAction(panel.action(this.ctx.tr("close.save"), () -> {
 				panel.close();
-				this.requestSave(this::forceClose);
+				this.requestSave(() -> {
+					this.closing = true;
+					then.run();
+				});
 			}));
 		}
 		this.openOverlay(panel);
 	}
 
-	private void forceClose() {
-		this.closing = true;
-		this.close();
+	@Override
+	public void leave(Runnable then) {
+		if (this.closeOnEscape()) {
+			then.run();
+		} else {
+			this.confirmLeave(then);
+		}
 	}
 
 	@Override
@@ -489,11 +509,11 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 		boolean slot = this.session.target().can(TargetCapability.PREVIEW_ITEM);
 		if (!this.session.isItem()) {
 			int titleX = Theme.PAD + 1 + (slot ? Theme.SLOT + Theme.GAP : 0);
-			int titleWidth = DrawUtil.textClipped(canvas, this.title(), titleX, Theme.PAD + 5, saveX - titleX - 80, Theme.TEXT);
+			int titleWidth = DrawUtil.textClipped(canvas, this.title(), titleX, this.top + 5, saveX - titleX - 80, Theme.TEXT);
 			Text source = this.session.target().source();
 			if (source != null && !source.isEmpty()) {
 				int sourceX = titleX + titleWidth + 8;
-				DrawUtil.textClipped(canvas, source, sourceX, Theme.PAD + 5, saveX - Theme.GAP - 60 - sourceX, Theme.FAINT);
+				DrawUtil.textClipped(canvas, source, sourceX, this.top + 5, saveX - Theme.GAP - 60 - sourceX, Theme.FAINT);
 			}
 		}
 		Text state = null;
@@ -509,9 +529,9 @@ public final class EditorScreen extends UiScreen implements EditorFrame {
 		}
 		if (state != null) {
 			int stateRight = this.session.writable() ? saveX - Theme.GAP : this.width - Theme.PAD;
-			DrawUtil.text(canvas, state, stateRight - canvas.textWidth(state), Theme.PAD + 5, stateColor);
+			DrawUtil.text(canvas, state, stateRight - canvas.textWidth(state), this.top + 5, stateColor);
 		}
-		int tabsY = Theme.PAD + Theme.SLOT + Theme.GAP;
+		int tabsY = this.top + Theme.SLOT + Theme.GAP;
 		DrawUtil.separator(canvas, 0, tabsY + TabBar.HEIGHT, this.width);
 		DrawUtil.separator(canvas, 0, this.footerY - Theme.GAP - 2, this.width);
 		if (this.pane != null && this.pane.hasSide() && this.pane.showsPreview()) {

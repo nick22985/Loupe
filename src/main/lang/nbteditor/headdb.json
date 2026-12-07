@@ -4,6 +4,7 @@
   "config.refresh_hours.desc": "How long downloaded heads are kept before they're downloaded again",
   "command.hdb": "Opens the head database, or gives you a shulker box of heads from a category",
   "title": "Head Database",
+  "tool": "Heads",
   "inventory": "Inventory",
   "search": "Search heads or tag:…",
   "category": "Category: %s",

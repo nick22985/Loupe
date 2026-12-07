@@ -1,5 +1,6 @@
 {
   "name": "NBT Editor",
+  "tools.unknown": "There's no tool called %s. Try one of: %s",
   "ui.modal.keys": "Enter to confirm, Esc to cancel",
   "ui.number.invalid": "Not a number",
   "ui.number.range": "Must be between %s and %s",
