@@ -258,6 +258,15 @@ tasks {
 			add("ChatScreenInputMixin")
 			add("ConnectionMixin")
 			add("OptionsAccessor")
+			add("ResourceReloadMixin")
+			add("ProfiledReloadMixin")
+			add("ProfiledStateAccessor")
+			add("MinecraftFrameMixin")
+			if (sc.current.parsed >= "1.19.3") add("SpriteLoaderMixin")
+			else {
+				add("TextureAtlasStitchMixin")
+				add("AtlasPreparationsAccessor")
+			}
 			if (sc.current.parsed >= "1.20.5") add("CustomPayloadCodecMixin")
 			else if (sc.current.parsed >= "1.20.2") add("CustomPayloadPacketMixin")
 			if (sc.current.parsed >= "1.21.4") add("PickBlockMixin")

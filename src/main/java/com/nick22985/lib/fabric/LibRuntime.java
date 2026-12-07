@@ -1,6 +1,7 @@
 package com.nick22985.lib.fabric;
 
 import com.nick22985.lib.config.ConfigStore;
+import com.nick22985.lib.fabric.client.ReloadTracker;
 import com.nick22985.lib.fabric.slot.SlotGuard;
 import com.nick22985.lib.fabric.net.FabricTransport;
 import com.nick22985.lib.fabric.net.PacketTap;
@@ -15,6 +16,7 @@ import com.nick22985.lib.platform.ClientPlatform;
 import com.nick22985.lib.platform.DialogLog;
 import com.nick22985.lib.platform.PickListener;
 import com.nick22985.lib.platform.PlayerInfo;
+import com.nick22985.lib.platform.ReloadLog;
 import com.nick22985.lib.ui.tool.ToolCommand;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -56,6 +58,8 @@ public final class LibRuntime {
 	private final SlotGuard slots = new SlotGuard(this.hooks);
 	private final PacketTap tap = new PacketTap();
 	private final DialogLog dialogLog = new DialogLog();
+	private final ReloadLog reloadLog = new ReloadLog();
+	private final ReloadTracker reloads = new ReloadTracker(this.reloadLog);
 	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
@@ -107,6 +111,14 @@ public final class LibRuntime {
 
 	public DialogLog dialogLog() {
 		return this.dialogLog;
+	}
+
+	public ReloadLog reloadLog() {
+		return this.reloadLog;
+	}
+
+	public ReloadTracker reloads() {
+		return this.reloads;
 	}
 
 	public Kernel kernel() {

@@ -13,6 +13,7 @@ import com.nick22985.lib.platform.DataFixService;
 import com.nick22985.lib.platform.DialogService;
 import com.nick22985.lib.platform.ItemService;
 import com.nick22985.lib.platform.NbtCompletionService;
+import com.nick22985.lib.platform.PackService;
 import com.nick22985.lib.platform.PlayerService;
 import com.nick22985.lib.platform.RegistryService;
 import com.nick22985.lib.platform.ResourceService;
@@ -44,6 +45,7 @@ public final class FabricClientPlatform implements ClientPlatform {
 	private final ChannelService channels = new FabricChannelService();
 	private final PacketService packets = new FabricPacketService();
 	private final DialogService dialogs = new FabricDialogService();
+	private final PackService packs = new FabricPackService();
 
 	public McUiHost host() {
 		return this.host;
@@ -132,5 +134,10 @@ public final class FabricClientPlatform implements ClientPlatform {
 	@Override
 	public DialogService dialogs() {
 		return this.dialogs;
+	}
+
+	@Override
+	public PackService packs() {
+		return this.packs;
 	}
 }

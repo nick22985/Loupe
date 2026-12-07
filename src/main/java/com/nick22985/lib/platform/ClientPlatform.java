@@ -40,4 +40,6 @@ public interface ClientPlatform {
 	PacketService packets();
 
 	DialogService dialogs();
+
+	PackService packs();
 }
