@@ -21,7 +21,7 @@ public final class ContainerCommands {
 	}
 
 	public void register() {
-		CommandUtil.contribute(this.ctx, CommandContribution.ROOT, CommandNode.literal("open").executes(context -> this.open(TargetCommandUtil.heldOrTargeted(this.ctx))).then(CommandNode.literal("echest").executes(context -> CommandUtil.later(this.ctx, this.opener::openEnderChest))), "o");
+		CommandUtil.contribute(this.ctx, CommandContribution.ROOT, CommandNode.literal("open").executes(context -> this.open(TargetCommandUtil.heldOrTargeted(this.ctx))).then(CommandNode.literal("echest").executes(context -> CommandUtil.later(this.ctx, this.opener::openEnderChest))));
 	}
 
 	private void open(Target target) throws CommandException {

@@ -57,7 +57,7 @@ public final class HeadCommands {
 					.then(CommandNode.literal("search").then(CommandNode.argument("query", ArgSpec.greedy()).executes(context -> this.all(context, context.string("query")))))))
 			.then(CommandNode.literal("update").executes(this::update))
 			.then(CommandNode.argument("query", ArgSpec.greedy()).executes(context -> this.open(context.string("query"))));
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, node, "headdb");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, node);
 	}
 
 	public void open() {

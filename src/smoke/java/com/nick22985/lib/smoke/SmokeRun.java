@@ -51,7 +51,7 @@ public class SmokeRun implements Runnable {
 	private static final String[][] SCREENS = {
 		{"clientchest 2", "ClientChestScreen"}, {"get lostitem", "LostItemScreen"}, {"nbt import", "ImportScreen"},
 		{"nbt file", "FileBrowserScreen"}, {"nbt self", "EditorScreen"}, {"nbt gamerules", "EditorScreen"},
-		{"nbt storage smoke:test", "EditorScreen"}, {"nbt config", "SettingsScreen"}
+		{"nbt storage smoke:test", "EditorScreen"}, {"loupe", "SettingsScreen"}
 	};
 
 	private final SmokeContext context;

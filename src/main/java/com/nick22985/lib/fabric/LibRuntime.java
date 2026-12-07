@@ -17,6 +17,7 @@ import com.nick22985.lib.platform.DialogLog;
 import com.nick22985.lib.platform.PickListener;
 import com.nick22985.lib.platform.PlayerInfo;
 import com.nick22985.lib.platform.ReloadLog;
+import com.nick22985.lib.ui.settings.SettingsCommand;
 import com.nick22985.lib.ui.tool.ToolCommand;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -205,6 +206,7 @@ public final class LibRuntime {
 		config.load();
 		this.kernel = new Kernel(platform, config, this.hooks, this.net);
 		this.kernel.start(this.discover());
+		new SettingsCommand(this.kernel).register();
 		new ToolCommand(this.kernel).register();
 	}
 

@@ -21,13 +21,13 @@ You don't need a separate lib jar. Every mod is built for 1.17.1, 1.18.2, 1.19.2
 
 ## Switching between tools
 
-Each tool screen has a row of tabs along the top. Depending on which mods you have, that's NBT Editor, Heads, Models, Packets, Channels, Packs, Forensics and Designer. Click one to jump straight to it. Tabs that don't fit on a narrow window go under More at the right end. If the editor has unsaved changes, it asks before leaving. The NBT Editor tab is greyed out when you aren't holding an item or looking at a block or entity, since there'd be nothing to edit.
+Each tool screen has a row of tabs along the top. Depending on which mods you have, that's NBT Editor, Heads, Models, Packets, Channels, Packs, Forensics and Designer, with Settings at the end. Click one to jump straight to it. Tabs that don't fit on a narrow window go under More at the right end. If the editor has unsaved changes, it asks before leaving. The NBT Editor tab is greyed out when you aren't holding an item or looking at a block or entity, since there'd be nothing to edit.
 
 From chat, `/tools` reopens whatever you used last and `/tools <tool>` opens a specific one.
 
 ## Settings
 
-Every mod's settings live in one place. Open them with `/nbt config` or from Mod Menu. The search box at the top finds a setting in any tab. Each module with settings gets its own tab.
+Every mod's settings live in one place. Open them with `/loupe`, from the Settings tab on any tool screen, or from Mod Menu. The search box at the top finds a setting in any tab. Each module with settings gets its own tab.
 
 Every feature is a module, and the Modules tab turns any of them off.
 

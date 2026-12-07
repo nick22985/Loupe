@@ -36,7 +36,7 @@ public final class EnchantmentCommands {
 				.then(this.level(cap, false, true)))
 			.then(this.all(cap, false))
 			.then(this.level(cap, false, false));
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node, "m");
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node);
 	}
 
 	private CommandNode all(int cap, boolean cursed) {

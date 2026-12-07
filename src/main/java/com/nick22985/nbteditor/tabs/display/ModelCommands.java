@@ -19,7 +19,7 @@ public final class ModelCommands {
 	public void register() {
 		CommandNode node = CommandNode.literal("models").executes(context -> this.open(null))
 			.then(CommandNode.argument("query", ArgSpec.greedy()).executes(context -> this.open(context.string("query"))));
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, node, "itemmodels");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, node);
 	}
 
 	public void open() {

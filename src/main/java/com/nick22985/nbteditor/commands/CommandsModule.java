@@ -27,6 +27,6 @@ public final class CommandsModule implements Module {
 	@Override
 	public void ready(ModuleContext ctx) {
 		new FactoryCommands(ctx).register();
-		new CommandTree(ctx, new CommandsSettings(ctx), new HelpPrinter(ctx)).build();
+		new CommandTree(ctx, new HelpPrinter(ctx)).build();
 	}
 }

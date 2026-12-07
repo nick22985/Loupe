@@ -26,7 +26,7 @@ public final class AttributeCommands {
 	public void register() {
 		CommandNode node = CommandNode.literal(AttributesTab.ID).executes(context -> TargetCommandUtil.openEditor(this.ctx, TargetCommandUtil.heldOrTargeted(this.ctx), AttributesTab.ID))
 			.then(CommandNode.literal("newuuids").executes(this::newIds));
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node, "a");
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node);
 	}
 
 	private void newIds(CommandContext context) throws CommandException {

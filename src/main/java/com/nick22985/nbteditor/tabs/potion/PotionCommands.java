@@ -44,9 +44,9 @@ public final class PotionCommands {
 
 	public void register() {
 		ArgSpec effects = ArgSpec.greedy().suggest(this::suggestEffects);
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("potion").then(CommandNode.argument("type", ArgSpec.choice(List.copyOf(this.types.keySet()))).executes(this::potion).then(CommandNode.argument("effects", effects).executes(this::potion))), "p");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("potion").then(CommandNode.argument("type", ArgSpec.choice(List.copyOf(this.types.keySet()))).executes(this::potion).then(CommandNode.argument("effects", effects).executes(this::potion))));
 		ArgSpec effect = ArgSpec.id().suggest(() -> this.ctx.client().registries().ids(RegistryService.MOB_EFFECT));
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("soup").then(CommandNode.argument("effect", effect).executes(this::soup).then(CommandNode.argument("duration", ArgSpec.integer(0, Integer.MAX_VALUE / 20)).executes(this::soup))), "stew");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("soup").then(CommandNode.argument("effect", effect).executes(this::soup).then(CommandNode.argument("duration", ArgSpec.integer(0, Integer.MAX_VALUE / 20)).executes(this::soup))));
 	}
 
 	private GameVersion version() {

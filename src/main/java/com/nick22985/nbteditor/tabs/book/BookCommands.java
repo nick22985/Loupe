@@ -32,7 +32,7 @@ public final class BookCommands {
 		CommandNode node = CommandNode.literal(BookTab.ID).executes(context -> TargetCommandUtil.openEditor(this.ctx, TargetCommandUtil.heldOrTargeted(this.ctx), BookTab.ID))
 			.then(CommandNode.literal("new").executes(this::create))
 			.then(CommandNode.literal("make_writable").executes(this::makeWritable));
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node, "b");
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node);
 	}
 
 	private void create(CommandContext context) throws CommandException {

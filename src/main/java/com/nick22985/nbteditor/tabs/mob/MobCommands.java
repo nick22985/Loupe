@@ -22,7 +22,7 @@ public final class MobCommands {
 
 	public void register() {
 		CommandNode node = CommandNode.literal("mob").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.target(), MobTab.ID));
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node, "mo");
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node);
 	}
 
 	private Target target() throws CommandException {

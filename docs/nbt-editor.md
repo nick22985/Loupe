@@ -33,7 +33,7 @@ Names, lore, signs and books use a text format with colors, gradients and click 
 
 ### On servers
 
-If the server runs the mod too, block, entity, player and storage edits go through the mod's own channel. The server decides who's allowed by permission level, which you set under Server bridge in `/nbt config`.
+If the server runs the mod too, block, entity, player and storage edits go through the mod's own channel. The server decides who's allowed by permission level, which you set under Server bridge in `/loupe`.
 
 If it doesn't and you're an operator, the mod makes the same edits with vanilla commands like `/data`, `/setblock`, `/item`, `/summon` and `/gamerule`, and reads the server's replies. That needs the `sendCommandFeedback` game rule on, or the commands time out. It sends them a few at a time so the spam filter doesn't kick you. You can turn this off under Vanilla Commands.
 
@@ -58,7 +58,6 @@ With no mod on the server and no op, you can still edit items in creative, use t
 | `/nbt file [path]` | Opens the file browser (`.nbt`, `.snbt`, `.dat`, `.mca`, `.schem`, `.litematic`) |
 | `/nbt import` | Opens the import screen. You can also drop files onto an inventory |
 | `/nbt export [file\|json\|cmd\|cmdblock\|get\|item]` | Exports what you're holding or looking at |
-| `/nbt config` | Opens the settings |
 | `/factory <tab>` | Opens an editor tab, or changes the held item directly with `name`, `lore`, `amount`, `damage`, `model`, `color`, `glint`, `repaircost`, `unbreakable`, `maxstacksize`, `max`, `randomuuid`, `signature`, `unbindskull`, `sign` and more |
 | `/factory lore [list]` | Lists the held item's lore with buttons to add, edit and remove lines |
 | `/factory attributes newuuids` | Gives the held item's attribute modifiers new ids |
@@ -73,13 +72,11 @@ With no mod on the server and no op, you can still edit items in creative, use t
 | `/open [echest]` | Opens the container you're holding or looking at, or your ender chest |
 | `/clientchest [page]` | Opens the client chest |
 
-Short aliases like `/n`, `/g` and `/f` are off by default. Turn them on in the settings, where you can also add your own.
-
 Under Controls → NBT Editor there are keybinds to open the editor on the hovered or held item, copy the hovered item's NBT, and copy the hovered item to the client chest.
 
 ## In your inventory
 
-Tabs beside your inventory switch to the client chest (the barrel) and your ender chest. The ender chest needs the mod on the server, or op on a vanilla one.
+Small buttons down the left side of your inventory switch to the client chest (the barrel) and your ender chest. To hide them, set Inventory tabs → Tab position to Hidden in the settings. The ender chest needs the mod on the server, or op on a vanilla one.
 
 | Key | Action |
 | --- | --- |

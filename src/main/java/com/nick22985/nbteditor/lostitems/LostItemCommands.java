@@ -30,7 +30,7 @@ public final class LostItemCommands {
 		CommandNode node = CommandNode.literal("lostitem").executes(context -> this.open(LostItemSource.CURSOR))
 			.then(CommandNode.literal("latest").executes(this::latest))
 			.then(CommandNode.argument("source", ArgSpec.choice(sources)).executes(this::source));
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, node, "li");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, node);
 	}
 
 	private void open(LostItemSource source) {

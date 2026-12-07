@@ -130,7 +130,7 @@ public final class FabricClientHooks {
 		}
 		List<InventoryTab> shown = service.shown(target);
 		if (!shown.isEmpty()) {
-			new McTabBar(screen, service.position(), shown, kernel.platform().client().sounds()).register();
+			new McTabBar(screen, shown, kernel.platform().client().sounds()).register();
 		}
 	}
 

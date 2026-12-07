@@ -45,32 +45,32 @@ public final class DisplayCommands {
 
 	public void register() {
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("name").executes(context -> this.name(context, null))
-			.then(CommandNode.argument("text", ArgSpec.greedy()).executes(context -> this.name(context, this.parse(context.string("text"))))), "n");
+			.then(CommandNode.argument("text", ArgSpec.greedy()).executes(context -> this.name(context, this.parse(context.string("text"))))));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("lore").executes(this::listLore)
 			.then(CommandNode.literal("list").executes(this::listLore))
 			.then(CommandNode.literal("add").then(CommandNode.argument("text", ArgSpec.greedy()).executes(context -> this.lore(context, lines -> lines.add(this.parse(context.string("text")))))))
 			.then(CommandNode.literal("set").then(CommandNode.argument("line", ArgSpec.integer(1, Integer.MAX_VALUE)).then(CommandNode.argument("text", ArgSpec.greedy()).executes(context -> this.lore(context, lines -> lines.set(this.line(context), this.parse(context.string("text"))))))))
 			.then(CommandNode.literal("insert").then(CommandNode.argument("line", ArgSpec.integer(1, Integer.MAX_VALUE)).then(CommandNode.argument("text", ArgSpec.greedy()).executes(context -> this.lore(context, lines -> lines.add(this.line(context), this.parse(context.string("text"))))))))
 			.then(CommandNode.literal("remove").then(CommandNode.argument("line", ArgSpec.integer(1, Integer.MAX_VALUE)).executes(context -> this.lore(context, lines -> lines.remove(this.line(context))))))
-			.then(CommandNode.literal("clear").executes(context -> this.lore(context, List::clear))), "l");
+			.then(CommandNode.literal("clear").executes(context -> this.lore(context, List::clear))));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("unbreakable").executes(context -> this.unbreakable(context, null))
-			.then(CommandNode.argument("value", ArgSpec.bool()).executes(context -> this.unbreakable(context, context.bool("value")))), "ub");
+			.then(CommandNode.argument("value", ArgSpec.bool()).executes(context -> this.unbreakable(context, context.bool("value")))));
 		if (Feature.ITEM_COMPONENTS.in(CommandUtil.version(this.ctx))) {
 			CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("maxstacksize").executes(context -> this.maxStackSize(context, 0))
-				.then(CommandNode.argument("size", ArgSpec.integer(1, STACK_LIMIT)).executes(context -> this.maxStackSize(context, context.integer("size")))), "mss");
+				.then(CommandNode.argument("size", ArgSpec.integer(1, STACK_LIMIT)).executes(context -> this.maxStackSize(context, context.integer("size")))));
 			CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("glint").executes(context -> this.glint(context, null))
-				.then(CommandNode.argument("value", ArgSpec.bool()).executes(context -> this.glint(context, context.bool("value")))), "gl");
+				.then(CommandNode.argument("value", ArgSpec.bool()).executes(context -> this.glint(context, context.bool("value")))));
 		}
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("amount")
-			.then(CommandNode.argument("count", ArgSpec.integer(1, ItemStackUtil.maxCount(CommandUtil.version(this.ctx)))).executes(this::amount)), "am");
+			.then(CommandNode.argument("count", ArgSpec.integer(1, ItemStackUtil.maxCount(CommandUtil.version(this.ctx)))).executes(this::amount)));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("damage").executes(context -> this.number(context, ItemFields.DAMAGE, null, "damage"))
-			.then(CommandNode.argument("value", ArgSpec.integer(0, Integer.MAX_VALUE)).executes(context -> this.number(context, ItemFields.DAMAGE, context.integer("value"), "damage"))), "dmg");
+			.then(CommandNode.argument("value", ArgSpec.integer(0, Integer.MAX_VALUE)).executes(context -> this.number(context, ItemFields.DAMAGE, context.integer("value"), "damage"))));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("model").executes(context -> this.number(context, ItemFields.CUSTOM_MODEL_DATA, null, "model"))
-			.then(CommandNode.argument("value", ArgSpec.integer()).executes(context -> this.number(context, ItemFields.CUSTOM_MODEL_DATA, context.integer("value"), "model"))), "cmd");
+			.then(CommandNode.argument("value", ArgSpec.integer()).executes(context -> this.number(context, ItemFields.CUSTOM_MODEL_DATA, context.integer("value"), "model"))));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("repaircost").executes(context -> this.number(context, ItemFields.REPAIR_COST, null, "repaircost"))
-			.then(CommandNode.argument("value", ArgSpec.integer(0, Integer.MAX_VALUE)).executes(context -> this.number(context, ItemFields.REPAIR_COST, context.integer("value"), "repaircost"))), "rc");
+			.then(CommandNode.argument("value", ArgSpec.integer(0, Integer.MAX_VALUE)).executes(context -> this.number(context, ItemFields.REPAIR_COST, context.integer("value"), "repaircost"))));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("color").executes(context -> this.color(context, null))
-			.then(CommandNode.argument("hex", ArgSpec.word()).executes(context -> this.color(context, context.string("hex")))), "col");
+			.then(CommandNode.argument("hex", ArgSpec.word()).executes(context -> this.color(context, context.string("hex")))));
 	}
 
 	private Text parse(String input) {

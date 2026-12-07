@@ -28,8 +28,6 @@ import java.util.Optional;
  * @author nick22985 Created on 11/20/26 for NBT-Editor
  */
 public final class GetCommands {
-	public static final String ALIAS = "g";
-
 	private final ModuleContext ctx;
 
 	public GetCommands(ModuleContext ctx) {
@@ -39,10 +37,10 @@ public final class GetCommands {
 	public void register() {
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("item")
 			.then(CommandNode.argument("item", ArgSpec.id().suggest(this::itemIds)).executes(context -> this.item(context, 1))
-				.then(CommandNode.argument("count", ArgSpec.integer(1, Integer.MAX_VALUE)).executes(context -> this.item(context, context.integer("count"))))), "i");
+				.then(CommandNode.argument("count", ArgSpec.integer(1, Integer.MAX_VALUE)).executes(context -> this.item(context, context.integer("count"))))));
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("snbt").then(CommandNode.argument("snbt", ArgSpec.greedy()).executes(this::snbt)));
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("preset").then(CommandNode.argument("preset", ArgSpec.word().suggest(this::presets)).executes(this::preset)));
-		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("skull").then(CommandNode.argument("player", ArgSpec.word()).executes(this::skull)), "sk");
+		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("skull").then(CommandNode.argument("player", ArgSpec.word()).executes(this::skull)));
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("credits").executes(this::credits));
 	}
 

@@ -65,9 +65,6 @@ public final class HelpPrinter {
 			.withHoverEvent(HoverEvent.showText(this.ctx.tr("help.click")));
 		List<Text> parts = new ArrayList<>();
 		parts.add(Text.literal(command, style));
-		if (contribution.alias() != null) {
-			parts.add(Text.literal(" (" + contribution.alias() + ")", Style.EMPTY.withColor(Formatting.DARK_GRAY)));
-		}
 		parts.add(Text.literal(" - ", Style.EMPTY.withColor(Formatting.DARK_GRAY)));
 		parts.add(contribution.description().withStyle(Style.EMPTY.withColor(Formatting.GRAY)));
 		return Text.join(parts);

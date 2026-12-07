@@ -22,9 +22,11 @@ import com.nick22985.lib.ui.KeyInput;
 import com.nick22985.lib.ui.Modifiers;
 import com.nick22985.lib.ui.MouseButton;
 import com.nick22985.lib.ui.MouseInput;
+import com.nick22985.lib.ui.Rect;
 import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.tab.TabAnchor;
 import com.nick22985.lib.ui.tool.ToolStrip;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.util.DrawUtil;
@@ -37,7 +39,7 @@ import java.util.Map;
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
  */
-public abstract class InventoryScreen extends UiScreen {
+public abstract class InventoryScreen extends UiScreen implements TabAnchor {
 	private static final String ENCHANTED_BOOK = "minecraft:enchanted_book";
 	private static final int MIN_PANEL_WIDTH = 176;
 	private static final int PANEL_PAD = 7;
@@ -125,6 +127,11 @@ public abstract class InventoryScreen extends UiScreen {
 
 	public int panelHeight() {
 		return this.panelHeight;
+	}
+
+	@Override
+	public Rect tabAnchor() {
+		return new Rect(this.panelX, this.panelY, this.panelWidth, this.panelHeight);
 	}
 
 	@Override

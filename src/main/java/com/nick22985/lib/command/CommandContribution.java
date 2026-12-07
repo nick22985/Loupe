@@ -6,7 +6,7 @@ import com.nick22985.lib.text.Text;
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
  */
-public record CommandContribution(String group, CommandNode node, Text description, String alias) {
+public record CommandContribution(String group, CommandNode node, Text description) {
 	public static final RegistryKey<CommandContribution> REGISTRY = RegistryKey.of("command", CommandContribution.class);
 	public static final String ROOT = "";
 	public static final String NBT = "nbt";

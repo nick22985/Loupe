@@ -8,6 +8,8 @@ import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
 import com.nick22985.lib.ui.settings.SettingsScreen;
+import com.nick22985.lib.ui.tool.ToolStrip;
+import com.nick22985.lib.ui.tool.ToolTab;
 import com.nick22985.lib.ui.widget.Checkbox;
 import com.nick22985.lib.ui.widget.TextField;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -25,10 +27,10 @@ public class SettingsGameTest implements FabricClientGameTest {
 		Setting<?> pick = kernel.config().section("targets-world").setting("client_pick");
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
 			context.waitTicks(20);
-			context.runOnClient(client -> kernel.platform().client().commands().send("nbt config"));
+			context.runOnClient(client -> kernel.platform().client().commands().send("loupe"));
 			context.waitTicks(15);
 			if (!(context.computeOnClient(this::ui) instanceof SettingsScreen)) {
-				throw new AssertionError("/nbt config didn't open the settings");
+				throw new AssertionError("/loupe didn't open the settings");
 			}
 			this.click(context, this.find(context, TextField.class));
 			context.getInput().typeChars("Pick block keeps");
@@ -53,6 +55,20 @@ public class SettingsGameTest implements FabricClientGameTest {
 			if (!pick.get().equals(before)) {
 				throw new AssertionError("Clicking the checkbox again didn't turn it back to " + before);
 			}
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			context.runOnClient(client -> kernel.platform().client().commands().send("tools settings"));
+			context.waitTicks(15);
+			if (!(context.computeOnClient(this::ui) instanceof SettingsScreen settings)) {
+				throw new AssertionError("/tools settings didn't open the settings");
+			}
+			String tab = context.computeOnClient(client -> settings.children().stream().filter(ToolStrip.class::isInstance).map(strip -> ((ToolStrip) strip).selected()).findFirst().orElse(null));
+			if (tab == null || !kernel.registries().get(ToolTab.REGISTRY).ids().get(Integer.parseInt(tab)).equals("settings")) {
+				throw new AssertionError("The settings screen has no tool strip with Settings selected: " + tab);
+			}
+			context.getInput().setCursorPos(0, 0);
+			context.waitTicks(2);
+			context.takeScreenshot("settings-tools");
 			context.setScreen(() -> null);
 			context.waitTicks(2);
 		}

@@ -33,11 +33,11 @@ public final class MiscCommands {
 	public void register() {
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("randomuuid").executes(this::randomUuid)
 			.then(CommandNode.literal("add").executes(this::randomUuid))
-			.then(CommandNode.literal("remove").executes(this::removeUuid)), "ru");
+			.then(CommandNode.literal("remove").executes(this::removeUuid)));
 		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("signature").executes(this::toggleSignature)
 			.then(CommandNode.literal("set").then(CommandNode.argument("text", ArgSpec.greedy()).executes(this::setSignature)))
-			.then(CommandNode.literal("reset").executes(this::resetSignature)), "sig");
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("unbindskull").executes(this::unbind), "us");
+			.then(CommandNode.literal("reset").executes(this::resetSignature)));
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, CommandNode.literal("unbindskull").executes(this::unbind));
 	}
 
 	private void randomUuid(CommandContext context) throws CommandException {

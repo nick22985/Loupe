@@ -23,7 +23,7 @@ public final class ItemCommands {
 	}
 
 	public void register() {
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("slot").then(CommandNode.argument("slot", ArgSpec.integer(0, PlayerService.OFFHAND_SLOT)).executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.slot(context.integer("slot")), null))), "sl");
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("offhand").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.held(Hand.OFF), null)), "oh");
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("slot").then(CommandNode.argument("slot", ArgSpec.integer(0, PlayerService.OFFHAND_SLOT)).executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.slot(context.integer("slot")), null))));
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("offhand").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.held(Hand.OFF), null)));
 	}
 }

@@ -1,12 +1,7 @@
 {
   "module.name": "Commands",
-  "config.extreme_aliases": "Short aliases",
-  "config.extreme_aliases.desc": "Adds one or two letter aliases such as /f ub and /g i. Takes effect after a restart.",
-  "config.aliases": "Aliases",
-  "config.aliases.desc": "Extra top-level commands. The key is the new name and the value is the command it runs, for example name = factory name. Takes effect after a restart.",
   "config.long_chat": "Long chat input",
   "config.long_chat.desc": "Lets you type more than 256 characters in chat. NBT Editor commands get the full text. Anything sent to the server is still cut to 256 characters, and a warning shows when that will happen.",
-  "command.config": "Opens the NBT Editor settings",
   "command.new": "Puts a new item in your empty hand and edits it",
   "command.item": "Gives you an item",
   "command.snbt": "Gives you an item from SNBT",

@@ -28,8 +28,8 @@ public final class FileCommands {
 
 	public void register() {
 		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("file").executes(context -> CommandUtil.later(this.ctx, () -> this.browser.browse(this.browser.startDir())))
-			.then(CommandNode.argument("path", ArgSpec.greedy()).executes(this::openPath)), "f");
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("import").executes(context -> CommandUtil.later(this.ctx, () -> this.ctx.client().screens().open(new ImportScreen(this.ctx, this.browser, this.importer)))), "i");
+			.then(CommandNode.argument("path", ArgSpec.greedy()).executes(this::openPath)));
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("import").executes(context -> CommandUtil.later(this.ctx, () -> this.ctx.client().screens().open(new ImportScreen(this.ctx, this.browser, this.importer)))));
 		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("export").executes(this.exporter::file)
 			.then(CommandNode.literal("cmd").executes(this.exporter::command))
 			.then(CommandNode.literal("cmdblock").executes(this.exporter::commandBlock))
@@ -37,7 +37,7 @@ public final class FileCommands {
 			.then(CommandNode.literal("item").executes(this.exporter::item))
 			.then(CommandNode.literal("file").executes(this.exporter::file).then(CommandNode.argument("name", ArgSpec.greedy()).executes(this.exporter::file)))
 			.then(CommandNode.literal("json").executes(context -> this.exporter.json(context, false))
-				.then(CommandNode.literal("file").executes(context -> this.exporter.json(context, true)).then(CommandNode.argument("name", ArgSpec.greedy()).executes(context -> this.exporter.json(context, true))))), "x");
+				.then(CommandNode.literal("file").executes(context -> this.exporter.json(context, true)).then(CommandNode.argument("name", ArgSpec.greedy()).executes(context -> this.exporter.json(context, true))))));
 	}
 
 	private void openPath(CommandContext context) throws CommandException {

@@ -85,13 +85,4 @@ public final class CommandNode {
 		}
 		return null;
 	}
-
-	public CommandNode renamed(String name) {
-		CommandNode copy = new CommandNode(name, this.argument);
-		copy.children.addAll(this.children);
-		copy.executor = this.executor;
-		copy.requirement = this.requirement;
-		copy.redirect = this.redirect;
-		return copy;
-	}
 }

@@ -44,7 +44,7 @@ public final class ClientChestCommands {
 			.then(this.transfer("import", true))
 			.then(this.transfer("export", false))
 			.then(CommandNode.argument("page", ArgSpec.greedy().suggest(this::pages)).executes(this::open));
-		CommandUtil.contribute(this.ctx, CommandContribution.ROOT, node, "cc");
+		CommandUtil.contribute(this.ctx, CommandContribution.ROOT, node);
 	}
 
 	private CommandNode transfer(String name, boolean into) {

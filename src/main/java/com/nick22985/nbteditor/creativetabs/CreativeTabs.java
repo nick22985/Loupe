@@ -19,7 +19,7 @@ public final class CreativeTabs implements InventoryTabs {
 
 	public CreativeTabs(ModuleContext ctx) {
 		this.ctx = ctx;
-		this.position = ctx.config().enumeration("position", TabPosition.BOTTOM_LEFT);
+		this.position = ctx.config().enumeration("position", TabPosition.SIDE);
 	}
 
 	@Override

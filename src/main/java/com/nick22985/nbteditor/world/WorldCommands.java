@@ -44,18 +44,18 @@ public final class WorldCommands {
 	}
 
 	public void register() {
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("self").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.self(), null)), "me");
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("storage").then(CommandNode.argument("id", ArgSpec.id()).executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.storage(context.string("id")), null))), "st");
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("gamerules").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.gameRules(), null)), "gr");
-		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("block").then(CommandUtil.coordinates(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.block(this.dimension(), CommandUtil.position(this.ctx, context).block()), null))), "b");
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("self").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.self(), null)));
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("storage").then(CommandNode.argument("id", ArgSpec.id()).executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.storage(context.string("id")), null))));
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("gamerules").executes(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.gameRules(), null)));
+		CommandUtil.contribute(this.ctx, CommandContribution.NBT, CommandNode.literal("block").then(CommandUtil.coordinates(context -> TargetCommandUtil.openEditor(this.ctx, this.targets.block(this.dimension(), CommandUtil.position(this.ctx, context).block()), null))));
 		ArgSpec block = ArgSpec.greedy().suggest(() -> this.ids(RegistryService.BLOCK));
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("block").executes(this::getTargetedBlock)
 			.then(CommandNode.literal("place").then(CommandUtil.coordinates(null, CommandNode.argument("block", block).executes(context -> this.placeBlock(context)))))
-			.then(CommandNode.argument("block", block).executes(this::getBlock)), "b", this.ctx.tr("command.get_block"));
+			.then(CommandNode.argument("block", block).executes(this::getBlock)), this.ctx.tr("command.get_block"));
 		ArgSpec entity = ArgSpec.id().suggest(() -> this.ids(RegistryService.ENTITY_TYPE));
 		CommandUtil.contribute(this.ctx, CommandContribution.GET, CommandNode.literal("entity").executes(this::getTargetedEntity)
 			.then(CommandNode.literal("summon").then(CommandUtil.coordinates(null, CommandNode.argument("type", entity).executes(this::summon).then(CommandNode.argument("snbt", ArgSpec.greedy()).executes(this::summon)))))
-			.then(CommandNode.argument("type", entity).executes(this::getEntity).then(CommandNode.argument("snbt", ArgSpec.greedy()).executes(this::getEntity))), "e");
+			.then(CommandNode.argument("type", entity).executes(this::getEntity).then(CommandNode.argument("snbt", ArgSpec.greedy()).executes(this::getEntity))));
 	}
 
 	private List<String> ids(String registry) {

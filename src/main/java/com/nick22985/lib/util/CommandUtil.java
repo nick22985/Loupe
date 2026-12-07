@@ -35,15 +35,11 @@ public final class CommandUtil {
 	}
 
 	public static CommandContribution contribute(ModuleContext ctx, String group, CommandNode node) {
-		return contribute(ctx, group, node, null);
+		return contribute(ctx, group, node, ctx.tr("command." + node.name()));
 	}
 
-	public static CommandContribution contribute(ModuleContext ctx, String group, CommandNode node, String alias) {
-		return contribute(ctx, group, node, alias, ctx.tr("command." + node.name()));
-	}
-
-	public static CommandContribution contribute(ModuleContext ctx, String group, CommandNode node, String alias, Text description) {
-		CommandContribution contribution = new CommandContribution(group, node, description, alias);
+	public static CommandContribution contribute(ModuleContext ctx, String group, CommandNode node, Text description) {
+		CommandContribution contribution = new CommandContribution(group, node, description);
 		return ctx.register(CommandContribution.REGISTRY, contribution.id(), contribution);
 	}
 

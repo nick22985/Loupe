@@ -28,7 +28,7 @@ public final class SignCommands {
 		ArgSpec sign = ArgSpec.id().suggest(this::signs);
 		CommandNode node = CommandNode.literal("sign").executes(context -> TargetCommandUtil.openEditor(this.ctx, TargetCommandUtil.heldOrTargeted(this.ctx), SignTab.ID))
 			.then(CommandNode.literal("new").then(CommandNode.argument("sign", sign).executes(this::create)));
-		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node, "s");
+		CommandUtil.contribute(this.ctx, CommandContribution.FACTORY, node);
 	}
 
 	private List<String> signs() {
