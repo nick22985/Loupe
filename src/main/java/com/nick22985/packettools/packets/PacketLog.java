@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,6 +71,18 @@ public final class PacketLog {
 		}
 		entries.sort(Comparator.comparingInt((PacketEntry entry) -> -entry.stats().total()).thenComparing(PacketEntry::name));
 		return entries;
+	}
+
+	public synchronized SavedLog snapshot(String server, long time) {
+		return new SavedLog(server, time, new ArrayList<>(this.messages), new LinkedHashMap<>(this.stats));
+	}
+
+	public synchronized void load(SavedLog log) {
+		this.messages.clear();
+		this.messages.addAll(log.messages());
+		this.stats.clear();
+		this.stats.putAll(log.stats());
+		this.version++;
 	}
 
 	public synchronized void clear() {

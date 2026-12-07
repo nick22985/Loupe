@@ -24,7 +24,7 @@ public final class PacketsModule implements Module {
 		PacketLog log = new PacketLog(settings.hidden());
 		settings.onChange(() -> log.hidden(settings.hidden()));
 		ctx.client().packets().watch(log::detailed, log::add);
-		PacketsCommands commands = new PacketsCommands(ctx, settings, log);
+		PacketsCommands commands = new PacketsCommands(ctx, settings, log, new PacketLogStore(ctx.dataDir()));
 		commands.register();
 		new PacketsKeys(ctx, commands).register();
 		ctx.register(ToolTab.REGISTRY, "packets", ToolTab.of(ctx.tr("title"), PacketsScreen.class, commands::open), 100);

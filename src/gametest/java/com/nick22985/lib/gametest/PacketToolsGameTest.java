@@ -16,7 +16,10 @@ import com.nick22985.lib.ui.tool.ToolTab;
 import com.nick22985.lib.ui.widget.LineList;
 import com.nick22985.lib.ui.widget.Segmented;
 import com.nick22985.lib.util.PacketFieldUtil;
+import com.nick22985.packettools.packets.PacketsScreen;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -98,6 +101,31 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 			context.takeScreenshot("packettools-tools-channels");
 			this.clickTool(context, kernel, "packets");
 			this.expectShown(context, "PacketsScreen", "the Packets tool tab");
+			this.close(context);
+
+			context.runOnClient(client -> kernel.platform().client().commands().send("packets save gametest-log"));
+			context.waitTicks(10);
+			Path saved = context.computeOnClient(client -> kernel.platform().game().gameDir().resolve("packettools/logs/gametest-log.json"));
+			if (!Files.isRegularFile(saved)) {
+				throw new AssertionError("/packets save wrote nothing to " + saved);
+			}
+			this.expectScreen(context, kernel, "packets open gametest-log", "PacketsScreen");
+			int opened = context.computeOnClient(client -> this.viewed(client, true));
+			if (opened < 10) {
+				throw new AssertionError("/packets open showed " + opened + " packets");
+			}
+			context.takeScreenshot("packettools-packets-saved");
+			this.clickWidget(context, LineList.class, 0.3, -6);
+			context.takeScreenshot("packettools-packets-saved-detail");
+			context.runOnClient(client -> this.packets(client).live());
+			context.waitTicks(2);
+			context.computeOnClient(client -> this.viewed(client, false));
+			context.runOnClient(client -> this.packets(client).filesDropped(List.of(saved)));
+			context.waitTicks(2);
+			int dropped = context.computeOnClient(client -> this.viewed(client, true));
+			if (dropped != opened) {
+				throw new AssertionError("Dropping the saved log showed " + dropped + " packets, not " + opened);
+			}
 			this.close(context);
 
 			context.runOnClient(client -> kernel.platform().client().commands().send("give @s minecraft:diamond_sword"));
@@ -230,6 +258,18 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
+	}
+
+	private PacketsScreen packets(Minecraft client) {
+		return (PacketsScreen) ((HostScreen) this.screen(client)).ui();
+	}
+
+	private int viewed(Minecraft client, boolean file) {
+		PacketsScreen screen = this.packets(client);
+		if (screen.viewing() != file) {
+			throw new AssertionError(file ? "The packets screen still shows the live log" : "Back to live kept the saved log");
+		}
+		return screen.log().messages().size();
 	}
 
 	private void close(ClientGameTestContext context) {

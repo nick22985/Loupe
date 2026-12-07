@@ -1,5 +1,6 @@
 package com.nick22985.packettools.packets;
 
+import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.PacketField;
 import com.nick22985.lib.platform.PacketMessage;
@@ -12,18 +13,25 @@ import com.nick22985.lib.ui.Theme;
 import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.Checkbox;
 import com.nick22985.lib.ui.widget.LineList;
+import com.nick22985.lib.ui.widget.MenuOption;
 import com.nick22985.lib.ui.widget.Segmented;
 import com.nick22985.lib.ui.widget.TextField;
 import com.nick22985.lib.util.DrawUtil;
+import com.nick22985.lib.util.ModalUtil;
 import com.nick22985.lib.util.PacketFieldUtil;
 import com.nick22985.lib.util.WidgetSizeUtil;
+import com.nick22985.packettools.packets.util.PacketLogFileUtil;
 import com.nick22985.packettools.packets.util.PacketViewUtil;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * @author nick22985 Created on 12/6/26 for NBT-Editor
@@ -53,11 +61,19 @@ public final class PacketsScreen extends PanelScreen {
 	private static final String PART_INDENT = "  ";
 	private static final String NONE = "-";
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("mm:ss.SSS").withZone(ZoneId.systemDefault());
+	private static final DateTimeFormatter SAVED_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 	private static final DateTimeFormatter FULL_TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
 
 	private final ModuleContext ctx;
 	private final PacketSettings settings;
-	private final PacketLog log;
+	private final PacketLog live;
+	private final PacketLogStore store;
+	private PacketLog log;
+	private Text source;
+	private String sourceName;
+	private String server;
+	private Set<String> viewHidden = Set.of();
+	private List<PacketMessage> shown = List.of();
 	private int tab = TAB_LOG;
 	private String filter = "";
 	private boolean incoming = true;
@@ -77,16 +93,52 @@ public final class PacketsScreen extends PanelScreen {
 	private int listWidth;
 	private int statusX;
 
-	public PacketsScreen(ModuleContext ctx, PacketSettings settings, PacketLog log) {
+	public PacketsScreen(ModuleContext ctx, PacketSettings settings, PacketLog live, PacketLogStore store) {
 		super(ctx.tr("title"));
 		this.ctx = ctx;
 		this.settings = settings;
-		this.log = log;
+		this.live = live;
+		this.log = live;
+		this.store = store;
 	}
 
 	@Override
 	protected Text subtitle() {
+		if (this.source != null) {
+			return this.ctx.tr("subtitle.file", this.source, this.log.size(), this.log.types());
+		}
 		return this.ctx.tr("subtitle", this.log.size(), this.log.types());
+	}
+
+	public boolean viewing() {
+		return this.source != null;
+	}
+
+	public PacketLog log() {
+		return this.log;
+	}
+
+	public void view(Text source, String name, SavedLog saved) {
+		PacketLog view = new PacketLog(this.settings.hidden());
+		view.load(saved);
+		this.log = view;
+		this.source = source;
+		this.sourceName = name;
+		this.server = saved.server();
+		this.viewHidden = this.settings.hidden();
+		this.select(null);
+		this.seen = -1;
+		this.rebuild();
+	}
+
+	public void live() {
+		this.log = this.live;
+		this.source = null;
+		this.sourceName = null;
+		this.server = null;
+		this.select(null);
+		this.seen = -1;
+		this.rebuild();
 	}
 
 	@Override
@@ -95,6 +147,9 @@ public final class PacketsScreen extends PanelScreen {
 	}
 
 	private Text recordingLabel() {
+		if (this.source != null) {
+			return this.ctx.tr("viewing");
+		}
 		return this.ctx.tr(this.log.paused() ? "paused" : "recording");
 	}
 
@@ -171,7 +226,11 @@ public final class PacketsScreen extends PanelScreen {
 		this.fieldList.count(this.fields.size());
 
 		this.doneButton();
-		this.footerButton(this.ctx.tr("copy"), this::copy);
+		this.fileButton();
+		if (this.source != null) {
+			this.footerButton(this.ctx.tr("live"), this::live).tooltip(this.ctx.tr("live.hint"));
+			return;
+		}
 		this.footerButton(this.ctx.tr("clear"), () -> {
 			this.log.clear();
 			this.select(null);
@@ -184,6 +243,111 @@ public final class PacketsScreen extends PanelScreen {
 		});
 	}
 
+	private void fileButton() {
+		Button file = this.footerButton(this.ctx.tr("file"), null);
+		file.onPress(this::openFile);
+	}
+
+	private void openFile(Button anchor) {
+		List<MenuOption> options = new ArrayList<>();
+		options.add(MenuOption.of(this.ctx.tr("save"), this::save));
+		options.add(MenuOption.of(this.ctx.tr("open"), this::openSaved));
+		options.add(MenuOption.of(this.ctx.tr("import"), this::importClipboard));
+		options.add(MenuOption.separator());
+		options.add(MenuOption.of(this.ctx.tr(this.selected == null ? "copy.text" : "copy.text.one"), this::copy));
+		options.add(MenuOption.of(this.ctx.tr(this.selected == null ? "copy.json" : "copy.json.one"), this::copyJson));
+		options.add(MenuOption.of(this.ctx.tr("export.text"), this::exportText));
+		options.add(MenuOption.of(this.ctx.tr("folder"), this::openFolder));
+		ModalUtil.popover(anchor, options);
+	}
+
+	private String server() {
+		return this.source != null ? this.server : this.ctx.client().world().serverAddress();
+	}
+
+	private String defaultName() {
+		return this.sourceName != null ? this.sourceName : PacketLogFileUtil.fileName(this.server(), System.currentTimeMillis());
+	}
+
+	private void save() {
+		ModalUtil.input(this, this.ctx.tr("save.title"), this.defaultName(), value -> PacketLogFileUtil.clean(value).isEmpty() ? this.ctx.tr("save.empty") : null, value -> {
+			try {
+				String file = this.store.save(value, this.log.snapshot(this.server(), System.currentTimeMillis()));
+				this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("saved", file));
+			} catch (IOException e) {
+				ModalUtil.error(this, this.ctx.tr("error.title"), Text.literal(String.valueOf(e.getMessage())));
+			}
+		});
+	}
+
+	private void openSaved() {
+		List<String> names = this.store.list();
+		if (names.isEmpty()) {
+			ModalUtil.notice(this, this.ctx.tr("open.title"), this.ctx.tr("open.empty"));
+			return;
+		}
+		ModalUtil.pick(this, this.ctx.tr("open.title"), names, Text::literal, name -> SAVED_TIME.format(Instant.ofEpochMilli(this.store.modified(name))), name -> {
+			try {
+				this.view(Text.literal(name), name, this.store.load(name));
+			} catch (IOException | JsonException e) {
+				ModalUtil.error(this, this.ctx.tr("open.failed"), Text.literal(String.valueOf(e.getMessage())));
+			}
+		});
+	}
+
+	private void importClipboard() {
+		String clipboard = this.ctx.client().system().clipboard();
+		try {
+			this.view(this.ctx.tr("clipboard"), null, PacketLogFileUtil.read(clipboard == null ? "" : clipboard));
+		} catch (JsonException e) {
+			ModalUtil.error(this, this.ctx.tr("import.failed"), Text.literal(String.valueOf(e.getMessage())));
+		}
+	}
+
+	private void copyJson() {
+		List<PacketMessage> messages = this.selected != null ? List.of(this.selected) : this.shown;
+		SavedLog log = new SavedLog(this.server(), System.currentTimeMillis(), messages, PacketLogFileUtil.count(messages));
+		this.ctx.client().system().setClipboard(PacketLogFileUtil.write(log));
+		this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("copied"));
+	}
+
+	private void exportText() {
+		try {
+			Path path = this.store.exportText(this.defaultName(), this.log.snapshot(this.server(), System.currentTimeMillis()));
+			this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("exported", path.getFileName().toString()));
+			this.ctx.client().system().openFile(path);
+		} catch (IOException e) {
+			ModalUtil.error(this, this.ctx.tr("error.title"), Text.literal(String.valueOf(e.getMessage())));
+		}
+	}
+
+	private void openFolder() {
+		try {
+			Files.createDirectories(this.store.root());
+			this.ctx.client().system().openFile(this.store.root());
+		} catch (IOException e) {
+			ModalUtil.error(this, this.ctx.tr("error.title"), Text.literal(String.valueOf(e.getMessage())));
+		}
+	}
+
+	@Override
+	public boolean filesDropped(List<Path> paths) {
+		for (Path path : paths) {
+			String name = path.getFileName().toString();
+			if (!name.endsWith(PacketLogStore.EXTENSION)) {
+				continue;
+			}
+			try {
+				String base = name.substring(0, name.length() - PacketLogStore.EXTENSION.length());
+				this.view(Text.literal(base), base, this.store.read(path));
+			} catch (IOException | JsonException e) {
+				ModalUtil.error(this, this.ctx.tr("open.failed"), Text.literal(String.valueOf(e.getMessage())));
+			}
+			return true;
+		}
+		return false;
+	}
+
 	private void buildTypes(int filterX) {
 		this.add(this.filterField("filter.types")).bounds(filterX, this.bodyY, TYPE_FILTER_WIDTH, Theme.FIELD_HEIGHT);
 		this.statusX = filterX + TYPE_FILTER_WIDTH + Theme.GAP * 2;
@@ -192,6 +356,7 @@ public final class PacketsScreen extends PanelScreen {
 		this.list.bounds(this.bodyX, this.contentY + LINE, this.bodyWidth, bottom - this.contentY - LINE);
 		this.list.painter(this::paintType).onSelect(this::toggleType);
 		this.doneButton();
+		this.fileButton();
 		this.footerButton(this.ctx.tr("show_all"), this.settings::showAll);
 		this.footerButton(this.ctx.tr("hide_noisy"), this.settings::hideNoisy);
 	}
@@ -216,6 +381,13 @@ public final class PacketsScreen extends PanelScreen {
 	}
 
 	private void refresh() {
+		if (this.source != null) {
+			Set<String> hidden = this.settings.hidden();
+			if (!hidden.equals(this.viewHidden)) {
+				this.viewHidden = hidden;
+				this.log.hidden(hidden);
+			}
+		}
 		this.seen = this.log.version();
 		String needle = this.filter.trim().toLowerCase(Locale.ROOT);
 		List<PacketEntry> entries = new ArrayList<>();
@@ -236,10 +408,14 @@ public final class PacketsScreen extends PanelScreen {
 			if (message.incoming() ? !this.incoming : !this.outgoing) {
 				continue;
 			}
+			if (this.source != null && this.viewHidden.contains(message.name())) {
+				continue;
+			}
 			if (message.name().toLowerCase(Locale.ROOT).contains(needle) || PacketFieldUtil.contains(message.fields(), needle)) {
 				messages.add(message);
 			}
 		}
+		this.shown = messages;
 		this.rows = PacketViewUtil.group(messages, this.repeats);
 		int selectedIndex = -1;
 		for (int i = 0; i < this.rows.size(); i++) {
@@ -440,7 +616,7 @@ public final class PacketsScreen extends PanelScreen {
 
 	private void renderRecording(Canvas canvas) {
 		Text label = this.recordingLabel();
-		int color = this.log.paused() ? Theme.GOLD : Theme.GREEN;
+		int color = this.source != null ? Theme.LIGHT_PURPLE : this.log.paused() ? Theme.GOLD : Theme.GREEN;
 		int right = this.width - Theme.PAD;
 		int textX = right - canvas.textWidth(label);
 		DrawUtil.text(canvas, label, textX, this.headerY + 4, color);
