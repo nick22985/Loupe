@@ -25,12 +25,16 @@
       "com.nick22985.lib.gametest.CoreProtectGameTest",
       "com.nick22985.lib.gametest.ForensicsScreenGameTest",
       "com.nick22985.lib.gametest.ForensicsExtrasGameTest",
-      "com.nick22985.lib.gametest.ForensicsTimelineGameTest"
+      "com.nick22985.lib.gametest.ForensicsTimelineGameTest",
+      "com.nick22985.lib.gametest.BuilderCuiGameTest",
+      "com.nick22985.lib.gametest.PacketToolsGameTest"
     ]
   },
   "depends": {
     "nick22985lib": "*",
     "nbteditor": "*",
-    "forensics": "*"
+    "forensics": "*",
+    "builder": "*",
+    "packettools": "*"
   }
 }

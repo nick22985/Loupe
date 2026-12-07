@@ -1,0 +1,8 @@
+{
+  "module.name": "Container info",
+  "config.shown": "Container info on the title",
+  "config.shown.desc": "Hovering a container's title shows its sync id and revision, and clicking the title copies it as JSON",
+  "ids": "Sync id %s, revision %s",
+  "copy_hint": "Click to copy the title as JSON",
+  "copied": "Copied the container title as JSON"
+}
