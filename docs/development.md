@@ -41,7 +41,7 @@ src/main/java/com/nick22985/lib/fabric/   the lib's Minecraft side: the platform
                                           The only code with Stonecutter //? blocks.
 src/main/java/com/nick22985/nbteditor/    NBT Editor: api/ (what its modules share), one package per module,
                                           tabs/<id>/ for the editor tabs
-src/main/java/com/nick22985/forensics/    Forensics (design in FORENSICS.md)
+src/main/java/com/nick22985/forensics/    Forensics: api/ (what its modules share), one package per module
 src/main/java/com/nick22985/builder/      Builder: building helpers, starting with the WorldEdit CUI
 src/main/java/com/nick22985/packettools/  Packet Tools: channel viewer, packet logger and container info
 src/main/resources/                       the lib's fabric.mod.json, mixins, access widener and assets
