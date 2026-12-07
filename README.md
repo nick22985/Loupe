@@ -1,16 +1,33 @@
-# NBT Editor
+# Loupe
 
-A Fabric mod for editing NBT in game. It edits items, blocks, entities, your own player, command storage, game rules and NBT files on disk. It also has a client-side chest for storing items, opens containers straight from your inventory, remembers items you lose and has a head database.
+Client-side Fabric mods for looking inside Minecraft: its NBT, its block logs and its network traffic. Each mod is its own jar, and they all run on nick22985 Lib, a shared base that's nested inside every jar.
 
-It's a new mod, written from scratch, that covers what [mega12345mega's NBT Editor](https://github.com/mega12345mega/NBT-Editor) does. Every feature is a module you can turn off. It isn't affiliated with the original, so please report problems here rather than to them.
+| Mod | What it does |
+| --- | --- |
+| [NBT Editor](#nbt-editor) | Edits the NBT of items, blocks, entities, your own player, command storage, game rules and NBT files on disk. Also has a client-side chest, a head database and a resource-pack model browser |
+| [Forensics](#forensics) | Reads LogBlock and CoreProtect results from chat and shows who changed which blocks, right in the world |
+| [Builder](#builder) | Shows your WorldEdit selection in the world, including on old servers behind ViaVersion |
+| [Packet Tools](#packet-tools) | Shows the plugin channels, a live packet log and the open container's sync id |
+
+Every feature is a module you can turn off.
 
 ## Install
 
-Grab the jar for your Minecraft version from the Releases page and put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api). You need Fabric Loader 0.18 or newer. [Mod Menu](https://modrinth.com/mod/modmenu) and [NBT Autocomplete](https://modrinth.com/mod/nbt-autocomplete) are optional.
+Grab the jars you want for your Minecraft version from the Releases page and put them in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api). You need Fabric Loader 0.18 or newer. [Mod Menu](https://modrinth.com/mod/modmenu) and [NBT Autocomplete](https://modrinth.com/mod/nbt-autocomplete) are optional.
 
-The NBT Editor jar has nick22985 Lib, the shared base, inside it, so it's the only jar you need. There's one jar per version: 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.19.4, 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3.
+Each jar has nick22985 Lib inside it, so you don't need a separate lib jar. Every mod is built for 1.17.1, 1.18.2, 1.19.2, 1.19.3, 1.19.4, 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3.
 
-## Editing
+## Switching tools
+
+Every tool screen has a tab strip along the top: NBT Editor, Heads, Models, Packets, Channels and Forensics, depending on which mods you have. Clicking a tab closes the current screen and opens that tool. If the editor has unsaved changes, it asks first. The NBT Editor tab is greyed out when you're not holding an item or looking at a block or entity.
+
+`/tools` opens the last tool you used, and `/tools <tool>` opens a specific one.
+
+## NBT Editor
+
+It's a new mod, written from scratch, that covers what [mega12345mega's NBT Editor](https://github.com/mega12345mega/NBT-Editor) does. It isn't affiliated with the original, so please report problems here rather than to them.
+
+### Editing
 
 Hold an item, or look at a block or entity, and run `/nbt`. The tabs along the top switch between the raw NBT tree and friendlier tabs for display, enchantments, attributes, tooltip, potion, armor, mob, sign, book, block states and more. The panel on the right shows the selected tag and a live tooltip preview.
 
@@ -35,9 +52,9 @@ On macOS, use Cmd instead of Ctrl. With NBT Autocomplete installed, value fields
 
 The Display tab has Browse buttons next to custom model data and item model. They show each model as an item preview, with a search box. Custom model data previews leave out the item model, because an item model hides custom model data on 1.21.2 and newer.
 
-Names, lore, signs and books use a text format with colors, gradients and click events. `/get help textformat` and `/get help gradient` explain it.
+The Sign tab's Copy JSON button copies the sign as JSON. Names, lore, signs and books use a text format with colors, gradients and click events. `/get help textformat` and `/get help gradient` explain it.
 
-### On servers
+#### On servers
 
 If the server has the mod too, block, entity, player and storage edits go through the mod's own channel, and the server checks your permission level (`/nbt config`, Server bridge).
 
@@ -49,7 +66,7 @@ In vanilla, removing a tag from a block or entity doesn't always stick ([MC-1282
 
 Without either, you can still edit items in creative mode, use the client chest and edit files.
 
-## Commands
+### Commands
 
 `/nbt help`, `/get help` and `/factory help` list every command. Click a line to fill it in. Some commands have a longer explanation, like `/nbt help open` and `/nbt help clientchest`.
 
@@ -81,7 +98,7 @@ Short aliases like `/n`, `/g` and `/f`, and aliases of your own, can be turned o
 
 Under Controls → NBT Editor there are keybinds to open the editor on the hovered or held item, copy the hovered item's NBT, and copy the hovered item to the client chest.
 
-## In your inventory
+### In your inventory
 
 Tabs beside the inventory switch to the client chest (the barrel) and your ender chest. The ender chest needs the mod on the server, or op on a vanilla server.
 
@@ -97,13 +114,40 @@ Item tooltips list these keys. Both the keys and the hints can be turned off in 
 
 In the file browser, right-click a file to delete it. Image imports take a width, a height or both, and keep the aspect ratio when you give only one.
 
+## Forensics
+
+For moderators on servers running LogBlock or CoreProtect. Run a lookup as usual and Forensics reads the results the server prints in chat, keeps them in a session and draws them in the world as wireframes, with arrows showing the order each player broke things in. It groups mined ores into deposits and works out stone to diamond ratios to spot x-ray. It also has a timeline replay, area queries, an overhead map, saved sessions you can compare and share, and case file reports.
+
+`/forensics screen` opens the Forensics screen, and `/forensics help` lists the commands. It only reads logs and never rolls anything back. `FORENSICS.md` has the design and the full feature list.
+
+## Builder
+
+Draws your WorldEdit selection in the world: cuboids, polygons, ellipsoids, cylinders and polyhedrons, with an optional grid and a faint copy that shows through walls. If the server sends no CUI data, as on 1.8 servers behind ViaVersion, Builder follows WorldEdit's chat messages instead, and can quietly run `//size` after commands that change the selection to read its new bounds.
+
+| Command | Does |
+| --- | --- |
+| `/cui` | Says where the selection comes from and what shape it is |
+| `/cui toggle` | Shows or hides the selection |
+| `/cui clear` | Clears the drawn selection. The server's selection is unchanged |
+| `/cui sync` | Asks the server for your selection with `//size` |
+
+## Packet Tools
+
+| Command | Does |
+| --- | --- |
+| `/packets` | Opens the packet logger: every packet in and out with its fields, bundles included. Repeats can be folded into one row, and the Types tab hides noisy packet types from the log while still counting them |
+| `/channels` | Opens the channel viewer: plugin messages in both directions as text or hex, and which channels the server and the client use |
+| `/channels list` | Lists the server's and the client's channels in chat |
+
+Hovering a container's title shows its sync id and revision, and clicking the title copies the title as JSON. Under Controls → Packet Tools there are keybinds to open the logger and the viewer.
+
 ## Settings
 
 Open them with `/nbt config` or through Mod Menu. The search box at the top finds a setting in any tab. Modules with settings get their own tab, and any module can be turned off from the Modules tab. Long chat input, under Commands, lets you type past the 256 character chat limit. NBT Editor commands get the whole text, and a warning shows when a message to the server will be cut. Settings are saved in `config/nick22985lib/config.json`. Client chest pages, lost items and exports go in `nbteditor/` in the game folder.
 
 ## Translating
 
-The mod is in English, German, Polish, Spanish, French, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. Everything after Polish is a machine translation nobody has reviewed yet. Corrections are welcome, and they get your name into `/get credits`.
+NBT Editor is in English, German, Polish, Spanish, French, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. Everything after Polish is a machine translation nobody has reviewed yet. Corrections are welcome, and they get your name into `/get credits`.
 
 Each language other than English is a single file in `lang/`, named by its Minecraft locale code:
 
@@ -139,17 +183,19 @@ The gametests and the smoke run open a real client. On a machine without a displ
 
 Gametests need Fabric's client gametest API, which starts at 1.21.4. Older versions get the smoke run instead. It loads the built jar, opens the settings, creates a world, opens every editor tab and runs the main commands. It writes `PASS` or `FAIL` per step to `versions/<version>/build/run/smoke/smoke-result.txt`, with screenshots in `screenshots/` next to it, then closes the game.
 
-`tools/install-labymod.sh` installs every mod jar (each one carries the lib). It first moves older NBT Editor, Forensics and nick22985 Lib jars out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two copies. Set `MC_VERSION` to install another version and `MODS_DIR` to use another folder.
+`tools/install-labymod.sh` installs every mod jar (each one carries the lib). It first moves older nick22985 Lib jars and older jars of each mod out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two copies. Set `MC_VERSION` to install another version and `MODS_DIR` to use another folder.
 
 ### Layout
 
-The repo is set up for three mods that share one version number. Forensics is planned and has no modules yet, so a build makes the lib jar and the NBT Editor jar.
+The repo builds the lib and four mods on it, all sharing one version number.
 
 | | mod id | package | jar |
 |---|---|---|---|
 | nick22985 Lib | `nick22985lib` | `com.nick22985.lib` | `nick22985lib-<version>+<mc>.jar` |
 | NBT Editor | `nbteditor` | `com.nick22985.nbteditor` | `nbteditor-<version>+<mc>.jar`, with the lib jar nested inside |
 | Forensics | `forensics` | `com.nick22985.forensics` | `forensics-<version>+<mc>.jar`, with the lib jar nested inside |
+| Builder | `builder` | `com.nick22985.builder` | `builder-<version>+<mc>.jar`, with the lib jar nested inside |
+| Packet Tools | `packettools` | `com.nick22985.packettools` | `packettools-<version>+<mc>.jar`, with the lib jar nested inside |
 
 All the code is in one source tree, built once per Minecraft version:
 
@@ -161,7 +207,9 @@ src/main/java/com/nick22985/lib/fabric/   the lib's Minecraft side: implements t
                                           every mixin. The only code with Stonecutter //? blocks.
 src/main/java/com/nick22985/nbteditor/    NBT Editor: api/ (what its modules share), one package per module,
                                           tabs/<id>/ for the editor tabs
-src/main/java/com/nick22985/forensics/    Forensics, once it exists (see FORENSICS.md)
+src/main/java/com/nick22985/forensics/    Forensics (see FORENSICS.md)
+src/main/java/com/nick22985/builder/      Builder: building helpers, starting with a WorldEdit CUI
+src/main/java/com/nick22985/packettools/  Packet Tools: channel viewer, packet logger and container info
 src/main/resources/                       the lib's fabric.mod.json, mixins, access widener and assets
 src/main/lang/                            English, one file per module
 src/main/mods/<mod>/                      mod.properties and icon.png for each mod built on the lib
@@ -179,7 +227,7 @@ A mod is a folder in `src/main/mods/` with a `mod.properties`: its name, descrip
 
 - Only `com.nick22985.lib.fabric` can use Minecraft, Mojang, Fabric or any other library. The rest of the lib and every module use only `java.*` and the lib, so they don't change between Minecraft versions. Differences in data between versions, like where an item's name is stored on 1.17 and on 1.21.5, are plain data in the lib that's checked at runtime and unit tested.
 - The lib can't use any mod.
-- A module can use the lib, its mod's `api` package and its own package, nothing else. Forensics can't use NBT Editor and NBT Editor can't use Forensics.
+- A module can use the lib, its mod's `api` package and its own package, nothing else. No mod can use another, so Forensics can't use NBT Editor and NBT Editor can't use Forensics.
 
 ### Modules and addons
 
@@ -193,12 +241,13 @@ A module is a class that implements `com.nick22985.lib.module.Module`. It regist
 
 ### Releasing
 
-Set `mod.version` in `stonecutter.properties.toml`, add a section for it to `CHANGELOG.md` and push the tag `v<version>`. The release workflow builds every version and publishes a GitHub release with every jar and that changelog section. All three mods share `mod.version`.
+Set `mod.version` in `stonecutter.properties.toml`, add a section for it to `CHANGELOG.md` and push the tag `v<version>`. The release workflow builds every version and publishes a GitHub release with every jar and that changelog section. All the mods share `mod.version`.
 
 ## Credits
 
-- [mega12345mega](https://github.com/mega12345mega/NBT-Editor) wrote the original NBT Editor, which this mod's features are based on.
+- [mega12345mega](https://github.com/mega12345mega/NBT-Editor) wrote the original NBT Editor, which NBT Editor's features are based on.
 - [Nebulajinxed](https://github.com/nebulajinxed/nbt-editor-port) ported it to newer versions, including the first 26.x support.
+- Forensics follows the idea of Watson, a client mod for LogBlock and CoreProtect. No code from it is used.
 - Heads in the head database come from [minecraft-heads.com](https://minecraft-heads.com/).
 
 ## License
