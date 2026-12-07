@@ -19,6 +19,6 @@ public final class KeybindsModule implements Module {
 
 	@Override
 	public void init(ModuleContext ctx) {
-		new ItemKeybinds(ctx, ctx.config().bool("inventory_keys", true), ctx.config().bool("key_hints", true)).register();
+		new ItemKeybinds(ctx, ctx.config().bool("inventory_keys", true), ctx.config().bool("key_hints", false)).register();
 	}
 }
