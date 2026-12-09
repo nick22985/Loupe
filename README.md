@@ -6,7 +6,7 @@ A handful of client-side Fabric mods for poking around inside Minecraft. One edi
 | --- | --- |
 | [NBT Editor](docs/nbt-editor.md) | Editing the NBT of items, blocks, entities, your player, command storage, game rules and NBT files. Comes with a client-side chest and a head database. It can also list every custom model in your resource packs and give you any of them as an item in creative |
 | [Forensics](docs/forensics.md) | Reading LogBlock and CoreProtect lookups from chat and showing who changed what, in the world |
-| [Builder](docs/builder.md) | Seeing your WorldEdit selection, even on old servers behind ViaVersion |
+| [Builder](docs/builder.md) | Seeing your WorldEdit selection, even on old servers behind ViaVersion, and running a pasted list of commands |
 | [Packet Tools](docs/packet-tools.md) | Watching plugin channels and packets, and checking a container's sync id |
 | [Pack Tools](docs/pack-tools.md) | Timing resource pack loads and finding the packs and textures that make them slow or eat memory |
 | [Designer](docs/designer.md) | Building Java dialogs and Bedrock forms with a live preview, then copying out the JSON |

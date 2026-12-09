@@ -17,4 +17,5 @@ First release.
 - `/loupe` opens the settings, which are also the last tab along the top of every tool screen. It replaces `/nbt config`.
 - NBT Editor's command aliases are gone: the short `/n`, `/g` and `/f` style names, the default `/nbteditor`, `/itemfactory`, `/chest`, `/storage` and `/sign`, and the setting for your own.
 - The client chest, ender chest and inventory tabs are now small buttons down the left side of the inventory, out of the way of the recipe book.
+- Builder has a Command Runner. Paste a list of commands into a script in `/runner` and it sends them one at a time with a delay you set, so the server doesn't kick you for spam. Scripts are saved as text files in `builder/scripts` and can be run from chat with `/runner run <script>`. `#` lines are skipped and `/runner stop` ends a run.
 - Forensics can stop a lookup that's fetching pages from any tab with Stop lookup in the top bar, from chat with the [Stop] link, or with a new key. Pages that arrive after you stop no longer start it again. Fetch more pages can be turned off in the Lookup tab, with `/forensics autopage off` or from the [Turn off] link, and Continue then reads one page at a time.
