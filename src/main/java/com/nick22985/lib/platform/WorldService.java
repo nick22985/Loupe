@@ -29,6 +29,8 @@ public interface WorldService {
 
 	boolean isSingleplayer();
 
+	boolean paused();
+
 	String serverAddress();
 
 	List<GameItem> nearbyPlayerItems(double range);

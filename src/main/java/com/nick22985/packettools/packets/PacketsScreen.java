@@ -21,6 +21,10 @@ import com.nick22985.lib.util.ModalUtil;
 import com.nick22985.lib.util.PacketFieldUtil;
 import com.nick22985.lib.util.WidgetSizeUtil;
 import com.nick22985.packettools.packets.util.PacketLogFileUtil;
+import com.nick22985.packettools.packets.rate.LagEvent;
+import com.nick22985.packettools.packets.rate.PacketAgentReport;
+import com.nick22985.packettools.packets.rate.PacketRate;
+import com.nick22985.packettools.packets.rate.RateView;
 import com.nick22985.packettools.packets.util.PacketViewUtil;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,8 +41,10 @@ import java.util.Set;
  * @author nick22985 Created on 12/6/26 for NBT-Editor
  */
 public final class PacketsScreen extends PanelScreen {
+	public static final int TAB_RATE = 2;
 	private static final int TAB_LOG = 0;
 	private static final int TAB_TYPES = 1;
+	private static final int RATE_REFRESH_TICKS = 10;
 	private static final int LINE = 11;
 	private static final int STRIP = 2;
 	private static final int TIME_WIDTH = 50;
@@ -68,7 +74,13 @@ public final class PacketsScreen extends PanelScreen {
 	private final PacketSettings settings;
 	private final PacketLog live;
 	private final PacketLogStore store;
+	private final PacketAgentReport agent;
+	private final PacketRate liveRate;
 	private PacketLog log;
+	private PacketRate rate;
+	private RateView rateView;
+	private Button showInLog;
+	private long seenRate = -1;
 	private Text source;
 	private String sourceName;
 	private String server;
@@ -93,13 +105,31 @@ public final class PacketsScreen extends PanelScreen {
 	private int listWidth;
 	private int statusX;
 
-	public PacketsScreen(ModuleContext ctx, PacketSettings settings, PacketLog live, PacketLogStore store) {
+	public PacketsScreen(ModuleContext ctx, PacketSettings settings, PacketLog live, PacketRate rate, PacketLogStore store) {
 		super(ctx.tr("title"));
 		this.ctx = ctx;
 		this.settings = settings;
 		this.live = live;
 		this.log = live;
+		this.liveRate = rate;
+		this.rate = rate;
 		this.store = store;
+		this.agent = new PacketAgentReport(ctx);
+	}
+
+	public void tab(int tab) {
+		this.tab = tab;
+		if (this.built()) {
+			this.rebuild();
+		}
+	}
+
+	public int tab() {
+		return this.tab;
+	}
+
+	public PacketRate rate() {
+		return this.rate;
 	}
 
 	@Override
@@ -122,6 +152,9 @@ public final class PacketsScreen extends PanelScreen {
 		PacketLog view = new PacketLog(this.settings.hidden());
 		view.load(saved);
 		this.log = view;
+		PacketRate rate = new PacketRate(false);
+		rate.load(saved.seconds(), saved.lag());
+		this.rate = rate;
 		this.source = source;
 		this.sourceName = name;
 		this.server = saved.server();
@@ -133,6 +166,7 @@ public final class PacketsScreen extends PanelScreen {
 
 	public void live() {
 		this.log = this.live;
+		this.rate = this.liveRate;
 		this.source = null;
 		this.sourceName = null;
 		this.server = null;
@@ -150,12 +184,12 @@ public final class PacketsScreen extends PanelScreen {
 		if (this.source != null) {
 			return this.ctx.tr("viewing");
 		}
-		return this.ctx.tr(this.log.paused() ? "paused" : "recording");
+		return this.ctx.tr(this.log.paused() && this.tab != TAB_RATE ? "paused" : "recording");
 	}
 
 	@Override
 	protected void buildPanel() {
-		Segmented tabs = new Segmented(List.of(this.ctx.tr("tab.log"), this.ctx.tr("tab.types")), this.tab, index -> {
+		Segmented tabs = new Segmented(List.of(this.ctx.tr("tab.log"), this.ctx.tr("tab.types"), this.ctx.tr("tab.rate")), this.tab, index -> {
 			this.tab = index;
 			this.rebuild();
 		});
@@ -165,10 +199,14 @@ public final class PacketsScreen extends PanelScreen {
 		int filterX = this.bodyX + tabsWidth + Theme.GAP;
 		this.hoveredField = -1;
 		this.fieldList = null;
+		this.rateView = null;
+		this.showInLog = null;
 		if (this.tab == TAB_LOG) {
 			this.buildLog(filterX);
-		} else {
+		} else if (this.tab == TAB_TYPES) {
 			this.buildTypes(filterX);
+		} else {
+			this.buildRate();
 		}
 		this.refresh();
 		if (this.tab == TAB_LOG) {
@@ -257,6 +295,10 @@ public final class PacketsScreen extends PanelScreen {
 		options.add(MenuOption.of(this.ctx.tr(this.selected == null ? "copy.text" : "copy.text.one"), this::copy));
 		options.add(MenuOption.of(this.ctx.tr(this.selected == null ? "copy.json" : "copy.json.one"), this::copyJson));
 		options.add(MenuOption.of(this.ctx.tr("export.text"), this::exportText));
+		options.add(MenuOption.separator());
+		options.add(MenuOption.of(this.ctx.tr("copy.agent"), this::copyAgent).tooltip(this.ctx.tr("agent.tooltip")));
+		options.add(MenuOption.of(this.ctx.tr("export.agent"), this::exportAgent).tooltip(this.ctx.tr("agent.tooltip")));
+		options.add(MenuOption.separator());
 		options.add(MenuOption.of(this.ctx.tr("folder"), this::openFolder));
 		ModalUtil.popover(anchor, options);
 	}
@@ -272,7 +314,7 @@ public final class PacketsScreen extends PanelScreen {
 	private void save() {
 		ModalUtil.input(this, this.ctx.tr("save.title"), this.defaultName(), value -> PacketLogFileUtil.clean(value).isEmpty() ? this.ctx.tr("save.empty") : null, value -> {
 			try {
-				String file = this.store.save(value, this.log.snapshot(this.server(), System.currentTimeMillis()));
+				String file = this.store.save(value, this.log.snapshot(this.server(), System.currentTimeMillis(), this.rate));
 				this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("saved", file));
 			} catch (IOException e) {
 				ModalUtil.error(this, this.ctx.tr("error.title"), Text.literal(String.valueOf(e.getMessage())));
@@ -313,7 +355,27 @@ public final class PacketsScreen extends PanelScreen {
 
 	private void exportText() {
 		try {
-			Path path = this.store.exportText(this.defaultName(), this.log.snapshot(this.server(), System.currentTimeMillis()));
+			Path path = this.store.exportText(this.defaultName(), this.log.snapshot(this.server(), System.currentTimeMillis(), this.rate));
+			this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("exported", path.getFileName().toString()));
+			this.ctx.client().system().openFile(path);
+		} catch (IOException e) {
+			ModalUtil.error(this, this.ctx.tr("error.title"), Text.literal(String.valueOf(e.getMessage())));
+		}
+	}
+
+	public String agentReport() {
+		LagEvent focus = this.tab == TAB_RATE && this.rateView != null ? this.rateView.selectedEvent() : null;
+		return this.agent.build(this.log.snapshot(this.server(), System.currentTimeMillis(), this.rate), focus);
+	}
+
+	private void copyAgent() {
+		this.ctx.client().system().setClipboard(this.agentReport().strip());
+		this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("copied.agent"));
+	}
+
+	private void exportAgent() {
+		try {
+			Path path = this.store.exportAgent(this.defaultName(), this.agentReport());
 			this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("exported", path.getFileName().toString()));
 			this.ctx.client().system().openFile(path);
 		} catch (IOException e) {
@@ -348,6 +410,58 @@ public final class PacketsScreen extends PanelScreen {
 		return false;
 	}
 
+	private void buildRate() {
+		Text hudLabel = this.ctx.tr("rate.hud");
+		int hudWidth = WidgetSizeUtil.checkboxWidth(this.host(), hudLabel);
+		Checkbox hud = new Checkbox(hudLabel, this.settings.hud(), this.settings::hud);
+		hud.tooltip(this.ctx.tr("rate.hud.hint"));
+		this.add(hud).bounds(this.bodyX + this.bodyWidth - hudWidth, this.bodyY, hudWidth, Theme.BUTTON_HEIGHT);
+		this.rateView = this.add(new RateView(this.ctx, this.rate));
+		this.rateView.bounds(this.bodyX, this.contentY, this.bodyWidth, this.bodyY + this.bodyHeight - this.contentY);
+		this.rateView.onSelect(() -> this.showInLog.enabled(this.rateView.range() != null));
+		this.doneButton();
+		this.fileButton();
+		if (this.source != null) {
+			this.footerButton(this.ctx.tr("live"), this::live).tooltip(this.ctx.tr("live.hint"));
+		} else {
+			this.footerButton(this.ctx.tr("clear"), () -> {
+				this.rate.clear();
+				this.rateView.rate(this.rate);
+			}).tooltip(this.ctx.tr("rate.clear.hint"));
+		}
+		this.showInLog = this.footerButton(this.ctx.tr("rate.show_log"), () -> {
+			long[] range = this.rateView.range();
+			if (range != null) {
+				this.showInLog(range[0], range[1]);
+			}
+		});
+		this.showInLog.tooltip(this.ctx.tr("rate.show_log.hint"));
+		this.showInLog.enabled(false);
+	}
+
+	public void showInLog(long from, long to) {
+		this.filter = "";
+		this.incoming = true;
+		this.outgoing = true;
+		this.tab = TAB_LOG;
+		this.rebuild();
+		int first = -1;
+		for (int i = 0; i < this.rows.size(); i++) {
+			long time = this.rows.get(i).message().time();
+			if (time >= from && time < to) {
+				first = i;
+				break;
+			}
+		}
+		if (first < 0) {
+			this.ctx.client().screens().toast(this.ctx.tr("title"), this.ctx.tr("rate.show_log.missing"));
+			return;
+		}
+		this.list.selected(first);
+		this.select(this.rows.get(first).message());
+		this.list.scroll(Math.max(0, first * LINE - this.list.height() / 3));
+	}
+
 	private void buildTypes(int filterX) {
 		this.add(this.filterField("filter.types")).bounds(filterX, this.bodyY, TYPE_FILTER_WIDTH, Theme.FIELD_HEIGHT);
 		this.statusX = filterX + TYPE_FILTER_WIDTH + Theme.GAP * 2;
@@ -375,6 +489,12 @@ public final class PacketsScreen extends PanelScreen {
 	@Override
 	protected void onTick() {
 		this.ticks++;
+		if (this.tab == TAB_RATE) {
+			if (this.rate.version() != this.seenRate || this.ticks % RATE_REFRESH_TICKS == 0) {
+				this.refresh();
+			}
+			return;
+		}
 		if (this.log.version() != this.seen || this.ticks % REFRESH_TICKS == 0) {
 			this.refresh();
 		}
@@ -387,6 +507,11 @@ public final class PacketsScreen extends PanelScreen {
 				this.viewHidden = hidden;
 				this.log.hidden(hidden);
 			}
+		}
+		if (this.tab == TAB_RATE) {
+			this.seenRate = this.rate.version();
+			this.rateView.refresh();
+			return;
 		}
 		this.seen = this.log.version();
 		String needle = this.filter.trim().toLowerCase(Locale.ROOT);
@@ -578,6 +703,9 @@ public final class PacketsScreen extends PanelScreen {
 	protected void renderPanelBackground(Canvas canvas, int mouseX, int mouseY, float delta) {
 		super.renderPanelBackground(canvas, mouseX, mouseY, delta);
 		this.renderRecording(canvas);
+		if (this.tab == TAB_RATE) {
+			return;
+		}
 		int x = this.list.contentX() + 2;
 		int width = this.list.contentWidth() - 4;
 		int y = this.contentY + 2;

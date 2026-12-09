@@ -4,11 +4,9 @@ import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.GameInfo;
 import com.nick22985.lib.platform.ReloadReport;
 import com.nick22985.lib.ui.UiHost;
+import com.nick22985.lib.util.JvmUtil;
 import com.nick22985.lib.util.TextResolveUtil;
 import com.nick22985.packtools.util.PackFormatUtil;
-import java.lang.management.GarbageCollectorMXBean;
-import java.lang.management.ManagementFactory;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,12 +55,8 @@ public final class PackAgentReport {
 		this.item(out, "agent.env.os", System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch"));
 		this.item(out, "agent.env.cpu", String.valueOf(Runtime.getRuntime().availableProcessors()));
 		this.item(out, "agent.env.heap", PackFormatUtil.bytes(report.heapMax()));
-		List<String> collectors = new ArrayList<>();
-		for (GarbageCollectorMXBean bean : ManagementFactory.getGarbageCollectorMXBeans()) {
-			collectors.add(bean.getName());
-		}
-		this.item(out, "agent.env.gc", String.join(", ", collectors));
-		List<String> flags = PackFormatUtil.jvmFlags(ManagementFactory.getRuntimeMXBean().getInputArguments());
+		this.item(out, "agent.env.gc", String.join(", ", JvmUtil.collectors()));
+		List<String> flags = JvmUtil.flags();
 		if (!flags.isEmpty()) {
 			this.item(out, "agent.env.flags", "`" + String.join(" ", flags) + "`");
 		}

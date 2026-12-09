@@ -8,10 +8,15 @@ import com.nick22985.lib.util.JsonUtil;
 import com.nick22985.lib.util.PacketFieldUtil;
 import com.nick22985.packettools.packets.PacketStats;
 import com.nick22985.packettools.packets.SavedLog;
+import com.nick22985.packettools.packets.rate.LagCulprit;
+import com.nick22985.packettools.packets.rate.LagEvent;
+import com.nick22985.packettools.packets.rate.LagKind;
+import com.nick22985.packettools.packets.rate.RateSecond;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +28,7 @@ public final class PacketLogFileUtil {
 	public static final String FORMAT = "loupe-packets";
 	public static final int VERSION = 1;
 	private static final String INDENT = "    ";
+	private static final int TOP_TYPES = 5;
 	private static final DateTimeFormatter NAME_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss").withZone(ZoneId.systemDefault());
 	private static final DateTimeFormatter LINE_TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
 	private static final DateTimeFormatter FULL_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -43,6 +49,24 @@ public final class PacketLogFileUtil {
 			stats.put(entry.getKey(), List.of(entry.getValue().incoming(), entry.getValue().outgoing()));
 		}
 		header.put("stats", stats);
+		if (!log.seconds().isEmpty()) {
+			List<Object> seconds = new ArrayList<>();
+			for (RateSecond second : log.seconds()) {
+				List<Object> types = new ArrayList<>();
+				for (Map.Entry<String, PacketStats> entry : PacketRateUtil.top(second.types(), TOP_TYPES)) {
+					types.add(List.of(entry.getKey(), entry.getValue().incoming(), entry.getValue().outgoing()));
+				}
+				seconds.add(List.of(second.second(), second.incoming(), second.outgoing(), (double) second.tps(), types));
+			}
+			header.put("seconds", seconds);
+		}
+		if (!log.lag().isEmpty()) {
+			List<Object> lag = new ArrayList<>();
+			for (LagEvent event : log.lag()) {
+				lag.add(PacketLogFileUtil.lag(event));
+			}
+			header.put("lag", lag);
+		}
 		String head = JsonUtil.write(header);
 		StringBuilder out = new StringBuilder(head.substring(0, head.length() - 1));
 		out.append(",\"packets\":[");
@@ -79,6 +103,21 @@ public final class PacketLogFileUtil {
 		return out;
 	}
 
+	private static Map<String, Object> lag(LagEvent event) {
+		Map<String, Object> out = new LinkedHashMap<>();
+		out.put("kind", event.kind().key());
+		out.put("start", event.start());
+		out.put("end", event.end());
+		out.put("value", event.value());
+		out.put("gc", event.gc());
+		List<Object> culprits = new ArrayList<>();
+		for (LagCulprit culprit : event.culprits()) {
+			culprits.add(List.of(culprit.name(), culprit.incoming(), culprit.outgoing(), culprit.usual()));
+		}
+		out.put("culprits", culprits);
+		return out;
+	}
+
 	public static SavedLog read(String json) throws JsonException {
 		Object root = JsonUtil.parse(json.strip(), true);
 		if (root instanceof List<?> list) {
@@ -100,7 +139,54 @@ public final class PacketLogFileUtil {
 			stats = PacketLogFileUtil.count(messages);
 		}
 		Object server = map.get("server");
-		return new SavedLog(server == null ? null : String.valueOf(server), PacketLogFileUtil.number(map.get("saved")), messages, stats);
+		return new SavedLog(server == null ? null : String.valueOf(server), PacketLogFileUtil.number(map.get("saved")), messages, stats, PacketLogFileUtil.seconds(map.get("seconds")), PacketLogFileUtil.lag(map.get("lag")));
+	}
+
+	private static List<RateSecond> seconds(Object value) {
+		List<RateSecond> seconds = new ArrayList<>();
+		if (!(value instanceof List<?> list)) {
+			return seconds;
+		}
+		for (Object item : list) {
+			if (!(item instanceof List<?> row) || row.size() < 4) {
+				continue;
+			}
+			Map<String, PacketStats> types = new LinkedHashMap<>();
+			if (row.size() > 4 && row.get(4) instanceof List<?> entries) {
+				for (Object entry : entries) {
+					if (entry instanceof List<?> type && type.size() == 3) {
+						types.put(String.valueOf(type.get(0)), new PacketStats(PacketLogFileUtil.integer(type.get(1)), PacketLogFileUtil.integer(type.get(2))));
+					}
+				}
+			}
+			float tps = row.get(3) instanceof Number number ? number.floatValue() : -1;
+			seconds.add(new RateSecond(PacketLogFileUtil.number(row.get(0)), PacketLogFileUtil.integer(row.get(1)), PacketLogFileUtil.integer(row.get(2)), tps, types));
+		}
+		seconds.sort(Comparator.comparingLong(RateSecond::second));
+		return seconds;
+	}
+
+	private static List<LagEvent> lag(Object value) {
+		List<LagEvent> events = new ArrayList<>();
+		if (!(value instanceof List<?> list)) {
+			return events;
+		}
+		for (Object item : list) {
+			if (!(item instanceof Map<?, ?> map) || !(map.get("kind") instanceof String key) || LagKind.of(key) == null) {
+				continue;
+			}
+			List<LagCulprit> culprits = new ArrayList<>();
+			if (map.get("culprits") instanceof List<?> entries) {
+				for (Object entry : entries) {
+					if (entry instanceof List<?> culprit && culprit.size() == 4) {
+						double usual = culprit.get(3) instanceof Number number ? number.doubleValue() : -1;
+						culprits.add(new LagCulprit(String.valueOf(culprit.get(0)), PacketLogFileUtil.integer(culprit.get(1)), PacketLogFileUtil.integer(culprit.get(2)), usual));
+					}
+				}
+			}
+			events.add(new LagEvent(LagKind.of(key), PacketLogFileUtil.number(map.get("start")), PacketLogFileUtil.number(map.get("end")), PacketLogFileUtil.number(map.get("value")), PacketLogFileUtil.number(map.get("gc")), culprits, true));
+		}
+		return events;
 	}
 
 	private static List<PacketMessage> messages(List<?> packets) throws JsonException {
@@ -147,6 +233,19 @@ public final class PacketLogFileUtil {
 			out.append(", server ").append(log.server());
 		}
 		out.append(", ").append(log.messages().size()).append(" packets\n");
+		if (!log.lag().isEmpty()) {
+			out.append("\nLag events\n");
+			for (LagEvent event : log.lag()) {
+				out.append('\n').append(LINE_TIME.format(Instant.ofEpochMilli(event.start()))).append(' ').append(PacketRateUtil.display(event.kind())).append(": ").append(PacketRateUtil.describe(event));
+				for (LagCulprit culprit : event.culprits()) {
+					out.append('\n').append(INDENT).append(culprit.name()).append(" in ").append(culprit.incoming()).append(", out ").append(culprit.outgoing());
+					if (culprit.known()) {
+						out.append(", usually ").append(PacketRateUtil.usual(culprit));
+					}
+				}
+			}
+			out.append("\n\nPackets\n");
+		}
 		for (PacketMessage message : log.messages()) {
 			out.append('\n').append(LINE_TIME.format(Instant.ofEpochMilli(message.time()))).append(' ').append(message.incoming() ? "IN " : "OUT").append(' ');
 			if (message.bundled() && !message.bundleHeader()) {

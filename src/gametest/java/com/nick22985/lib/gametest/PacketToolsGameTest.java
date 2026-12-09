@@ -11,12 +11,18 @@ import com.nick22985.lib.platform.ChannelMessage;
 import com.nick22985.lib.platform.PacketMessage;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
+import com.nick22985.lib.ui.WidgetGroup;
 import com.nick22985.lib.ui.tool.ToolStrip;
 import com.nick22985.lib.ui.tool.ToolTab;
+import com.nick22985.lib.ui.widget.Button;
 import com.nick22985.lib.ui.widget.LineList;
 import com.nick22985.lib.ui.widget.Segmented;
 import com.nick22985.lib.util.PacketFieldUtil;
 import com.nick22985.packettools.packets.PacketsScreen;
+import com.nick22985.packettools.packets.rate.LagKind;
+import com.nick22985.packettools.packets.rate.RateView;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,6 +49,7 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 	private static final String CHANNEL = "worldedit:cui";
 	private static final int TITLE_OFFSET = 4;
 	private static final int TOOL_TAB_EXTRA = 14;
+	private static final long FREEZE_MS = 700L;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -101,6 +108,39 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 			context.takeScreenshot("packettools-tools-channels");
 			this.clickTool(context, kernel, "packets");
 			this.expectShown(context, "PacketsScreen", "the Packets tool tab");
+			this.close(context);
+
+			context.runOnClient(client -> this.freeze());
+			context.waitTicks(60);
+			this.expectScreen(context, kernel, "packets rate", "PacketsScreen");
+			context.waitTicks(10);
+			boolean froze = context.computeOnClient(client -> this.packets(client).rate().events().stream().anyMatch(event -> event.kind() == LagKind.FREEZE));
+			if (!froze) {
+				throw new AssertionError("The Rate tab didn't flag a " + FREEZE_MS + " ms client freeze");
+			}
+			context.takeScreenshot("packettools-packets-rate");
+			this.clickIn(context, RateView.class, LineList.class, 0.3, 6);
+			context.takeScreenshot("packettools-packets-rate-event");
+			String report = context.computeOnClient(client -> this.packets(client).agentReport());
+			if (!report.contains("### Client freeze") || !report.contains("(asked about)") || !report.contains("## What the numbers mean")) {
+				throw new AssertionError("The AI report didn't describe the selected freeze:\n" + report);
+			}
+			Path reportFile = context.computeOnClient(client -> kernel.platform().game().gameDir().resolve("packettools/gametest-agent.md"));
+			this.write(reportFile, report);
+			boolean jumped = context.computeOnClient(client -> {
+				List<Button> buttons = ((HostScreen) this.screen(client)).ui().children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+				Button show = buttons.get(buttons.size() - 1);
+				if (!show.enabled()) {
+					throw new AssertionError("Show in log stayed disabled with a lag event selected");
+				}
+				show.press();
+				return this.packets(client).tab() == 0;
+			});
+			if (!jumped) {
+				throw new AssertionError("Show in log didn't switch to the Log tab");
+			}
+			context.waitTicks(5);
+			context.takeScreenshot("packettools-packets-rate-log");
 			this.close(context);
 
 			context.runOnClient(client -> kernel.platform().client().commands().send("packets save gametest-log"));
@@ -258,6 +298,37 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(5);
+	}
+
+	private void clickIn(ClientGameTestContext context, Class<? extends WidgetGroup> parent, Class<? extends Widget> type, double across, int down) {
+		double[] point = context.computeOnClient(client -> {
+			UiScreen ui = ((HostScreen) this.screen(client)).ui();
+			WidgetGroup group = ui.children().stream().filter(parent::isInstance).map(parent::cast).findFirst().orElseThrow(() -> new AssertionError("No " + parent.getSimpleName() + " on " + ui.getClass().getSimpleName()));
+			Widget widget = group.children().stream().filter(type::isInstance).findFirst().orElseThrow(() -> new AssertionError("No " + type.getSimpleName() + " in " + parent.getSimpleName()));
+			double scale = client.getWindow().getGuiScale();
+			return new double[] {(widget.x() + widget.width() * across) * scale, (widget.y() + down) * scale};
+		});
+		context.getInput().setCursorPos(point[0], point[1]);
+		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(5);
+	}
+
+	private void freeze() {
+		try {
+			Thread.sleep(FREEZE_MS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	private void write(Path path, String text) {
+		try {
+			Files.createDirectories(path.getParent());
+			Files.writeString(path, text, StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private PacketsScreen packets(Minecraft client) {

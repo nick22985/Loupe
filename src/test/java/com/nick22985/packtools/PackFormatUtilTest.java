@@ -44,12 +44,6 @@ class PackFormatUtilTest {
 	}
 
 	@Test
-	void keepsOnlyJvmFlagsWithoutPaths() {
-		List<String> arguments = List.of("-Xmx4G", "-XX:+UseG1GC", "-XX:HeapDumpPath=/home/demo/dumps", "-Djava.library.path=/opt/natives", "-Xss2M");
-		assertEquals(List.of("-Xmx4G", "-XX:+UseG1GC", "-Xss2M"), PackFormatUtil.jvmFlags(arguments));
-	}
-
-	@Test
 	void findsTheFirstFrameOutsideTheJdk() {
 		assertEquals(2, PackFormatUtil.ownFrame(List.of("java.util.HashMap.get", "jdk.internal.misc.Unsafe.park", "demo.Atlas.stitch", "demo.Models.bake")));
 		assertEquals(0, PackFormatUtil.ownFrame(List.of("java.lang.Thread.sleep")));

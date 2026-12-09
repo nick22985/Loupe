@@ -1,6 +1,7 @@
 package com.nick22985.packettools.packets;
 
 import com.nick22985.lib.platform.PacketMessage;
+import com.nick22985.packettools.packets.rate.PacketRate;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,8 +74,8 @@ public final class PacketLog {
 		return entries;
 	}
 
-	public synchronized SavedLog snapshot(String server, long time) {
-		return new SavedLog(server, time, new ArrayList<>(this.messages), new LinkedHashMap<>(this.stats));
+	public synchronized SavedLog snapshot(String server, long time, PacketRate rate) {
+		return new SavedLog(server, time, new ArrayList<>(this.messages), new LinkedHashMap<>(this.stats), rate.seconds(), rate.events());
 	}
 
 	public synchronized void load(SavedLog log) {

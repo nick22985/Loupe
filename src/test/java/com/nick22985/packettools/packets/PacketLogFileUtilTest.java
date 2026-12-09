@@ -4,6 +4,7 @@ import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.platform.PacketBundle;
 import com.nick22985.lib.platform.PacketField;
 import com.nick22985.lib.platform.PacketMessage;
+import com.nick22985.packettools.packets.rate.PacketRate;
 import com.nick22985.packettools.packets.util.PacketLogFileUtil;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -81,13 +82,13 @@ class PacketLogFileUtilTest {
 		}
 		PacketLogStore store = new PacketLogStore(this.dir);
 		assertTrue(store.list().isEmpty());
-		String name = store.save("demo run", log.snapshot("play.demo.net", 5L));
+		String name = store.save("demo run", log.snapshot("play.demo.net", 5L, new PacketRate(false)));
 		assertEquals(List.of("demo_run"), store.list());
 		PacketLog view = new PacketLog(Set.of());
 		view.load(store.load(name));
 		assertEquals(log.messages(), view.messages());
 		assertEquals(log.entries(), view.entries());
-		Path text = store.exportText(name, log.snapshot(null, 5L));
+		Path text = store.exportText(name, log.snapshot(null, 5L, new PacketRate(false)));
 		assertTrue(Files.readString(text).contains("demo:ping"));
 		assertFalse(store.list().contains(text.getFileName().toString()));
 	}

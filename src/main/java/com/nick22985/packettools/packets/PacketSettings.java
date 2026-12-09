@@ -44,9 +44,19 @@ public final class PacketSettings {
 	);
 
 	private final Setting<List<String>> hidden;
+	private final Setting<Boolean> hud;
 
 	public PacketSettings(ConfigSection config) {
 		this.hidden = config.stringList("hidden", NOISY);
+		this.hud = config.bool("hud", false);
+	}
+
+	public boolean hud() {
+		return this.hud.get();
+	}
+
+	public void hud(boolean hud) {
+		this.hud.set(hud);
 	}
 
 	public Set<String> hidden() {

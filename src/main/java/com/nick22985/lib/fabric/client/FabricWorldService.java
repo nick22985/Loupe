@@ -199,6 +199,11 @@ public final class FabricWorldService implements WorldService {
 	}
 
 	@Override
+	public boolean paused() {
+		return Minecraft.getInstance().isPaused();
+	}
+
+	@Override
 	public String serverAddress() {
 		ServerData server = Minecraft.getInstance().getCurrentServer();
 		return server == null ? null : server.ip;

@@ -3,7 +3,6 @@ package com.nick22985.packtools.util;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -94,16 +93,6 @@ public final class PackFormatUtil {
 
 	public static String cell(String text) {
 		return text.replace("|", "\\|").replace('\n', ' ');
-	}
-
-	public static List<String> jvmFlags(List<String> arguments) {
-		List<String> flags = new ArrayList<>();
-		for (String argument : arguments) {
-			if (argument.startsWith("-X") && !argument.contains("/") && !argument.contains("\\")) {
-				flags.add(argument);
-			}
-		}
-		return flags;
 	}
 
 	public static String percent(long part, long whole) {

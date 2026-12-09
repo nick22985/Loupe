@@ -3,6 +3,7 @@ package com.nick22985.lib.fabric.client;
 import com.nick22985.lib.platform.SystemService;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 //? if >=26.3 {
 import com.mojang.blaze3d.Blaze3D;
@@ -43,5 +44,13 @@ public final class FabricSystemService implements SystemService {
 	@Override
 	public void setClipboard(String text) {
 		Minecraft.getInstance().keyboardHandler.setClipboard(text);
+	}
+
+	@Override
+	public void onGcPause(BiConsumer<Long, Long> listener) {
+		try {
+			new GcPauseListener(listener).install();
+		} catch (RuntimeException | LinkageError ignored) {
+		}
 	}
 }

@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 public final class PacketLogStore {
 	public static final String EXTENSION = ".json";
 	private static final String TEXT = ".txt";
+	private static final String MARKDOWN = ".md";
 
 	private final Path root;
 
@@ -66,6 +67,13 @@ public final class PacketLogStore {
 		Path path = this.root.resolve(PacketLogFileUtil.clean(name) + TEXT);
 		Files.createDirectories(this.root);
 		Files.writeString(path, PacketLogFileUtil.text(log), StandardCharsets.UTF_8);
+		return path;
+	}
+
+	public Path exportAgent(String name, String report) throws IOException {
+		Path path = this.root.resolve(PacketLogFileUtil.clean(name) + MARKDOWN);
+		Files.createDirectories(this.root);
+		Files.writeString(path, report, StandardCharsets.UTF_8);
 		return path;
 	}
 
