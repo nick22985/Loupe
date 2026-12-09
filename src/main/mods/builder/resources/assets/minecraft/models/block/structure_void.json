@@ -1,0 +1,6 @@
+{
+  "parent": "builder:block/reveal_void",
+  "textures": {
+    "all": "builder:block/reveal/structure_void"
+  }
+}

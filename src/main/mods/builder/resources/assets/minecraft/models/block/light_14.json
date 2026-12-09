@@ -1,0 +1,7 @@
+{
+  "parent": "builder:block/reveal_cube",
+  "textures": {
+    "all": "builder:block/reveal/light_14",
+    "box": "builder:block/reveal/light_box"
+  }
+}

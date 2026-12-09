@@ -2,6 +2,7 @@ package com.nick22985.lib.fabric;
 
 import com.nick22985.lib.config.ConfigStore;
 import com.nick22985.lib.fabric.client.ReloadTracker;
+import com.nick22985.lib.fabric.client.ViewState;
 import com.nick22985.lib.fabric.slot.SlotGuard;
 import com.nick22985.lib.fabric.net.FabricTransport;
 import com.nick22985.lib.fabric.net.PacketTap;
@@ -61,6 +62,7 @@ public final class LibRuntime {
 	private final DialogLog dialogLog = new DialogLog();
 	private final ReloadLog reloadLog = new ReloadLog();
 	private final ReloadTracker reloads = new ReloadTracker(this.reloadLog);
+	private final ViewState view = new ViewState();
 	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
@@ -120,6 +122,10 @@ public final class LibRuntime {
 
 	public ReloadTracker reloads() {
 		return this.reloads;
+	}
+
+	public ViewState view() {
+		return this.view;
 	}
 
 	public Kernel kernel() {

@@ -138,6 +138,19 @@ fun langOwner(full: String): String = if (full.startsWith("key.")) full.removePr
 @Suppress("UNCHECKED_CAST")
 fun readLang(file: File): Map<String, Any?> = JsonSlurper().parse(file, "UTF-8") as Map<String, Any?>
 
+@Suppress("UNCHECKED_CAST")
+fun inlineAtlasSprites(assets: File) {
+	val atlases = assets.listFiles().orEmpty().map { it.resolve("atlases") }.filter { it.isDirectory }
+	val renames = atlases.flatMap { it.listFiles().orEmpty().toList() }
+		.flatMap { (JsonSlurper().parse(it, "UTF-8") as Map<String, Any?>)["sources"] as List<Map<String, Any?>> }
+		.filter { it["sprite"] != null }
+		.associate { "\"${it["sprite"]}\"" to "\"${it["resource"]}\"" }
+	atlases.forEach { it.deleteRecursively() }
+	assets.walk().filter { it.isFile && it.extension == "json" && it.parentFile.path.contains("/models/") }.forEach { model ->
+		model.writeText(renames.entries.fold(model.readText()) { text, (sprite, resource) -> text.replace(sprite, resource) })
+	}
+}
+
 fun groupManifest(group: String, nested: String?): String {
 	val props = readProperties(modsDir.resolve("$group/mod.properties"))
 	val json = linkedMapOf<String, Any?>(
@@ -177,6 +190,8 @@ val generateKernelResources by tasks.registering {
 	inputs.dir(translationDir).optional()
 	inputs.property("version", project.version.toString())
 	inputs.property("nested", nested)
+	val atlasSources = sc.current.parsed >= "1.19.3"
+	inputs.property("atlasSources", atlasSources)
 	outputs.dir(kernelOut)
 	doLast {
 		val out = kernelOut.get().asFile
@@ -194,6 +209,9 @@ val generateKernelResources by tasks.registering {
 			val resources = modsDir.resolve("$group/resources")
 			if (resources.isDirectory) {
 				resources.copyRecursively(root)
+				if (!atlasSources) {
+					inlineAtlasSprites(root.resolve("assets"))
+				}
 			}
 		}
 		val english = sortedMapOf<String, Any?>()
@@ -261,6 +279,16 @@ tasks {
 			add("ResourceReloadMixin")
 			add("SimpleReloadInstanceMixin")
 			add("MinecraftFrameMixin")
+			add("BlockStateRevealMixin")
+			add("EntityInvisibleRevealMixin")
+			add("LightmapGammaMixin")
+			if (sc.current.parsed >= "26.1") add("DayTimeMixin")
+			else {
+				add("ClientLevelDataTimeMixin")
+				add("ClientLevelTimeMixin")
+			}
+			add("FovZoomMixin")
+			if (sc.current.parsed < "26.1") add("ChunkLayerRevealMixin")
 			if (sc.current.parsed >= "1.19.3") add("SpriteLoaderMixin")
 			else {
 				add("TextureAtlasStitchMixin")

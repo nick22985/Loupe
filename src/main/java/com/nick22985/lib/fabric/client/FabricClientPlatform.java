@@ -21,6 +21,7 @@ import com.nick22985.lib.platform.ScreenService;
 import com.nick22985.lib.platform.ScreenshotService;
 import com.nick22985.lib.platform.SoundService;
 import com.nick22985.lib.platform.SystemService;
+import com.nick22985.lib.platform.ViewService;
 import com.nick22985.lib.platform.WorldService;
 
 /**
@@ -46,6 +47,7 @@ public final class FabricClientPlatform implements ClientPlatform {
 	private final PacketService packets = new FabricPacketService();
 	private final DialogService dialogs = new FabricDialogService();
 	private final PackService packs = new FabricPackService();
+	private final ViewService view = new FabricViewService();
 
 	public McUiHost host() {
 		return this.host;
@@ -139,5 +141,10 @@ public final class FabricClientPlatform implements ClientPlatform {
 	@Override
 	public PackService packs() {
 		return this.packs;
+	}
+
+	@Override
+	public ViewService view() {
+		return this.view;
 	}
 }

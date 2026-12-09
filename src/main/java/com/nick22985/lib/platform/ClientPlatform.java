@@ -42,4 +42,6 @@ public interface ClientPlatform {
 	DialogService dialogs();
 
 	PackService packs();
+
+	ViewService view();
 }

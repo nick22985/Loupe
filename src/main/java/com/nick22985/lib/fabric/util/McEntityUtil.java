@@ -21,6 +21,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 //?}
 import net.minecraft.world.entity.EntityType;
+//? if >=1.19.4 {
+import net.minecraft.world.entity.Interaction;
+//?}
+import net.minecraft.world.entity.decoration.GlowItemFrame;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /**
@@ -102,6 +110,24 @@ public final class McEntityUtil {
 		for (int i = 0; list != null && i < list.size() && i < passengers.size(); i++) {
 			loadTree(passengers.get(i), (com.nick22985.lib.nbt.CompoundTag) list.get(i));
 		}
+	}
+
+	public static boolean hidden(Entity entity) {
+		//? if >=1.19.4 {
+		return entity.isInvisible() || entity instanceof Interaction;
+		//?} else
+		//return entity.isInvisible();
+	}
+
+	public static ItemStack markerItem(Entity entity) {
+		if (entity instanceof ItemFrame) {
+			return new ItemStack(entity instanceof GlowItemFrame ? Items.GLOW_ITEM_FRAME : Items.ITEM_FRAME);
+		}
+		if (entity instanceof Player) {
+			return new ItemStack(Items.PLAYER_HEAD);
+		}
+		ItemStack pick = entity.getPickResult();
+		return pick == null || pick.isEmpty() ? new ItemStack(Items.ENDER_EYE) : pick.copy();
 	}
 
 	public static Level level(Entity entity) {

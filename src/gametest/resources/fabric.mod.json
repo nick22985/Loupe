@@ -28,6 +28,7 @@
       "com.nick22985.lib.gametest.ForensicsTimelineGameTest",
       "com.nick22985.lib.gametest.BuilderCuiGameTest",
       "com.nick22985.lib.gametest.BuilderRunnerGameTest",
+      "com.nick22985.lib.gametest.BuilderVisionGameTest",
       "com.nick22985.lib.gametest.PacketToolsGameTest",
       "com.nick22985.lib.gametest.DesignerGameTest",
       "com.nick22985.lib.gametest.PacksGameTest"

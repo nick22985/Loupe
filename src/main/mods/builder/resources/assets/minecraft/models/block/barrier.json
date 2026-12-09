@@ -1,0 +1,7 @@
+{
+  "parent": "builder:block/reveal_cube",
+  "textures": {
+    "all": "builder:block/reveal/barrier",
+    "box": "builder:block/reveal/barrier_box"
+  }
+}

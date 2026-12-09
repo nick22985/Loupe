@@ -2,6 +2,7 @@ package com.nick22985.lib.fabric;
 
 import com.nick22985.lib.fabric.client.FabricClientHooks;
 import com.nick22985.lib.fabric.client.FabricClientPlatform;
+import com.nick22985.lib.fabric.client.HiddenEntityMarkers;
 import com.nick22985.lib.fabric.net.FabricClientChannel;
 import com.nick22985.lib.fabric.render.McHudRender;
 import com.nick22985.lib.fabric.render.McWorldRender;
@@ -22,6 +23,7 @@ public final class LibClient implements ClientModInitializer {
 		hooks.register();
 		new McWorldRender(runtime::kernel, runtime.log()).register();
 		new McHudRender(runtime::hooks).register();
+		new HiddenEntityMarkers(runtime.view()).register();
 		runtime.chatHandler(hooks::chat);
 		runtime.dropHandler(hooks::filesDropped);
 		runtime.clickHandler(hooks::slotClicked);
