@@ -58,6 +58,9 @@ public class DesignerGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		Kernel kernel = LibRuntime.INSTANCE.kernel();
+		if (!kernel.platform().client().dialogs().supported()) {
+			return;
+		}
 		List<PacketMessage> packets = new CopyOnWriteArrayList<>();
 		List<DialogPreviewEvent> events = new CopyOnWriteArrayList<>();
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
