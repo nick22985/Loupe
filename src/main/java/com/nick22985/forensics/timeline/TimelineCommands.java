@@ -1,6 +1,7 @@
 package com.nick22985.forensics.timeline;
 
 import com.nick22985.forensics.api.Forensics;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TimelineUtil;
 import com.nick22985.lib.command.ArgSpec;
@@ -34,6 +35,12 @@ public final class TimelineCommands {
 				.then(CommandNode.argument("count", ArgSpec.integer(1, 100000)).executes(context -> this.step(context, -context.integer("count")))))
 			.then(CommandNode.literal("seek")
 				.then(CommandNode.argument("position", ArgSpec.integer(0, Integer.MAX_VALUE)).executes(this::seek)))
+			.then(CommandNode.literal("blocks").executes(context -> this.blocks(context, !this.player.settings().blocks().get()))
+				.then(CommandNode.literal("on").executes(context -> this.blocks(context, true)))
+				.then(CommandNode.literal("off").executes(context -> this.blocks(context, false))))
+			.then(CommandNode.literal("items").executes(context -> this.items(context, !this.player.settings().items().get()))
+				.then(CommandNode.literal("on").executes(context -> this.items(context, true)))
+				.then(CommandNode.literal("off").executes(context -> this.items(context, false))))
 			.then(CommandNode.literal("speed").executes(this::speed)
 				.then(CommandNode.argument("multiplier", ArgSpec.decimal(0.5, 200)).executes(this::speed))));
 	}
@@ -48,6 +55,9 @@ public final class TimelineCommands {
 
 	private void start(CommandContext context) throws CommandException {
 		ForensicsCommandUtil.session(this.ctx);
+		if (!this.ctx.services().get(ForensicsSettings.class).on()) {
+			throw new CommandException(ForensicsCommandUtil.error("off"));
+		}
 		if (!this.player.start()) {
 			throw new CommandException(this.ctx.tr("error.empty"));
 		}
@@ -95,6 +105,21 @@ public final class TimelineCommands {
 			this.player.speed(context.decimal("multiplier"));
 		}
 		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("speed", TimelineUtil.speedLabel(this.player.speed()))));
+	}
+
+	private void blocks(CommandContext context, boolean on) {
+		this.player.settings().blocks().set(on);
+		this.ctx.kernel().config().saveIfDirty();
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr(on ? "blocks.on" : "blocks.off")));
+	}
+
+	private void items(CommandContext context, boolean on) {
+		this.player.settings().items().set(on);
+		this.ctx.kernel().config().saveIfDirty();
+		if (this.player.active()) {
+			this.player.start();
+		}
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr(on ? "items.on" : "items.off")));
 	}
 
 	private void require() throws CommandException {

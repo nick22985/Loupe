@@ -1,9 +1,11 @@
 package com.nick22985.forensics.timeline;
 
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.TabHost;
 import com.nick22985.forensics.api.util.EditTextUtil;
+import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TabUtil;
 import com.nick22985.forensics.api.util.TimelineUtil;
 import com.nick22985.lib.module.ModuleContext;
@@ -69,7 +71,7 @@ public final class TimelineTab implements ForensicsTab {
 			if (this.player.active()) {
 				this.player.stop();
 			} else if (!this.player.start()) {
-				screen.host().toast(this.ctx.tr("error.empty"), Text.literal(""));
+				screen.host().toast(this.ctx.services().get(ForensicsSettings.class).on() ? this.ctx.tr("error.empty") : ForensicsCommandUtil.error("off"), Text.literal(""));
 			}
 			screen.rebuild();
 		}));
@@ -170,7 +172,7 @@ public final class TimelineTab implements ForensicsTab {
 		Row row = new Row(ROW_HEIGHT);
 		String number = Integer.toString(index + 1);
 		String when = EditTextUtil.when(edit, zone, now);
-		String what = EditTextUtil.symbol(edit.action()) + EditTextUtil.block(edit);
+		String what = EditTextUtil.symbol(edit.action()) + (edit.action().item() ? " " : "") + EditTextUtil.block(edit);
 		String where = EditTextUtil.coords(edit.pos());
 		int colour = applied ? 0xFF000000 | EditTextUtil.colour(edit.action()) : Theme.FAINT;
 		row.selected(current).onClick(input -> {

@@ -1,6 +1,10 @@
 {
   "module.name": "Timeline",
   "config.category.timeline": "Timeline",
+  "config.blocks": "Change blocks during a replay",
+  "config.blocks.desc": "Puts the replayed blocks in the world on your screen only. Those blocks aren't really there, so you can't break them until the replay stops. Turn off to only outline the edits",
+  "config.items": "Show dropped and picked up items",
+  "config.items.desc": "Replays item drops and pickups too. Items still lying on the ground get a yellow box and a label, and a pickup draws a line back to the drop it took",
   "config.speed": "Replay speed",
   "config.speed.desc": "Edits replayed per second",
   "config.effects": "Break and place effects",
@@ -12,7 +16,7 @@
   "key.forensics.play": "Play or pause the timeline",
   "key.forensics.step": "Step the timeline forward",
   "key.forensics.back": "Step the timeline back",
-  "command.timeline": "Replays the session's edits in the world, block by block",
+  "command.timeline": "Replays the session's edits in the world, block by block, with item drops and pickups",
   "hud.name": "Timeline",
   "hud.title": "Timeline %s  %s/%s  %s",
   "hud.start": "Before the first edit",
@@ -20,7 +24,11 @@
   "stopped": "Timeline stopped and blocks restored.",
   "not_running": "The timeline isn't running.",
   "speed": "Timeline speed %s",
-  "error.empty": "No placed, broken or replaced blocks to replay in this session.",
+  "blocks.on": "The replay changes blocks in the world again.",
+  "blocks.off": "The replay only outlines edits now and leaves the blocks alone.",
+  "items.on": "The replay shows dropped and picked up items.",
+  "items.off": "The replay leaves out dropped and picked up items.",
+  "error.empty": "No block edits, item drops or pickups to replay in this session.",
   "error.not_running": "The timeline isn't running. Start it with /forensics timeline start.",
   "tab.title": "Timeline",
   "tab.start": "Start",
@@ -33,7 +41,7 @@
   "tab.speed": "Speed",
   "tab.idle": "%s edits ready to replay",
   "tab.position": "Edit %s of %s",
-  "tab.empty": "No placed, broken or replaced blocks to replay.",
+  "tab.empty": "No block edits, item drops or pickups to replay.",
   "tab.more": "… %s more",
-  "tab.hint": "Replays edits in the world on your client only. Click a row to jump to it."
+  "tab.hint": "Replays edits in the world on your client only. Click a row to jump to it. Stop puts the real blocks back."
 }

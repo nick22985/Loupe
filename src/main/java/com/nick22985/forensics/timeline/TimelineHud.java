@@ -50,7 +50,7 @@ public final class TimelineHud {
 		if (edit == null) {
 			return this.ctx.tr("hud.start");
 		}
-		return Text.literal(EditTextUtil.when(edit, ZoneId.systemDefault(), Instant.now()) + "  " + edit.player() + " " + EditTextUtil.symbol(edit.action()) + EditTextUtil.block(edit) + "  " + EditTextUtil.coords(edit.pos()));
+		return Text.literal(EditTextUtil.when(edit, ZoneId.systemDefault(), Instant.now()) + "  " + edit.player() + " " + EditTextUtil.symbol(edit.action()) + (edit.action().item() ? " " : "") + EditTextUtil.block(edit) + "  " + EditTextUtil.coords(edit.pos()));
 	}
 
 	private void render(HudRenderEvent event) {

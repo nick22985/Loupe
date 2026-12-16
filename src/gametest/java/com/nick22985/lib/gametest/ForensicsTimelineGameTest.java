@@ -9,6 +9,7 @@ import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.TimePrecision;
 import com.nick22985.forensics.api.Timeline;
 import com.nick22985.forensics.api.util.ReportUtil;
+import com.nick22985.forensics.api.util.TimelineUtil;
 import com.nick22985.forensics.reports.ReportWriter;
 import com.nick22985.forensics.timeline.TimelinePlayer;
 import com.nick22985.lib.fabric.LibRuntime;
@@ -91,6 +92,33 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 			}
 			this.expect(context, kernel, "after stop", AIR, AIR, AIR);
 
+			this.run(context, kernel, "forensics timeline start");
+			this.run(context, kernel, "forensics timeline step");
+			this.expect(context, kernel, "before turning blocks off", "minecraft:stone", "minecraft:oak_planks", "minecraft:glass");
+			this.run(context, kernel, "forensics timeline blocks off");
+			this.expect(context, kernel, "after turning blocks off", AIR, AIR, AIR);
+			this.run(context, kernel, "forensics timeline step");
+			this.expect(context, kernel, "stepping with blocks off", AIR, AIR, AIR);
+			if (context.computeOnClient(client -> this.player(services).position()) != 2) {
+				throw new AssertionError("The replay didn't step with blocks off");
+			}
+			this.run(context, kernel, "forensics timeline blocks on");
+			this.expect(context, kernel, "after turning blocks back on", "minecraft:stone", AIR, "minecraft:glass");
+			this.run(context, kernel, "forensics timeline stop");
+
+			this.run(context, kernel, "forensics timeline start");
+			this.expect(context, kernel, "before turning Forensics off", AIR, "minecraft:oak_planks", "minecraft:glass");
+			this.run(context, kernel, "forensics off");
+			if (context.computeOnClient(client -> services.get(Timeline.class).active())) {
+				throw new AssertionError("The replay kept running after /forensics off");
+			}
+			this.expect(context, kernel, "after turning Forensics off", AIR, AIR, AIR);
+			this.run(context, kernel, "forensics timeline start");
+			if (context.computeOnClient(client -> services.get(Timeline.class).active())) {
+				throw new AssertionError("The replay started while Forensics was off");
+			}
+			this.run(context, kernel, "forensics on");
+
 			this.run(context, kernel, "forensics edits remove Griefer");
 			this.run(context, kernel, "forensics edits hide Alex");
 			this.run(context, kernel, "forensics undo");
@@ -145,7 +173,60 @@ public class ForensicsTimelineGameTest implements FabricClientGameTest {
 			context.takeScreenshot("forensics-area");
 			this.run(context, kernel, "forensics area clear");
 			this.run(context, kernel, "forensics source auto");
+
+			this.run(context, kernel, "forensics timeline start");
+			this.expect(context, kernel, "before the session went away", AIR, "minecraft:oak_planks", "minecraft:glass");
+			context.runOnClient(client -> services.get(Sessions.class).clear(Sessions.SINGLEPLAYER));
+			context.waitTicks(5);
+			this.expect(context, kernel, "after the session went away", AIR, AIR, AIR);
+
+			this.until(context, client -> services.get(Sessions.class).active() != null, "No session came back");
+			List<Edit> items = List.of(
+				this.edit(10, Action.CREATED, "minecraft:stone", null, PLACED),
+				this.item(15, Action.DROPPED, new BlockPos(0, -60, 8)),
+				this.edit(20, Action.DESTROYED, "minecraft:oak_planks", null, BROKEN),
+				this.item(25, Action.PICKED_UP, new BlockPos(2, -60, 8)));
+			context.runOnClient(client -> {
+				Sessions sessions = services.get(Sessions.class);
+				sessions.addAll(sessions.server(), items);
+			});
+			context.waitTicks(5);
+			this.run(context, kernel, "forensics timeline start");
+			this.expectSteps(context, services, 4, "with items on");
+			this.run(context, kernel, "forensics timeline step 2");
+			this.expectGround(context, services, 1, "after the drop");
+			context.takeScreenshot("forensics-timeline-dropped");
+			this.run(context, kernel, "forensics timeline step 2");
+			this.expectGround(context, services, 0, "after the pickup");
+			if (context.computeOnClient(client -> TimelineUtil.pickedFrom(this.player(services).steps(), 3)) == null) {
+				throw new AssertionError("The pickup wasn't matched to its drop");
+			}
+			context.takeScreenshot("forensics-timeline-picked-up");
+			this.run(context, kernel, "forensics timeline items off");
+			this.expectSteps(context, services, 2, "with items off");
+			this.run(context, kernel, "forensics timeline items on");
+			this.expectSteps(context, services, 4, "with items back on");
+			this.run(context, kernel, "forensics timeline stop");
+			context.runOnClient(client -> services.get(Sessions.class).clear(Sessions.SINGLEPLAYER));
 		}
+	}
+
+	private void expectSteps(ClientGameTestContext context, Services services, int expected, String when) {
+		int size = context.computeOnClient(client -> this.player(services).size());
+		if (size != expected) {
+			throw new AssertionError("The timeline had " + size + " steps " + when + ", expected " + expected);
+		}
+	}
+
+	private void expectGround(ClientGameTestContext context, Services services, int expected, String when) {
+		int size = context.computeOnClient(client -> TimelineUtil.onGround(this.player(services).steps(), this.player(services).position()).size());
+		if (size != expected) {
+			throw new AssertionError(size + " items were on the ground " + when + ", expected " + expected);
+		}
+	}
+
+	private Edit item(int seconds, Action action, BlockPos pos) {
+		return new Edit(this.start.plusSeconds(seconds), TimePrecision.EXACT, "Griefer", action, BlockId.of("minecraft:diamond"), null, pos, WORLD, "gametest", "x3");
 	}
 
 	private void expectSize(ClientGameTestContext context, Services services, int expected, String when) {

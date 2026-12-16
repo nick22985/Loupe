@@ -1,5 +1,6 @@
 package com.nick22985.forensics.timeline;
 
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.ForensicsTab;
 import com.nick22985.forensics.api.Timeline;
 import com.nick22985.lib.hook.CoreHooks;
@@ -34,6 +35,18 @@ public final class TimelineModule implements Module {
 		ctx.register(WorldLayer.REGISTRY, "forensics_timeline", new TimelineLayer(player));
 		ctx.register(ForensicsTab.REGISTRY, "timeline", new TimelineTab(ctx, player), 150);
 		ctx.hooks().on(CoreHooks.WORLD_LEAVE, event -> player.discard());
+		ctx.services().get(ForensicsSettings.class).enabled().onChange(on -> {
+			if (!on) {
+				player.stop();
+			}
+		});
+		player.settings().blocks().onChange(on -> {
+			if (on) {
+				player.reapply();
+			} else {
+				player.restore();
+			}
+		});
 		new TimelineHud(ctx, player).register();
 		new TimelineCommands(ctx, player).register();
 		new TimelineKeys(ctx, player).register();

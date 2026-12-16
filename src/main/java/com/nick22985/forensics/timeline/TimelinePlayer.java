@@ -2,6 +2,7 @@ package com.nick22985.forensics.timeline;
 
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.EditKey;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.Timeline;
@@ -106,11 +107,11 @@ public final class TimelinePlayer implements Timeline {
 	public boolean start() {
 		Session active = this.ctx.services().get(Sessions.class).active();
 		WorldService world = this.ctx.client().world();
-		if (active == null || !world.present()) {
+		if (active == null || !world.present() || !this.ctx.services().get(ForensicsSettings.class).on()) {
 			return false;
 		}
 		this.stop();
-		List<Edit> steps = TimelineUtil.steps(active.visible());
+		List<Edit> steps = TimelineUtil.steps(active.visible(), this.settings.items().get());
 		if (steps.isEmpty()) {
 			return false;
 		}
@@ -120,33 +121,49 @@ public final class TimelinePlayer implements Timeline {
 		for (int i = 0; i < this.steps.size(); i++) {
 			this.index.putIfAbsent(this.steps.get(i).key(), i);
 		}
-		Map<BlockPos, String> initial = new LinkedHashMap<>();
-		for (Edit edit : this.steps) {
-			if (!initial.containsKey(edit.pos())) {
-				initial.put(edit.pos(), TimelineUtil.before(edit));
-			}
-		}
-		for (Map.Entry<BlockPos, String> entry : initial.entrySet()) {
-			this.write(entry.getKey(), entry.getValue());
-		}
 		this.applied = 0;
 		this.playing = false;
 		this.carry = 0;
-		this.revision++;
+		this.reapply();
 		return true;
+	}
+
+	public void reapply() {
+		Map<BlockPos, String> state = new LinkedHashMap<>();
+		for (int i = 0; i < this.steps.size(); i++) {
+			Edit edit = this.steps.get(i);
+			if (!edit.action().block()) {
+				continue;
+			}
+			if (i < this.applied) {
+				state.put(edit.pos(), TimelineUtil.after(edit));
+			} else if (!state.containsKey(edit.pos())) {
+				state.put(edit.pos(), TimelineUtil.before(edit));
+			}
+		}
+		for (Map.Entry<BlockPos, String> entry : state.entrySet()) {
+			this.write(entry.getKey(), entry.getValue());
+		}
+		this.revision++;
 	}
 
 	public void stop() {
 		if (this.session == null) {
 			return;
 		}
+		this.restore();
+		this.discard();
+	}
+
+	public void restore() {
 		WorldService world = this.ctx.client().world();
 		if (world.present() && Objects.equals(world.dimension(), this.dimension)) {
 			for (Map.Entry<BlockPos, BlockData> entry : this.originals.entrySet()) {
 				world.setClientBlock(entry.getKey(), entry.getValue());
 			}
 		}
-		this.discard();
+		this.originals.clear();
+		this.revision++;
 	}
 
 	public void discard() {
@@ -224,8 +241,12 @@ public final class TimelinePlayer implements Timeline {
 			return;
 		}
 		WorldService world = this.ctx.client().world();
-		if (!world.present() || !Objects.equals(world.dimension(), this.dimension) || this.ctx.services().get(Sessions.class).active() != this.session) {
+		if (!world.present() || !Objects.equals(world.dimension(), this.dimension)) {
 			this.discard();
+			return;
+		}
+		if (this.ctx.services().get(Sessions.class).active() != this.session) {
+			this.stop();
 			return;
 		}
 		if (!this.playing) {
@@ -255,7 +276,7 @@ public final class TimelinePlayer implements Timeline {
 
 	public List<Edit> preview() {
 		Session active = this.ctx.services().get(Sessions.class).active();
-		return active == null ? List.of() : TimelineUtil.steps(active.visible());
+		return active == null ? List.of() : TimelineUtil.steps(active.visible(), this.settings.items().get());
 	}
 
 	private void apply(Edit edit, String block, boolean effects) {
@@ -270,7 +291,7 @@ public final class TimelinePlayer implements Timeline {
 	}
 
 	private void write(BlockPos pos, String block) {
-		if (block == null || !block.equals(TimelineUtil.AIR) && this.occupied(pos)) {
+		if (block == null || !this.settings.blocks().get() || !block.equals(TimelineUtil.AIR) && this.occupied(pos)) {
 			return;
 		}
 		WorldService world = this.ctx.client().world();
