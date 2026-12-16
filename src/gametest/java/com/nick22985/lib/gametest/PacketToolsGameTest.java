@@ -73,6 +73,8 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 			this.expectChannel(channels, true, sent, "the server's CUI message");
 
 			byte[] handshake = "v|4".getBytes(StandardCharsets.UTF_8);
+			world.getServer().runOnServer(server -> ServerPlayNetworking.registerGlobalReceiver(payload.type(), (received, handler) -> {
+			}));
 			context.runOnClient(client -> kernel.platform().client().channels().send(CHANNEL, handshake));
 			context.waitTicks(5);
 			this.expectChannel(channels, false, handshake, "the client's CUI handshake");

@@ -11,11 +11,13 @@ import java.util.Objects;
  */
 public final class CuiChannel {
 	private static final int RETRY_TICKS = 10;
+	private static final int MAX_RETRIES = 30;
 	private final ModuleContext ctx;
 	private final Selections selections;
 	private final CuiProtocol protocol;
 	private String dimension;
 	private int retry;
+	private int retries;
 
 	public CuiChannel(ModuleContext ctx, Selections selections) {
 		this.ctx = ctx;
@@ -30,11 +32,16 @@ public final class CuiChannel {
 		this.ctx.hooks().on(CoreHooks.CLIENT_TICK, this::tick);
 	}
 
-	public void handshake() {
+	public boolean handshake() {
 		try {
+			if (!this.ctx.client().channels().canSend(CuiProtocol.CHANNEL)) {
+				return false;
+			}
 			this.ctx.client().channels().send(CuiProtocol.CHANNEL, CuiProtocol.HANDSHAKE.getBytes(StandardCharsets.UTF_8));
+			return true;
 		} catch (RuntimeException e) {
 			this.ctx.log().debug("CUI handshake failed: " + e.getMessage());
+			return false;
 		}
 	}
 
@@ -47,6 +54,7 @@ public final class CuiChannel {
 		this.selections.clear();
 		this.dimension = null;
 		this.retry = 0;
+		this.retries = 0;
 	}
 
 	private void tick(ClientTickEvent event) {
@@ -65,9 +73,11 @@ public final class CuiChannel {
 			}
 			this.handshake();
 			this.retry = RETRY_TICKS;
+			this.retries = MAX_RETRIES;
 		}
-		if (this.retry > 0 && --this.retry == 0) {
-			this.handshake();
+		if (this.retry > 0 && --this.retry == 0 && !this.handshake() && this.retries > 0) {
+			this.retries--;
+			this.retry = RETRY_TICKS;
 		}
 	}
 }
