@@ -43,7 +43,7 @@ import net.minecraft.client.Minecraft;
  */
 public class UpdateGameTest implements FabricClientGameTest {
 	private static final String PROPERTY = "nick22985lib.updates.api";
-	private static final String VERSION = "1.0.0-alpha.2";
+	private static final String VERSION = "99.0.0-alpha.1";
 	private static final String NOTES = "## Added\\n- **Auto updates** from GitHub releases\\n- A `/loupe update` command\\n\\n## Fixed\\n- Pick block in creative keeps the item data";
 	private static final byte[] JAR = "new loupe jar".getBytes(StandardCharsets.UTF_8);
 
