@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-alpha.4
 
 - The update check no longer fails at startup with a ConcurrentModificationException. It read the list of mods while they were still loading.
 
