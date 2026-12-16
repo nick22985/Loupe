@@ -2,7 +2,10 @@ package com.nick22985.lib.fabric.mixin;
 
 import com.nick22985.lib.fabric.ui.McSlotHighlights;
 import com.nick22985.lib.fabric.ui.SlotHighlightHost;
+//? if >=1.20 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else
+//import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -35,9 +38,12 @@ public abstract class SlotHighlightMixin implements SlotHighlightHost {
 	*///?} else if >=26.1 {
 	@Inject(method = "extractContents", at = @At("TAIL"))
 	private void nick22985lib$highlight(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
-	//?} else {
+	//?} else if >=1.20 {
 	/*@Inject(method = "renderContents", at = @At("TAIL"))
 	private void nick22985lib$highlight(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
+	*///?} else {
+	/*@Inject(method = "renderContents", at = @At("TAIL"))
+	private void nick22985lib$highlight(PoseStack graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
 	*///?}
 		if (this.nick22985lib$highlights != null) {
 			this.nick22985lib$highlights.render(graphics, delta);
