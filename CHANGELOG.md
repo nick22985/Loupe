@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-alpha.3
+
+- Loupe now comes as one jar, `loupe-1.0.0-alpha.3.jar`, with the lib and every mod for every Minecraft version inside. It's the only jar on the release, and it's the same jar on every version. The updater swaps the separate jars it finds for it. The updater in 1.0.0-alpha.2 only looks for separate jars, so download this one by hand once and delete the old jars.
+- ModMenu opens the settings from the Loupe entry. On Minecraft 1.20.4 and later it also marks Loupe with an update badge when a newer release is out and links to its release page. The badge follows Loupe's own update settings, so turning off update checks or skipping a version hides it there too.
+- Clicking a rewritten CoreProtect line after running the same lookup again selects the edit. Before, the line pointed at the new copy, which the store had merged away, so it said there was no stored edit.
+- Playing singleplayer on Minecraft 1.20.1 and older no longer kicks you right after joining. Reading a mod packet's channel used up its data before the server got it.
+- A failed update check or download says what kind of error it was when the error has no message, and writes the full error to the log.
+- Every mod is built for Minecraft 26.4 in releases. 1.0.0-alpha.2 listed 26.4 but its release had no 26.4 jars.
+
 ## 1.0.0-alpha.2
 
 - NBT Editor runs on nick22985 Lib, a shared base that also ships as its own jar. The NBT Editor jar carries the lib inside it, so it's one jar to install.
