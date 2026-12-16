@@ -1,8 +1,6 @@
 # Changelog
 
-## 1.0.0-alpha.1
-
-First release.
+## 1.0.0-alpha.2
 
 - NBT Editor runs on nick22985 Lib, a shared base that also ships as its own jar. The NBT Editor jar carries the lib inside it, so it's one jar to install.
 - New mod, Designer. It builds Java dialogs and Bedrock forms with a live preview. On 1.21.6 and newer it can open the dialog in the real dialog screen without sending anything to the server. A glyph composer places resource pack glyphs by mouse and writes the spacing. It has stretch pieces for chips and bars, a frame with left, centre and right anchors, layering, and reusable snippets, and it pads lines so the game doesn't add a blank line under the message. Dialogs a server shows you can be loaded back into the editor.
@@ -41,3 +39,7 @@ First release.
 - The timeline replay has keys out of the box: `]` steps forward, `[` steps back, and `\` plays or pauses. Holding a step key keeps stepping, so you can move through a replay without opening the screen.
 - CoreProtect inspect lines that wait for a coordinates line could stay out of chat when none came, so some results never showed. They now show after a moment.
 - Every mod now runs on Minecraft 26.4. NBT Autocomplete has no 26.4 build yet, so NBT Editor's value fields don't suggest keys there.
+
+## 1.0.0-alpha.1
+
+First release.
