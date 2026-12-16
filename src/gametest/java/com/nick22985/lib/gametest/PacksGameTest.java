@@ -42,7 +42,10 @@ import net.minecraft.client.Minecraft;
 public class PacksGameTest implements FabricClientGameTest {
 	private static final String PACK = "loupe-test";
 	private static final String PACK_ID = "file/" + PACK;
+	//? if >=1.21.9 {
 	private static final String MCMETA = "{\"pack\":{\"description\":\"Loupe test pack\",\"min_format\":97,\"max_format\":97}}";
+	//?} else
+	//private static final String MCMETA = "{\"pack\":{\"description\":\"Loupe test pack\",\"pack_format\":46,\"supported_formats\":[46,99]}}";
 	private static final String FONT = "{\"providers\":[{\"type\":\"space\",\"advances\":{\"\\uF801\":-1,\"\\uF802\":-2}}]}";
 	private static final String ANIMATION = "{\"animation\":{\"frametime\":2}}";
 	private static final String BROKEN = "{\"parent\": ";
