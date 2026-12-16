@@ -15,7 +15,7 @@ fi
 MOD_ID="$(grep -E '^\s*mod.id\s*=' stonecutter.properties.toml | head -n1 | cut -d= -f2 | tr -d '[:space:]"')"
 
 shopt -s nullglob nocaseglob
-OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
+OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar "$MODS_DIR"/loupe-*.jar)
 for group in src/main/mods/*/mod.properties; do
 	OLD_JARS+=("$MODS_DIR"/"$(basename "$(dirname "$group")")"-*.jar)
 done

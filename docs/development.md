@@ -9,7 +9,7 @@ You'll need Java 25. The build uses [Stonecutter](https://stonecutter.kikugie.de
 ./gradlew checkStructure checkLang :26.3:test # structure and translation checks plus unit tests
 ./gradlew :26.3:runClientGameTest             # client gametests, 1.21.4 and later
 ./gradlew :1.17.1:runSmoke                    # smoke run of the built jar, before 1.21.4
-tools/install-labymod.sh                      # builds 26.3 and copies the jars into LabyMod's Fabric mods folder
+tools/install-labymod.sh                      # builds 26.3 and copies loupe-<mod version>.jar into LabyMod's Fabric mods folder
 tools/uninstall-labymod.sh                    # takes them out again, no build
 ```
 
@@ -19,7 +19,7 @@ The gametests and the smoke run open a real game window. On a machine without a 
 
 Fabric's client gametest API only exists from 1.21.4, so older versions get a smoke run instead. It loads the built jar, opens the settings, creates a world, opens every editor tab and runs the main commands. Then it closes the game and leaves `PASS` or `FAIL` for each step in `versions/<version>/build/run/smoke/smoke-result.txt`, with screenshots in `screenshots/` beside it.
 
-`tools/install-labymod.sh` installs every mod jar. First it moves any older copies out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two of the same mod. Set `MC_VERSION` to install a different version and `MODS_DIR` to point at another folder.
+`tools/install-labymod.sh` builds the version, packs `out/loupe-<mod version>.jar` and installs only that. First it moves any older Loupe jars, separate mod jars included, out of the mods folder into `nbteditor-backup` next to it, so Fabric doesn't load two of the same mod. Set `MC_VERSION` to install a different version and `MODS_DIR` to point at another folder.
 
 If a build breaks the game, `tools/uninstall-labymod.sh` moves every Loupe jar out of the mods folder into `nbteditor-backup`. It doesn't build anything, so it's quick, and it reads the same `MC_VERSION` and `MODS_DIR`. Other mods stay where they are.
 

@@ -27,27 +27,21 @@ VERSION="$(property mod.version)"
 
 chmod +x ./gradlew
 if command -v mise >/dev/null 2>&1; then
-	mise exec java@25 -- ./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build"
+	mise exec java@25 -- ./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build" ":$MC_VERSION:collectBundled" bundleJar
 else
-	./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build"
+	./gradlew --project-cache-dir "$CACHE_DIR" ":$MC_VERSION:build" ":$MC_VERSION:collectBundled" bundleJar
 fi
 
-JARS=()
-MOD_GROUPS=()
-for group in src/main/mods/*/mod.properties; do
-	MOD_GROUPS+=("$(basename "$(dirname "$group")")")
-	JAR="versions/$MC_VERSION/build/libs/${MOD_GROUPS[-1]}-$VERSION+$MC_VERSION.jar"
-	if [ ! -f "$JAR" ]; then
-		echo "Built jar not found: $JAR" >&2
-		exit 1
-	fi
-	JARS+=("$JAR")
-done
+JAR="out/loupe-$VERSION.jar"
+if [ ! -f "$JAR" ]; then
+	echo "Built jar not found: $JAR" >&2
+	exit 1
+fi
 
 shopt -s nullglob nocaseglob
-OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar)
-for group in "${MOD_GROUPS[@]}"; do
-	OLD_JARS+=("$MODS_DIR"/"$group"-*.jar)
+OLD_JARS=("$MODS_DIR"/*nbt*edit*.jar "$MODS_DIR"/"$MOD_ID"-*.jar "$MODS_DIR"/loupe-*.jar)
+for group in src/main/mods/*/mod.properties; do
+	OLD_JARS+=("$MODS_DIR"/"$(basename "$(dirname "$group")")"-*.jar)
 done
 shopt -u nullglob nocaseglob
 if [ ${#OLD_JARS[@]} -gt 0 ]; then
@@ -59,7 +53,5 @@ if [ ${#OLD_JARS[@]} -gt 0 ]; then
 	done
 fi
 
-for jar in "${JARS[@]}"; do
-	cp "$jar" "$MODS_DIR/"
-	echo "Installed $(basename "$jar") to $MODS_DIR"
-done
+cp "$JAR" "$MODS_DIR/"
+echo "Installed $(basename "$JAR") to $MODS_DIR"
