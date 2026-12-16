@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The update check no longer fails at startup with a ConcurrentModificationException. It read the list of mods while they were still loading.
+
 ## 1.0.0-alpha.3
 
 - Loupe now comes as one jar, `loupe-1.0.0-alpha.3.jar`, with the lib and every mod for every Minecraft version inside. It's the only jar on the release, and it's the same jar on every version. The updater swaps the separate jars it finds for it. The updater in 1.0.0-alpha.2 only looks for separate jars, so download this one by hand once and delete the old jars.

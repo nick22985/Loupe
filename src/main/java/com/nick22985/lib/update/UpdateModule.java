@@ -44,8 +44,12 @@ public final class UpdateModule implements Module {
 		ctx.register(ToolTab.REGISTRY, "updates", ToolTab.of(ctx.tr("tool"), UpdateScreen.class, this.checker::open), TOOL_ORDER);
 		ctx.register(SettingsAction.REGISTRY, "check", new SettingsAction(this.id(), ctx.tr("check_now"), this.checker::checkNow));
 		ctx.hooks().on(CoreHooks.CLIENT_TICK, event -> this.checker.tick(event.inWorld()));
+	}
+
+	@Override
+	public void ready(ModuleContext ctx) {
 		boolean auto = !ctx.platform().game().isDevelopment() || System.getProperty(API_PROPERTY) != null;
-		if (enabled.get() && auto) {
+		if (this.checker.enabled() && auto) {
 			this.checker.check(true);
 		}
 	}

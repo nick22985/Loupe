@@ -123,7 +123,8 @@ public final class UpdateChecker {
 		this.state = UpdateState.CHECKING;
 		this.checkError = null;
 		this.changed();
-		this.request = this.ctx.platform().scheduler().async(this::fetch);
+		List<ModFile> installed = this.installed();
+		this.request = this.ctx.platform().scheduler().async(() -> this.fetch(installed));
 		this.request.whenComplete((plan, error) -> this.ctx.platform().scheduler().client(() -> this.checked(plan, error, automatic)));
 	}
 
@@ -139,9 +140,8 @@ public final class UpdateChecker {
 		}
 	}
 
-	private UpdatePlan fetch() {
+	private UpdatePlan fetch(List<ModFile> installed) {
 		try {
-			List<ModFile> installed = this.installed();
 			String oldest = this.current();
 			for (ModFile file : installed) {
 				if (VersionUtil.newer(oldest, file.version())) {
