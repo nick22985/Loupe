@@ -53,4 +53,9 @@ public final class FabricSystemService implements SystemService {
 		} catch (RuntimeException | LinkageError ignored) {
 		}
 	}
+
+	@Override
+	public void quit() {
+		Minecraft.getInstance().execute(() -> Minecraft.getInstance().stop());
+	}
 }

@@ -19,6 +19,8 @@ public interface ScreenService {
 
 	boolean anyOpen();
 
+	boolean atTitle();
+
 	UiScreen current();
 
 	HoveredItem hovered();

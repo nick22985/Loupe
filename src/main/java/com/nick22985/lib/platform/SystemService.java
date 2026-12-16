@@ -16,4 +16,6 @@ public interface SystemService {
 	void setClipboard(String text);
 
 	void onGcPause(BiConsumer<Long, Long> listener);
+
+	void quit();
 }

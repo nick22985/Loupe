@@ -21,6 +21,7 @@ import com.nick22985.lib.platform.PlayerInfo;
 import com.nick22985.lib.platform.ReloadLog;
 import com.nick22985.lib.ui.settings.SettingsCommand;
 import com.nick22985.lib.ui.tool.ToolCommand;
+import com.nick22985.lib.update.UpdateModule;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -248,6 +249,7 @@ public final class LibRuntime {
 			this.log.error("Could not list module indexes", e);
 		}
 		List<ModuleSource> modules = new ArrayList<>();
+		modules.add(new ModuleSource(FabricGameInfo.MOD_ID, new UpdateModule()));
 		for (String line : lines) {
 			String[] parts = line.split("\\s+", 2);
 			if (parts.length != 2) {

@@ -36,6 +36,14 @@ public final class HexUtil {
 		return out.toString();
 	}
 
+	public static String encode(byte[] data) {
+		StringBuilder out = new StringBuilder(data.length * 2);
+		for (byte value : data) {
+			out.append(DIGITS[(value >> 4) & 0xF]).append(DIGITS[value & 0xF]);
+		}
+		return out.toString();
+	}
+
 	public static String text(byte[] data) {
 		String decoded = new String(data, StandardCharsets.UTF_8);
 		StringBuilder out = new StringBuilder(decoded.length());

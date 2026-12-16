@@ -21,5 +21,7 @@ public interface GameInfo {
 
 	String modVersion();
 
+	ModFile modFile(String modId);
+
 	boolean isClient();
 }

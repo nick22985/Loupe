@@ -130,6 +130,11 @@ public final class SettingsScreen extends PanelScreen {
 				this.rebuild();
 			});
 		}
+		for (SettingsAction action : this.kernel.registries().get(SettingsAction.REGISTRY).values()) {
+			if (action.section().equals(this.tab)) {
+				this.footerButton(action.label(), action.run());
+			}
+		}
 	}
 
 	private List<Row> rows() {

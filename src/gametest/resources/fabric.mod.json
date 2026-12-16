@@ -31,7 +31,8 @@
       "com.nick22985.lib.gametest.BuilderVisionGameTest",
       "com.nick22985.lib.gametest.PacketToolsGameTest",
       "com.nick22985.lib.gametest.DesignerGameTest",
-      "com.nick22985.lib.gametest.PacksGameTest"
+      "com.nick22985.lib.gametest.PacksGameTest",
+      "com.nick22985.lib.gametest.UpdateGameTest"
     ]
   },
   "depends": {

@@ -10,6 +10,7 @@ import com.nick22985.lib.ui.HoveredItem;
 import com.nick22985.lib.ui.UiHost;
 import com.nick22985.lib.ui.UiScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.player.Player;
 
@@ -51,6 +52,11 @@ public final class FabricScreenService implements ScreenService {
 	@Override
 	public boolean anyOpen() {
 		return McClientUtil.screen() != null;
+	}
+
+	@Override
+	public boolean atTitle() {
+		return McClientUtil.screen() instanceof TitleScreen;
 	}
 
 	@Override
