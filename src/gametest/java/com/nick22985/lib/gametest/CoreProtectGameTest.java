@@ -331,8 +331,8 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).openMenu((MenuProvider) server.overworld().getBlockEntity(new net.minecraft.core.BlockPos(chest[0], chest[1], chest[2]))));
 			context.waitTicks(10);
 			String lit = context.computeOnClient(client -> {
-				if (!(client.gui.screen() instanceof AbstractContainerScreen<?> screen)) {
-					return "no chest screen: " + client.gui.screen();
+				if (!(McClientUtil.screen() instanceof AbstractContainerScreen<?> screen)) {
+					return "no chest screen: " + McClientUtil.screen();
 				}
 				List<SlotHighlight> highlights = kernel.registries().get(SlotHighlight.REGISTRY).values();
 				List<String> colours = new ArrayList<>();
@@ -350,7 +350,7 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 				throw new AssertionError("The chest lit up " + lit + " instead of the traced boots and axe");
 			}
 			double[] slot = context.computeOnClient(client -> {
-				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) client.gui.screen();
+				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) McClientUtil.screen();
 				Slot first = screen.getMenu().slots.get(0);
 				double scale = client.getWindow().getGuiScale();
 				return new double[] {(((AbstractContainerScreenAccessor) screen).nick22985lib$leftPos() + first.x + 8) * scale, (((AbstractContainerScreenAccessor) screen).nick22985lib$topPos() + first.y + 8) * scale};
@@ -580,8 +580,8 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 
 	private void checkInventory(ClientGameTestContext context, String name) {
 		String problem = context.computeOnClient(client -> {
-			if (!(client.gui.screen() instanceof AbstractContainerScreen<?> screen) || !screen.getClass().getSimpleName().equals(name)) {
-				return name + " isn't open, " + client.gui.screen() + " is";
+			if (!(McClientUtil.screen() instanceof AbstractContainerScreen<?> screen) || !screen.getClass().getSimpleName().equals(name)) {
+				return name + " isn't open, " + McClientUtil.screen() + " is";
 			}
 			McSlotHighlights highlights = ((SlotHighlightHost) screen).nick22985lib$slotHighlights();
 			if (highlights == null) {
