@@ -62,6 +62,13 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 	private static final String PLAYER = "Griefer";
 	private static final int EDITS = 9;
 	private static final int TIMEOUT = 400;
+	//? if >=1.21.5 {
+	private static final String BOOTS_42 = "netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"Lure III\",\"ID: #42\"]]";
+	private static final String BOOTS_77 = "netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"ID: #77\"]]";
+	//?} else {
+	/*private static final String BOOTS_42 = "netherite_boots[custom_name='{\"text\":\"MYTHICAL FISHING BOOTS\",\"color\":\"aqua\",\"italic\":true}',lore=['\"Lure III\"','\"ID: #42\"']]";
+	private static final String BOOTS_77 = "netherite_boots[custom_name='{\"text\":\"MYTHICAL FISHING BOOTS\",\"color\":\"aqua\",\"italic\":true}',lore=['\"ID: #77\"']]";
+	*///?}
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -324,8 +331,8 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			});
 			String where = chest[0] + " " + chest[1] + " " + chest[2];
 			world.getServer().runCommand("setblock " + where + " chest");
-			world.getServer().runCommand("item replace block " + where + " container.0 with netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"Lure III\",\"ID: #42\"]]");
-			world.getServer().runCommand("item replace block " + where + " container.1 with netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"ID: #77\"]]");
+			world.getServer().runCommand("item replace block " + where + " container.0 with " + BOOTS_42);
+			world.getServer().runCommand("item replace block " + where + " container.1 with " + BOOTS_77);
 			world.getServer().runCommand("item replace block " + where + " container.2 with stone_axe");
 			world.getServer().runCommand("item replace block " + where + " container.3 with diamond 64");
 			world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().get(0).openMenu((MenuProvider) server.overworld().getBlockEntity(new net.minecraft.core.BlockPos(chest[0], chest[1], chest[2]))));
@@ -362,8 +369,8 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			world.getServer().runCommand("setblock " + where + " air");
 			world.getServer().runCommand("gamemode survival @a");
-			world.getServer().runCommand("item replace entity @a hotbar.0 with netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"Lure III\",\"ID: #42\"]]");
-			world.getServer().runCommand("item replace entity @a hotbar.1 with netherite_boots[custom_name={text:\"MYTHICAL FISHING BOOTS\",color:\"aqua\",italic:true},lore=[\"ID: #77\"]]");
+			world.getServer().runCommand("item replace entity @a hotbar.0 with " + BOOTS_42);
+			world.getServer().runCommand("item replace entity @a hotbar.1 with " + BOOTS_77);
 			context.waitTicks(20);
 			context.runOnClient(client -> McClientUtil.setScreen(new InventoryScreen(client.player)));
 			context.waitTicks(5);
@@ -583,7 +590,10 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			if (!(McClientUtil.screen() instanceof AbstractContainerScreen<?> screen) || !screen.getClass().getSimpleName().equals(name)) {
 				return name + " isn't open, " + McClientUtil.screen() + " is";
 			}
+			//? if >=1.21.8 {
 			McSlotHighlights highlights = ((SlotHighlightHost) screen).nick22985lib$slotHighlights();
+			//?} else
+			//McSlotHighlights highlights = new McSlotHighlights(screen, LibRuntime.INSTANCE.kernel().registries().get(SlotHighlight.REGISTRY).values());
 			if (highlights == null) {
 				return "No slot highlights on " + name;
 			}
