@@ -88,6 +88,7 @@ if (gameTests) {
 
 	tasks.withType<JavaExec>().matching { it.name == "runClientGameTest" }.configureEach {
 		classpath = classpath.filter { !it.name.startsWith("nbt-autocomplete") }
+		systemProperty("fabric.client.gametest.disableNetworkSynchronizer", "true")
 	}
 }
 
