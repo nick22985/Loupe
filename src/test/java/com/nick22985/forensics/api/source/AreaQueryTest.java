@@ -21,11 +21,20 @@ class AreaQueryTest {
 		List.of(new LookupAction("block", "Blocks", "a:block"), new LookupAction("chat", "Chat", "a:chat"), new LookupAction("all", "Everything", "")));
 
 	@Test
-	void actionsDefaultToTheFirstAndEverythingLeavesItOut() {
-		assertEquals("/co l r:5 t:60m a:block", ACTIONS.area(5, Duration.ofHours(1), null, List.of()));
+	void actionsDefaultToEverythingWhichLeavesItOut() {
+		assertEquals("/co l r:5 t:60m", ACTIONS.area(5, Duration.ofHours(1), null, List.of()));
 		assertEquals("/co l r:5 t:60m a:chat u:Steve", ACTIONS.area(5, Duration.ofHours(1), "Steve", List.of(), "chat"));
 		assertEquals("/co l u:Steve t:60m", ACTIONS.player("Steve", Duration.ofHours(1), "all"));
-		assertEquals("/co l u:Steve t:60m a:block", ACTIONS.player("Steve", Duration.ofHours(1), "missing"));
+		assertEquals("/co l u:Steve t:60m", ACTIONS.player("Steve", Duration.ofHours(1), "missing"));
+		assertEquals("/co l u:Steve t:60m a:block", ACTIONS.player("Steve", Duration.ofHours(1), "block"));
+	}
+
+	@Test
+	void traceAsksForContainersThenDrops() {
+		QueryTemplates trace = new QueryTemplates(Map.of("trace", "/co l t:{since} a:container i:{item}", "trace_drops", "/co l t:{since} a:item i:{item}"), QueryTemplates.DEFAULT_TIME_FORMAT, ",");
+		assertEquals(List.of("/co l t:90m a:container i:netherite_helmet", "/co l t:90m a:item i:netherite_helmet"), trace.trace(List.of("minecraft:netherite_helmet"), Duration.ofMinutes(90)));
+		assertEquals(List.of("/co l t:120m a:container i:netherite_helmet,elytra", "/co l t:120m a:item i:netherite_helmet,elytra"), trace.trace(List.of("minecraft:netherite_helmet", "minecraft:elytra"), Duration.ofHours(2)));
+		assertEquals(List.of(), COREPROTECT.trace(List.of("minecraft:netherite_helmet"), Duration.ofMinutes(90)));
 	}
 
 	@Test

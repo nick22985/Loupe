@@ -1,7 +1,11 @@
 package com.nick22985.forensics.api;
 
 import com.nick22985.forensics.api.util.ChunkUtil;
+import com.nick22985.forensics.api.util.ItemUtil;
+import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.lib.platform.BlockPos;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -11,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -22,10 +27,59 @@ public final class EditStore {
 	private final Map<String, List<Edit>> players = new LinkedHashMap<>();
 	private final Map<String, String> names = new HashMap<>();
 	private final Set<EditKey> keys = new HashSet<>();
+	private final Map<EditKey, Long> batches = new HashMap<>();
+	private final Set<EditKey> claimed = new HashSet<>();
+	private long batch;
 	private long revision;
+
+	public boolean add(Edit edit, long batch, Instant now) {
+		if (edit.precision() != TimePrecision.RELATIVE) {
+			return this.add(edit);
+		}
+		if (batch != this.batch) {
+			this.batch = batch;
+			this.claimed.clear();
+		}
+		Edit logged = this.logged(edit, batch, now);
+		if (logged != null) {
+			this.claimed.add(logged.key());
+			this.upgrade(logged, edit.item());
+			return false;
+		}
+		if (!this.add(edit)) {
+			return false;
+		}
+		this.batches.put(edit.key(), batch);
+		return true;
+	}
+
+	private Edit logged(Edit edit, long batch, Instant now) {
+		EditKey key = edit.key();
+		Edit best = null;
+		Duration closest = null;
+		for (Edit other : this.at(edit.pos())) {
+			EditKey otherKey = other.key();
+			if (other.precision() != TimePrecision.RELATIVE || !key.sameChange(otherKey) || !this.sameItem(edit, other) || this.claimed.contains(otherKey) || Objects.equals(this.batches.get(otherKey), batch)) {
+				continue;
+			}
+			Duration gap = Duration.between(other.time(), edit.time()).abs();
+			if (gap.compareTo(TimeUtil.relativeTolerance(other.time(), now)) <= 0 && (closest == null || gap.compareTo(closest) < 0)) {
+				best = other;
+				closest = gap;
+			}
+		}
+		return best;
+	}
 
 	public boolean add(Edit edit) {
 		if (!this.keys.add(edit.key())) {
+			if (edit.item() != null) {
+				for (Edit other : this.at(edit.pos())) {
+					if (other.key().equals(edit.key())) {
+						this.upgrade(other, edit.item());
+					}
+				}
+			}
 			return false;
 		}
 		this.insert(this.edits, edit);
@@ -57,6 +111,7 @@ public final class EditStore {
 		this.edits.removeIf(gone::contains);
 		for (Edit edit : removed) {
 			this.keys.remove(edit.key());
+			this.batches.remove(edit.key());
 			List<Edit> chunk = this.chunks.get(edit.chunk());
 			if (chunk != null) {
 				chunk.removeIf(gone::contains);
@@ -73,6 +128,7 @@ public final class EditStore {
 		if (!this.keys.remove(edit.key())) {
 			return false;
 		}
+		this.batches.remove(edit.key());
 		this.edits.remove(edit);
 		List<Edit> chunk = this.chunks.get(edit.chunk());
 		if (chunk != null) {
@@ -103,6 +159,8 @@ public final class EditStore {
 		this.players.clear();
 		this.names.clear();
 		this.keys.clear();
+		this.batches.clear();
+		this.claimed.clear();
 		this.revision++;
 	}
 
@@ -193,6 +251,28 @@ public final class EditStore {
 		}
 		int target = index + direction;
 		return target < 0 || target >= edits.size() ? null : edits.get(target);
+	}
+
+	private boolean sameItem(Edit edit, Edit other) {
+		return edit.item() == null || other.item() == null || ItemUtil.same(edit.item(), other.item());
+	}
+
+	private void upgrade(Edit edit, EditItem item) {
+		if (item == null || edit.item() != null) {
+			return;
+		}
+		Edit upgraded = edit.withItem(item);
+		this.replace(this.edits, edit, upgraded);
+		this.replace(this.chunks.get(edit.chunk()), edit, upgraded);
+		this.replace(this.players.get(this.playerKey(edit.player())), edit, upgraded);
+		this.revision++;
+	}
+
+	private void replace(List<Edit> list, Edit edit, Edit upgraded) {
+		int index = list == null ? -1 : list.indexOf(edit);
+		if (index >= 0) {
+			list.set(index, upgraded);
+		}
 	}
 
 	private void insert(List<Edit> list, Edit edit) {

@@ -24,6 +24,7 @@ public final class DisplaySettings {
 		"* colour=#FFFF00FF width=1");
 	public static final int BACKGROUND = 0xA8000000;
 	public static final int FOREGROUND = 0xFFFFFFFF;
+	private final Setting<Boolean> enabled;
 	private final Setting<Boolean> shown;
 	private final Setting<Boolean> outlines;
 	private final Setting<Boolean> vectors;
@@ -31,6 +32,7 @@ public final class DisplaySettings {
 	private final Setting<Boolean> vectorDestructions;
 	private final Setting<Double> vectorMinLength;
 	private final Setting<Boolean> vectorsThroughWalls;
+	private final Setting<Boolean> flows;
 	private final Setting<Boolean> labels;
 	private final Setting<Boolean> annotations;
 	private final Setting<Boolean> selection;
@@ -45,7 +47,8 @@ public final class DisplaySettings {
 	private final Map<String, Setting<Boolean>> layers = new LinkedHashMap<>();
 	private long revision;
 
-	public DisplaySettings(ConfigSection config) {
+	public DisplaySettings(ConfigSection config, Setting<Boolean> enabled) {
+		this.enabled = enabled;
 		this.shown = this.track(config.bool("shown", true));
 		this.outlines = this.track(config.bool("outlines", true));
 		this.vectors = this.track(config.bool("vectors", true));
@@ -53,6 +56,7 @@ public final class DisplaySettings {
 		this.vectorDestructions = this.track(config.bool("vector_destructions", true));
 		this.vectorMinLength = this.track(config.decimal("vector_min_length", 4.0, 0, 64));
 		this.vectorsThroughWalls = this.track(config.bool("vectors_through_walls", false));
+		this.flows = this.track(config.bool("flows", true));
 		this.labels = this.track(config.bool("labels", true));
 		this.annotations = this.track(config.bool("annotations", true));
 		this.selection = this.track(config.bool("selection", true));
@@ -66,6 +70,7 @@ public final class DisplaySettings {
 		this.foreground = this.track(config.string("billboard_foreground", ColorUtil.toArgbHex(FOREGROUND)));
 		this.layers.put("outlines", this.outlines);
 		this.layers.put("vectors", this.vectors);
+		this.layers.put("flows", this.flows);
 		this.layers.put("labels", this.labels);
 		this.layers.put("annotations", this.annotations);
 		this.layers.put("selection", this.selection);
@@ -89,11 +94,15 @@ public final class DisplaySettings {
 	}
 
 	public boolean outlines() {
-		return this.shown.get() && this.outlines.get();
+		return this.on() && this.outlines.get();
 	}
 
 	public boolean vectors() {
-		return this.shown.get() && this.vectors.get();
+		return this.on() && this.vectors.get();
+	}
+
+	public boolean flows() {
+		return this.on() && this.flows.get();
 	}
 
 	public Setting<Boolean> vectorCreations() {
@@ -113,19 +122,19 @@ public final class DisplaySettings {
 	}
 
 	public boolean labels() {
-		return this.shown.get() && this.labels.get();
+		return this.on() && this.labels.get();
 	}
 
 	public boolean annotations() {
-		return this.shown.get() && this.annotations.get();
+		return this.on() && this.annotations.get();
 	}
 
 	public boolean selection() {
-		return this.shown.get() && this.selection.get();
+		return this.on() && this.selection.get();
 	}
 
 	public boolean hud() {
-		return this.shown.get() && this.hud.get();
+		return this.on() && this.hud.get();
 	}
 
 	public boolean onlyOres() {
@@ -154,6 +163,10 @@ public final class DisplaySettings {
 
 	public int foreground() {
 		return this.argb(this.foreground, FOREGROUND);
+	}
+
+	private boolean on() {
+		return this.enabled.get() && this.shown.get();
 	}
 
 	private int argb(Setting<String> setting, int fallback) {

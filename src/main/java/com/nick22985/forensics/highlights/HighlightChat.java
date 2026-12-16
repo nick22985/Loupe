@@ -1,5 +1,6 @@
 package com.nick22985.forensics.highlights;
 
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.highlights.util.HighlightUtil;
 import com.nick22985.lib.hook.ChatReceiveEvent;
 import com.nick22985.lib.hook.CoreHooks;
@@ -25,7 +26,7 @@ public final class HighlightChat {
 	}
 
 	private void receive(ChatReceiveEvent event) {
-		if (!this.settings.enabled().get() || event.overlay() || !this.settings.scope().get().accepts(event.kind())) {
+		if (!this.ctx.services().get(ForensicsSettings.class).on() || !this.settings.enabled().get() || event.overlay() || !this.settings.scope().get().accepts(event.kind())) {
 			return;
 		}
 		List<HighlightRule> rules = this.settings.rules();

@@ -3,7 +3,9 @@ package com.nick22985.forensics.api.source;
 import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.BlockId;
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.EditItem;
 import com.nick22985.forensics.api.TimePrecision;
+import com.nick22985.forensics.api.util.ItemUtil;
 import com.nick22985.forensics.api.util.SourceUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.lib.platform.BlockPos;
@@ -99,7 +101,8 @@ public final class PackParser implements LogParser {
 			world = this.contextWorld;
 			this.contextAt = line.received();
 		}
-		Edit edit = new Edit(time.instant(), time.precision(), player, action, block, replaced == null ? null : this.block(replaced), pos, world, this.pack.id(), this.extra(rule, matcher));
+		EditItem item = action.item() ? ItemUtil.find(line.text(), rule.group(matcher, "block"), block) : null;
+		Edit edit = new Edit(time.instant(), time.precision(), player, action, block, replaced == null ? null : this.block(replaced), pos, world, this.pack.id(), this.extra(rule, matcher), item);
 		if (pos == null) {
 			this.pending = edit;
 			return;

@@ -54,7 +54,7 @@ public final class EditTextUtil {
 	}
 
 	public static String block(Edit edit) {
-		String block = edit.block().path();
+		String block = edit.itemName() == null ? edit.block().path() : edit.itemName();
 		if (edit.action() == Action.REPLACED && edit.replacedBy() != null) {
 			return block + ">" + edit.replacedBy().path();
 		}
@@ -65,7 +65,15 @@ public final class EditTextUtil {
 	}
 
 	public static String summary(Edit edit, ZoneId zone, Instant now) {
-		return when(edit, zone, now) + " " + edit.player() + " " + symbol(edit.action()) + (edit.action().item() ? " " : "") + block(edit) + " (" + coords(edit.pos()) + ")";
+		return lead(edit, zone, now) + block(edit) + tail(edit);
+	}
+
+	public static String lead(Edit edit, ZoneId zone, Instant now) {
+		return when(edit, zone, now) + " " + edit.player() + " " + symbol(edit.action()) + (edit.action().item() ? " " : "");
+	}
+
+	public static String tail(Edit edit) {
+		return " (" + coords(edit.pos()) + ")";
 	}
 
 	public static String pickCommand(Edit edit) {

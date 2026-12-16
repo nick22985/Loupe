@@ -1,7 +1,6 @@
 package com.nick22985.forensics.core;
 
 import com.nick22985.forensics.api.Edit;
-import com.nick22985.forensics.api.Forensics;
 import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.ServerClock;
@@ -17,6 +16,7 @@ import com.nick22985.forensics.api.source.LogParser;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.forensics.api.source.PageInfo;
 import com.nick22985.forensics.api.source.ParseResult;
+import com.nick22985.forensics.api.source.QueryHeader;
 import com.nick22985.forensics.api.source.QueryTemplates;
 import com.nick22985.forensics.api.source.TeleportEcho;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
@@ -24,8 +24,8 @@ import com.nick22985.lib.hook.ChatKind;
 import com.nick22985.lib.hook.ChatReceiveEvent;
 import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.module.ModuleContext;
-import com.nick22985.lib.text.Formatting;
 import com.nick22985.lib.text.Text;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -34,6 +34,8 @@ import java.util.List;
  */
 public final class ChatIntake {
 	public static final int PRIORITY = -100;
+	private static final int HOLD_TICKS = 3;
+	private static final Duration BATCH_GAP = Duration.ofSeconds(1);
 	private final ModuleContext ctx;
 	private final ForensicsSettings settings;
 	private final Sessions sessions;
@@ -44,7 +46,10 @@ public final class ChatIntake {
 	private final ChatRewriter rewriter;
 	private Text held;
 	private Edit heldEdit;
+	private int heldTicks;
 	private boolean echoing;
+	private long batch;
+	private Instant lastLogged;
 
 	public ChatIntake(ModuleContext ctx, ChatRewriter rewriter) {
 		this.ctx = ctx;
@@ -59,18 +64,38 @@ public final class ChatIntake {
 
 	public void register() {
 		this.ctx.hooks().on(CoreHooks.CHAT_RECEIVE, PRIORITY, this::receive);
+		this.ctx.hooks().on(CoreHooks.CLIENT_TICK, event -> {
+			if (this.held != null && ++this.heldTicks > HOLD_TICKS) {
+				this.flush();
+			}
+		});
+		this.settings.enabled().onChange(on -> {
+			if (!on) {
+				this.flush();
+			}
+		});
+	}
+
+	private void flush() {
+		Text text = this.held;
+		this.held = null;
+		this.heldEdit = null;
+		if (text != null) {
+			this.echo(text);
+		}
 	}
 
 	private void receive(ChatReceiveEvent event) {
 		LogParser parser = this.sources.parser();
 		String server = this.sessions.server();
-		if (this.echoing || parser == null || server == null || event.kind() == ChatKind.OVERLAY || event.overlay()) {
+		if (!this.settings.on() || this.echoing || parser == null || server == null || event.kind() == ChatKind.OVERLAY || event.overlay()) {
 			return;
 		}
 		if (event.kind() == ChatKind.PLAYER && !this.settings.parsePlayerChat()) {
 			return;
 		}
-		List<ParseResult> results = parser.accept(ChatLine.of(event.original(), event.kind(), Instant.now()));
+		Instant now = Instant.now();
+		List<ParseResult> results = parser.accept(ChatLine.of(event.original(), event.kind(), now));
 		boolean probing = this.clock.probing();
 		Text joined = this.release(parser, results);
 		this.hold(parser, event, probing);
@@ -82,8 +107,10 @@ public final class ChatIntake {
 			if (result instanceof EditFound found) {
 				shown = found.edit();
 				if (!probing) {
-					this.sessions.sessionFor(server, found.edit().world()).store().add(found.edit());
+					this.log(server, found.edit(), now);
 				}
+			} else if (result instanceof QueryHeader) {
+				this.batch++;
 			} else if (result instanceof TeleportEcho echo) {
 				this.select(server, echo);
 			} else if (result instanceof PageInfo page && !this.driver.busy()) {
@@ -96,6 +123,14 @@ public final class ChatIntake {
 		} else if (joined != null) {
 			this.echo(joined);
 		}
+	}
+
+	private void log(String server, Edit edit, Instant now) {
+		if (this.lastLogged != null && Duration.between(this.lastLogged, now).compareTo(BATCH_GAP) > 0) {
+			this.batch++;
+		}
+		this.lastLogged = now;
+		this.sessions.sessionFor(server, edit.world()).store().add(edit, this.batch, now);
 	}
 
 	private Text release(LogParser parser, List<ParseResult> results) {
@@ -132,6 +167,7 @@ public final class ChatIntake {
 		}
 		this.held = event.original();
 		this.heldEdit = waiting;
+		this.heldTicks = 0;
 		event.cancel();
 	}
 
@@ -149,21 +185,12 @@ public final class ChatIntake {
 	private void follow(PageInfo page) {
 		DriverConfig config = this.settings.driver();
 		LogSource source = this.sources.active();
-		if (source == null || !config.autoPage() || this.driver.stopped() || page.page() >= page.pages() || page.page() >= config.maxPages()) {
+		if (source == null || !config.autoPage() || this.driver.stopped() || page.page() >= page.pages()) {
 			return;
 		}
 		QueryTemplates queries = source.queries();
 		if (queries.supports(QueryTemplates.PAGE) && this.driver.submit(Query.of(queries.page(page.page() + 1)).paged(queries::page))) {
-			this.echo(this.paging(page.page() + 1, Math.min(page.pages(), page.page() + config.maxPages())));
+			this.echo(ForensicsCommandUtil.paging(this.ctx, this.ctx.tr("paging.started", page.page() + 1, Math.min(page.pages(), page.page() + config.maxPages()))));
 		}
-	}
-
-	private Text paging(int from, int to) {
-		return Text.join(List.of(
-			ForensicsCommandUtil.info(this.ctx.tr("paging.started", from, to)),
-			Text.literal(" "),
-			ForensicsCommandUtil.run(this.ctx.tr("paging.stop"), Forensics.ROOT + " cancel", this.ctx.tr("paging.stop.desc"), Formatting.RED),
-			Text.literal(" "),
-			ForensicsCommandUtil.run(this.ctx.tr("paging.off"), Forensics.ROOT + " autopage off", this.ctx.tr("paging.off.desc"), Formatting.GOLD)));
 	}
 }

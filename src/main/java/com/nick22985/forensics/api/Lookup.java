@@ -10,4 +10,5 @@ public record Lookup(String kind, String command, int radius, Instant at) {
 	public static final String PLAYER = "player";
 	public static final String BEFORE = "before";
 	public static final String AFTER = "after";
+	public static final String TRACE = "trace";
 }

@@ -13,8 +13,10 @@ import com.nick22985.lib.util.DrawUtil;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
@@ -31,10 +33,16 @@ public final class EditTable extends ScrollPanel {
 	private static final int STRIPE = 2;
 	private List<EditRow> rows = List.of();
 	private Edit selected;
+	private Set<Edit> marked = Set.of();
+	private Predicate<Edit> listed = edit -> false;
 	private ZoneId zone = ZoneOffset.UTC;
 	private ToIntFunction<String> colours = player -> Theme.TEXT;
 	private Function<String, String> heads = player -> null;
 	private Consumer<Edit> onSelect = edit -> {
+	};
+	private Consumer<Edit> onMark = edit -> {
+	};
+	private Consumer<Edit> onRange = edit -> {
 	};
 	private Consumer<Edit> onTeleport = edit -> {
 	};
@@ -53,6 +61,30 @@ public final class EditTable extends ScrollPanel {
 
 	public EditTable selected(Edit selected) {
 		this.selected = selected;
+		return this;
+	}
+
+	public EditTable marked(Set<Edit> marked) {
+		this.marked = marked;
+		return this;
+	}
+
+	public Set<Edit> marked() {
+		return this.marked;
+	}
+
+	public EditTable onMark(Consumer<Edit> onMark) {
+		this.onMark = onMark;
+		return this;
+	}
+
+	public EditTable listed(Predicate<Edit> listed) {
+		this.listed = listed;
+		return this;
+	}
+
+	public EditTable onRange(Consumer<Edit> onRange) {
+		this.onRange = onRange;
 		return this;
 	}
 
@@ -127,6 +159,9 @@ public final class EditTable extends ScrollPanel {
 		} else if (hovered) {
 			DrawUtil.rect(canvas, left, top, width, ROW_HEIGHT, Theme.ROW_HOVER);
 		}
+		if (this.marked.contains(edit)) {
+			DrawUtil.outline(canvas, left, top, width, ROW_HEIGHT, Theme.GOLD);
+		}
 		int textY = top + 2;
 		String number = Integer.toString(row.number());
 		DrawUtil.text(canvas, number, left + NUMBER_WIDTH - 6 - canvas.textWidth(number), textY, Theme.FAINT);
@@ -149,7 +184,7 @@ public final class EditTable extends ScrollPanel {
 		String coords = EditTextUtil.coords(edit.pos());
 		int coordsX = left + width - 4 - canvas.textWidth(coords);
 		DrawUtil.text(canvas, coords, coordsX, textY, Theme.AQUA);
-		DrawUtil.textClipped(canvas, EditTextUtil.block(edit), x, textY, coordsX - x - Theme.GAP, Theme.TEXT);
+		DrawUtil.textClipped(canvas, EditTextUtil.block(edit), x, textY, coordsX - x - Theme.GAP, edit.action().item() && this.listed.test(edit) ? Theme.GOLD : Theme.TEXT);
 	}
 
 	private int indexAt(double mouseX, double mouseY) {
@@ -176,6 +211,12 @@ public final class EditTable extends ScrollPanel {
 		Edit edit = this.rows.get(index).edit();
 		if (input.right()) {
 			this.onTeleport.accept(edit);
+		} else if (input.left() && input.modifiers().shift()) {
+			this.playClick();
+			this.onRange.accept(edit);
+		} else if (input.left() && (input.modifiers().control() || input.modifiers().superKey())) {
+			this.playClick();
+			this.onMark.accept(edit);
 		} else if (input.left()) {
 			this.playClick();
 			this.onSelect.accept(edit);

@@ -29,9 +29,12 @@
     "area_blocks": " b:{blocks}",
     "player": "/co l u:{player} t:{since}{action}",
     "inspect": "/co i",
+    "trace": "/co l t:{since} a:container i:{item}",
+    "trace_drops": "/co l t:{since} a:item i:{item}",
     "blockSeparator": ","
   },
   "actions": [
+    {"id": "all", "label": "Everything", "argument": ""},
     {"id": "block", "label": "Blocks", "argument": "a:block"},
     {"id": "+block", "label": "Placed blocks", "argument": "a:+block"},
     {"id": "-block", "label": "Broken blocks", "argument": "a:-block"},
@@ -46,8 +49,7 @@
     {"id": "chat", "label": "Chat", "argument": "a:chat"},
     {"id": "command", "label": "Commands", "argument": "a:command"},
     {"id": "session", "label": "Logins and logouts", "argument": "a:session"},
-    {"id": "username", "label": "Name changes", "argument": "a:username"},
-    {"id": "all", "label": "Everything", "argument": ""}
+    {"id": "username", "label": "Name changes", "argument": "a:username"}
   ],
   "rules": [
     {

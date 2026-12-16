@@ -100,7 +100,7 @@ public final class SourceSelector {
 	private void leave() {
 		this.sources.deactivate();
 		this.detecting = -1;
-		this.driver.cancel();
+		this.driver.reset();
 		this.clock.reset();
 	}
 

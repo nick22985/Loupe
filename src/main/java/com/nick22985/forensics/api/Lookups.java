@@ -10,7 +10,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -24,6 +28,7 @@ public final class Lookups {
 	private final Supplier<BlockPos> position;
 	private final Supplier<String> dimension;
 	private final List<Lookup> recent = new ArrayList<>();
+	private final Map<String, LookupPages> pages = new HashMap<>();
 	private long revision;
 
 	public Lookups(QueryDriver driver, Sources sources, QueryArea area, Supplier<BlockPos> position, Supplier<String> dimension) {
@@ -85,7 +90,7 @@ public final class Lookups {
 			}
 		}
 		if (plan.isEmpty()) {
-			plan.add(known.isEmpty() ? null : known.get(0).id());
+			plan.add(known.isEmpty() ? null : this.queries().fallback().id());
 		}
 		return plan;
 	}
@@ -111,12 +116,43 @@ public final class Lookups {
 		return command == null ? null : this.run(new Lookup(before ? Lookup.BEFORE : Lookup.AFTER, command, 0, Instant.now()));
 	}
 
+	public List<String> trace(List<Edit> edits, Duration margin) {
+		if (!this.supports(QueryTemplates.TRACE)) {
+			return null;
+		}
+		List<String> commands = new ArrayList<>();
+		Set<String> items = new LinkedHashSet<>();
+		Instant oldest = Instant.now();
+		for (Edit edit : edits) {
+			items.add(edit.block().id());
+			if (edit.time().isBefore(oldest)) {
+				oldest = edit.time();
+			}
+		}
+		Duration since = Duration.between(oldest, Instant.now()).plus(margin);
+		for (String command : this.queries().trace(List.copyOf(items), since)) {
+			this.queue(commands, new Lookup(Lookup.TRACE, command, 0, Instant.now()));
+		}
+		return commands;
+	}
+
 	public String inspect() {
 		if (!this.supports(QueryTemplates.INSPECT)) {
 			return null;
 		}
 		String command = this.queries().inspect();
 		this.driver.submit(Query.fire(command));
+		return command;
+	}
+
+	public String page(int page) {
+		if (!this.supports(QueryTemplates.PAGE)) {
+			return null;
+		}
+		QueryTemplates queries = this.queries();
+		String command = queries.page(page);
+		this.driver.cancel();
+		this.driver.submit(Query.of(command).paged(queries::page));
 		return command;
 	}
 
@@ -130,6 +166,21 @@ public final class Lookups {
 
 	public boolean resume() {
 		return this.driver.resume();
+	}
+
+	public boolean hasMore(Lookup lookup) {
+		LookupPages pages = this.pages.get(lookup.command());
+		Query last = this.driver.last();
+		return pages != null && pages.more() && last != null && last.results() == pages && this.driver.pending() == 0 && this.supports(QueryTemplates.PAGE);
+	}
+
+	public boolean more(Lookup lookup) {
+		if (!this.hasMore(lookup)) {
+			return false;
+		}
+		QueryTemplates queries = this.queries();
+		LookupPages pages = this.pages.get(lookup.command());
+		return this.driver.resume() || this.driver.submit(Query.of(queries.page(pages.page() + 1)).paged(queries::page).onResult(pages));
 	}
 
 	public List<Lookup> recent() {
@@ -152,7 +203,8 @@ public final class Lookups {
 	}
 
 	private boolean submit(Lookup lookup) {
-		Query query = Query.of(lookup.command());
+		LookupPages pages = new LookupPages();
+		Query query = Query.of(lookup.command()).onResult(pages);
 		QueryTemplates queries = this.queries();
 		if (queries != null && queries.supports(QueryTemplates.PAGE)) {
 			query = query.paged(queries::page);
@@ -166,8 +218,9 @@ public final class Lookups {
 		this.recent.removeIf(previous -> previous.command().equals(lookup.command()));
 		this.recent.add(0, lookup);
 		while (this.recent.size() > RECENT) {
-			this.recent.remove(this.recent.size() - 1);
+			this.pages.remove(this.recent.remove(this.recent.size() - 1).command());
 		}
+		this.pages.put(lookup.command(), pages);
 		this.revision++;
 		return true;
 	}

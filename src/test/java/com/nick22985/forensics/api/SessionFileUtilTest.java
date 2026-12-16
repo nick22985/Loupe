@@ -49,6 +49,18 @@ class SessionFileUtilTest {
 	}
 
 	@Test
+	void roundTripsItems() throws Exception {
+		Edit boots = new Edit(TIME, TimePrecision.RELATIVE, "summ_r", Action.REMOVED, BlockId.of("minecraft:netherite_boots"), null, new BlockPos(5138, 133, -1394), "earth", "coreprotect", "x1",
+			new EditItem("MYTHICAL | BOOTS", List.of("Lure III", "ID: #42")));
+		Edit lore = boots.withItem(new EditItem(null, List.of("Only lore")));
+		StringWriter out = new StringWriter();
+		SessionFileUtil.write(out, Map.of(), List.of(boots, lore), List.of());
+		SessionData data = SessionFileUtil.read(new StringReader(out.toString()));
+		assertEquals(List.of(), data.warnings());
+		assertEquals(List.of(boots, lore), data.edits());
+	}
+
+	@Test
 	void skipsUnknownAndBrokenRecords() throws Exception {
 		String text = "# forensics-session 2\nX|future|record\nE|not-a-time|exact|Steve|D|minecraft:stone||1|2|3|world|x|\nE|2026-12-02T03:15:30Z|exact|Steve|Q|minecraft:stone||1|2|3|world|x|\nE|2026-12-02T03:15:30Z|minute|Steve|C|minecraft:stone||1|2|3|world|x|\n";
 		SessionData data = SessionFileUtil.read(new StringReader(text));

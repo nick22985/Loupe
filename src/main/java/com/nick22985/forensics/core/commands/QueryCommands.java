@@ -7,9 +7,12 @@ import com.nick22985.forensics.api.Lookups;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.ServerProfile;
 import com.nick22985.forensics.api.ServerProfiles;
+import com.nick22985.forensics.api.Session;
+import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.Sources;
 import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
+import com.nick22985.forensics.api.util.EditTextUtil;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.forensics.core.ServerTime;
@@ -23,6 +26,7 @@ import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.text.Text;
 import com.nick22985.lib.util.CommandUtil;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +37,7 @@ import java.util.List;
 public final class QueryCommands {
 	private static final String ON = "on";
 	private static final String OFF = "off";
+	private static final int MAX_PAGE = 1000000;
 	private final ModuleContext ctx;
 	private final ServerTime time;
 	private final SourceSelector selector;
@@ -48,11 +53,14 @@ public final class QueryCommands {
 			.then(CommandNode.argument("count", ArgSpec.integer(1, 1000)).executes(context -> this.prePost(context, true))));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("post").executes(context -> this.prePost(context, false))
 			.then(CommandNode.argument("count", ArgSpec.integer(1, 1000)).executes(context -> this.prePost(context, false))));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("trace").executes(this::trace));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("servertime").executes(this::serverTime));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("source").executes(this::showSource)
 			.then(CommandNode.argument("id", ArgSpec.word().suggest(this::sourceIds)).executes(this::setSource)));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("cancel").executes(this::cancel));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("continue").executes(this::resume));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("page")
+			.then(CommandNode.argument("number", ArgSpec.integer(1, MAX_PAGE)).executes(this::page)));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("autopage").executes(context -> this.autoPage(context, null))
 			.then(CommandNode.literal(ON).executes(context -> this.autoPage(context, true)))
 			.then(CommandNode.literal(OFF).executes(context -> this.autoPage(context, false))));
@@ -74,6 +82,24 @@ public final class QueryCommands {
 			throw new CommandException(ForensicsCommandUtil.error("unsupported", source.displayName()));
 		}
 		context.feedback(ForensicsCommandUtil.info(this.ctx.tr(before ? "query.pre" : "query.post", count, edit.player())));
+	}
+
+	private void trace(CommandContext context) throws CommandException {
+		Edit edit = ForensicsCommandUtil.selected(this.ctx);
+		LogSource source = ForensicsCommandUtil.source(this.ctx);
+		if (!edit.action().item()) {
+			throw new CommandException(ForensicsCommandUtil.error("trace_item"));
+		}
+		Duration slack = TimeUtil.slack(edit.time(), Instant.now());
+		List<String> commands = this.ctx.services().get(Lookups.class).trace(List.of(edit), slack);
+		if (commands == null) {
+			throw new CommandException(ForensicsCommandUtil.error("unsupported", source.displayName()));
+		}
+		Session session = this.ctx.services().get(Selection.class).session();
+		if (session != null) {
+			session.filter().trace(List.of(edit), slack);
+		}
+		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("query.trace", EditTextUtil.block(edit))));
 	}
 
 	private void serverTime(CommandContext context) throws CommandException {
@@ -143,6 +169,19 @@ public final class QueryCommands {
 			throw new CommandException(ForensicsCommandUtil.error("nothing_to_continue"));
 		}
 		context.feedback(ForensicsCommandUtil.info(this.ctx.tr("query.continued", page, pages)));
+	}
+
+	private void page(CommandContext context) throws CommandException {
+		LogSource source = ForensicsCommandUtil.source(this.ctx);
+		int page = context.integer("number");
+		if (this.ctx.services().get(Lookups.class).page(page) == null) {
+			throw new CommandException(ForensicsCommandUtil.error("unsupported", source.displayName()));
+		}
+		if (this.ctx.services().get(ForensicsSettings.class).driver().autoPage()) {
+			context.feedback(ForensicsCommandUtil.paging(this.ctx, this.ctx.tr("query.page", page)));
+		} else {
+			context.feedback(ForensicsCommandUtil.info(this.ctx.tr("query.page.single", page)));
+		}
 	}
 
 	private List<String> sourceIds(CommandContext context, String remaining) {

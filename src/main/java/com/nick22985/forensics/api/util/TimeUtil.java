@@ -26,12 +26,15 @@ import java.util.regex.Pattern;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class TimeUtil {
+	private static final Duration MIN_SLACK = Duration.ofMinutes(1);
 	private static final Pattern DURATION = Pattern.compile("^(\\d+(?:[.,]\\d+)?)\\s*([smhdwy]|mo)$");
 	private static final DateTimeFormatter WINDOW = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT);
 	private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("MM-dd HH:mm", Locale.ROOT);
 	private static final DateTimeFormatter FULL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
 	private static final long OFFSET_STEP = 900;
 	private static final long OFFSET_LIMIT = 14 * 3600;
+	private static final Duration RELATIVE_SLACK = Duration.ofMinutes(1);
+	private static final int RELATIVE_SHARE = 20;
 
 	private TimeUtil() {
 	}
@@ -59,6 +62,11 @@ public final class TimeUtil {
 		}
 		Duration duration = duration(age, unit);
 		return duration == null ? null : received.minus(duration);
+	}
+
+	public static Duration relativeTolerance(Instant time, Instant now) {
+		Duration share = Duration.between(time, now).abs().dividedBy(RELATIVE_SHARE);
+		return share.compareTo(RELATIVE_SLACK) > 0 ? share : RELATIVE_SLACK;
 	}
 
 	public static Duration duration(String spec) {
@@ -183,5 +191,10 @@ public final class TimeUtil {
 		} catch (DateTimeException e) {
 			return null;
 		}
+	}
+
+	public static Duration slack(Instant time, Instant now) {
+		Duration scaled = Duration.between(time, now).dividedBy(100);
+		return scaled.compareTo(MIN_SLACK) > 0 ? scaled : MIN_SLACK;
 	}
 }

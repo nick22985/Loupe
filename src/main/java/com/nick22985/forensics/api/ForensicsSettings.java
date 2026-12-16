@@ -9,6 +9,7 @@ import java.util.List;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class ForensicsSettings {
+	public static final String GENERAL = "general";
 	public static final String WORLDS = "worlds";
 	public static final String QUERY = "query";
 	public static final String ORES = "ores";
@@ -17,6 +18,7 @@ public final class ForensicsSettings {
 	public static final List<String> HOST_BLOCKS = List.of("minecraft:stone", "minecraft:deepslate", "minecraft:tuff", "minecraft:granite", "minecraft:diorite", "minecraft:andesite");
 	public static final List<String> ORE_BLOCKS = List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore");
 	public static final List<String> RECOLOURS = List.of("#FF5555", "#FFAA00", "#FFFF55", "#55FF55", "#55FFFF", "#5555FF", "#FF55FF");
+	private final Setting<Boolean> enabled;
 	private final Setting<List<String>> worldMap;
 	private final Setting<Boolean> autoPage;
 	private final Setting<Integer> maxPages;
@@ -35,6 +37,7 @@ public final class ForensicsSettings {
 	private final Setting<List<String>> recolours;
 
 	public ForensicsSettings(ConfigSection config) {
+		this.enabled = config.bool("enabled", true).category(GENERAL);
 		this.worldMap = config.stringList("world_map", WorldMap.DEFAULT_RULES).category(WORLDS);
 		this.autoPage = config.bool("auto_page", true).category(QUERY);
 		this.maxPages = config.integer("page_limit", 100, 1, 1000).category(QUERY);
@@ -51,6 +54,14 @@ public final class ForensicsSettings {
 		this.recolour = config.bool("recolour", true).category(CHAT);
 		this.recolourDistance = config.integer("recolour_distance", 4, 1, 32).category(CHAT);
 		this.recolours = config.stringList("recolour_colours", RECOLOURS).category(CHAT);
+	}
+
+	public Setting<Boolean> enabled() {
+		return this.enabled;
+	}
+
+	public boolean on() {
+		return this.enabled.get();
 	}
 
 	public Setting<List<String>> worldMapSetting() {

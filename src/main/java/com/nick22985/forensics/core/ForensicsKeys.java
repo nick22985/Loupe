@@ -1,6 +1,7 @@
 package com.nick22985.forensics.core;
 
 import com.nick22985.forensics.api.Forensics;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.lib.hook.ClientTickEvent;
 import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.keybind.Keybind;
@@ -42,7 +43,7 @@ public final class ForensicsKeys {
 			while (entry.getKey().consumeClick()) {
 				pressed = true;
 			}
-			if (pressed && event.inWorld()) {
+			if (pressed && event.inWorld() && this.ctx.services().get(ForensicsSettings.class).on()) {
 				this.ctx.client().commands().execute(entry.getValue());
 			}
 		}

@@ -7,6 +7,7 @@ import com.nick22985.forensics.api.source.QueryEnd;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -15,13 +16,16 @@ import java.util.function.Supplier;
  * @author nick22985 Created on 12/2/26 for NBT-Editor
  */
 public final class QueryDriver {
+	private static final long NEVER = Long.MIN_VALUE / 2;
 	private final LongSupplier clock;
 	private final Consumer<String> sender;
 	private final Supplier<DriverConfig> config;
+	private final BooleanSupplier enabled;
 	private final Deque<Query> queue = new ArrayDeque<>();
 	private Query current;
-	private long lastSent = Long.MIN_VALUE / 2;
-	private long stoppedAt = Long.MIN_VALUE / 2;
+	private Query last;
+	private long lastSent = NEVER;
+	private long stoppedAt = NEVER;
 	private long lastActivity;
 	private int pagesSent;
 	private int nextPage = -1;
@@ -34,13 +38,17 @@ public final class QueryDriver {
 	private int resumePage;
 	private long revision;
 
-	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config) {
+	public QueryDriver(LongSupplier clock, Consumer<String> sender, Supplier<DriverConfig> config, BooleanSupplier enabled) {
 		this.clock = clock;
 		this.sender = sender;
 		this.config = config;
+		this.enabled = enabled;
 	}
 
 	public boolean submit(Query query) {
+		if (!this.enabled.getAsBoolean()) {
+			return false;
+		}
 		if (query.waits() && this.has(query.command())) {
 			return false;
 		}
@@ -62,6 +70,9 @@ public final class QueryDriver {
 	}
 
 	public void tick() {
+		if (!this.enabled.getAsBoolean()) {
+			return;
+		}
 		long now = this.clock.getAsLong();
 		DriverConfig config = this.config.get();
 		if (this.current != null) {
@@ -97,6 +108,7 @@ public final class QueryDriver {
 			return;
 		}
 		this.current = next;
+		this.last = next;
 		this.lastActivity = now;
 		this.pagesSent = 1;
 		this.nextPage = -1;
@@ -152,6 +164,11 @@ public final class QueryDriver {
 		this.revision++;
 	}
 
+	public void reset() {
+		this.cancel();
+		this.stoppedAt = NEVER;
+	}
+
 	public boolean stopped() {
 		return this.current == null && this.queue.isEmpty() && this.clock.getAsLong() - this.stoppedAt < this.config.get().timeoutMs();
 	}
@@ -162,6 +179,10 @@ public final class QueryDriver {
 
 	public Query current() {
 		return this.current;
+	}
+
+	public Query last() {
+		return this.last;
 	}
 
 	public int page() {

@@ -1,6 +1,7 @@
 package com.nick22985.forensics.triggers;
 
 import com.nick22985.forensics.api.Display;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.ServerProfile;
 import com.nick22985.forensics.api.ServerProfiles;
 import com.nick22985.forensics.api.Sessions;
@@ -115,7 +116,7 @@ public final class TriggerEngine {
 
 	private void receive(ChatReceiveEvent event) {
 		String server = this.server();
-		if (server == null || this.running) {
+		if (server == null || this.running || !this.ctx.services().get(ForensicsSettings.class).on()) {
 			return;
 		}
 		String line = this.ctx.client().chat().resolve(event.original()).plain();

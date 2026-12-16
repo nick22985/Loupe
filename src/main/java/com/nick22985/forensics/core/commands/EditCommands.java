@@ -5,7 +5,9 @@ import com.nick22985.forensics.api.Forensics;
 import com.nick22985.forensics.api.PlayerFilter;
 import com.nick22985.forensics.api.ServerClock;
 import com.nick22985.forensics.api.Session;
+import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.util.ForensicsCommandUtil;
+import com.nick22985.forensics.api.util.ItemUtil;
 import com.nick22985.forensics.api.util.TimeUtil;
 import com.nick22985.lib.command.ArgSpec;
 import com.nick22985.lib.command.CommandContext;
@@ -43,6 +45,9 @@ public final class EditCommands {
 			.then(CommandNode.literal("clear").executes(this::filterClear))
 			.then(CommandNode.literal("add").then(this.player(context -> this.filter(context, true))))
 			.then(CommandNode.literal("remove").then(this.player(context -> this.filter(context, false)))));
+		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("items").executes(this::items)
+			.then(CommandNode.literal("clear").executes(this::itemsClear))
+			.then(CommandNode.literal("only").then(CommandNode.argument("name", ArgSpec.greedy().suggest((context, remaining) -> this.itemNames())).executes(this::itemsOnly))));
 		CommandUtil.contribute(this.ctx, Forensics.GROUP, CommandNode.literal("window").executes(this::windowShow)
 			.then(CommandNode.literal("clear").executes(this::windowClear))
 			.then(CommandNode.argument("from", ArgSpec.string()).executes(this::window)
@@ -109,6 +114,43 @@ public final class EditCommands {
 			filter.unaccept(player);
 		}
 		this.filterList(context);
+	}
+
+	private void items(CommandContext context) throws CommandException {
+		Session session = ForensicsCommandUtil.session(this.ctx);
+		Map<String, Integer> items = ItemUtil.names(session.store().edits());
+		String only = session.filter().item();
+		context.feedback(ForensicsCommandUtil.heading(this.ctx.tr("items.title", items.size())));
+		if (only != null) {
+			context.feedback(Text.join(List.of(this.ctx.tr("items.only", only), Text.literal(" "),
+				ForensicsCommandUtil.run("[clear]", Forensics.ROOT + " items clear", this.ctx.tr("items.clear"), Formatting.RED))));
+		}
+		if (items.isEmpty()) {
+			context.feedback(this.ctx.tr("items.none"));
+			return;
+		}
+		for (Map.Entry<String, Integer> entry : items.entrySet()) {
+			context.feedback(Text.join(List.of(
+				Text.literal(entry.getKey() + " ", Style.EMPTY.withColor(Formatting.AQUA)),
+				Text.literal(entry.getValue() + " ", Style.EMPTY.withColor(Formatting.GRAY)),
+				ForensicsCommandUtil.run("[only]", Forensics.ROOT + " items only " + entry.getKey(), this.ctx.tr("items.only.desc"), Formatting.YELLOW))));
+		}
+	}
+
+	private void itemsOnly(CommandContext context) throws CommandException {
+		String name = context.string("name");
+		ForensicsCommandUtil.session(this.ctx).filter().item(name);
+		context.feedback(this.ctx.tr("items.only", name));
+	}
+
+	private void itemsClear(CommandContext context) throws CommandException {
+		ForensicsCommandUtil.session(this.ctx).filter().item(null);
+		context.feedback(this.ctx.tr("items.cleared"));
+	}
+
+	private List<String> itemNames() {
+		Session session = this.ctx.services().get(Sessions.class).active();
+		return session == null ? List.of() : List.copyOf(ItemUtil.names(session.store().edits()).keySet());
 	}
 
 	private void window(CommandContext context) throws CommandException {

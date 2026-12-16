@@ -1,6 +1,8 @@
 package com.nick22985.forensics.api.util;
 
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.Forensics;
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.Selection;
 import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.Sessions;
@@ -61,6 +63,9 @@ public final class ForensicsCommandUtil {
 	}
 
 	public static LogSource source(ModuleContext ctx) throws CommandException {
+		if (!ctx.services().get(ForensicsSettings.class).on()) {
+			throw new CommandException(error("off"));
+		}
 		LogSource source = ctx.services().get(Sources.class).active();
 		if (source == null) {
 			throw new CommandException(error("no_source"));
@@ -114,6 +119,17 @@ public final class ForensicsCommandUtil {
 
 	public static Text suggest(String label, String command, Text hover, Formatting colour) {
 		return Text.literal(label, Style.EMPTY.withColor(colour).withClickEvent(new ClickEvent(ClickAction.SUGGEST_COMMAND, command)).withHoverEvent(HoverEvent.showText(hover)));
+	}
+
+	public static Text paging(ModuleContext ctx, Text message) {
+		return Text.join(List.of(
+			info(message),
+			Text.literal(" "),
+			run(ctx.tr("paging.stop"), Forensics.ROOT + " cancel", ctx.tr("paging.stop.desc"), Formatting.RED),
+			Text.literal(" "),
+			run(ctx.tr("paging.off"), Forensics.ROOT + " autopage off", ctx.tr("paging.off.desc"), Formatting.GOLD),
+			Text.literal(" "),
+			run(ctx.tr("paging.legend"), Forensics.ROOT + " legend", ctx.tr("paging.legend.desc"), Formatting.AQUA)));
 	}
 
 	public static Text toggle(boolean on) {

@@ -1,5 +1,6 @@
 package com.nick22985.forensics.render;
 
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.QueryArea;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.BlockPos;
@@ -18,15 +19,17 @@ public final class AreaLayer implements WorldLayer {
 	private static final float SCALE = 1.0F;
 	private final ModuleContext ctx;
 	private final QueryArea area;
+	private final ForensicsSettings settings;
 
 	public AreaLayer(ModuleContext ctx, QueryArea area) {
 		this.ctx = ctx;
 		this.area = area;
+		this.settings = ctx.services().get(ForensicsSettings.class);
 	}
 
 	@Override
 	public boolean visible() {
-		return this.area.active() && this.ctx.client().world().present() && Objects.equals(this.ctx.client().world().dimension(), this.area.dimension());
+		return this.settings.on() && this.area.active() && this.ctx.client().world().present() && Objects.equals(this.ctx.client().world().dimension(), this.area.dimension());
 	}
 
 	@Override

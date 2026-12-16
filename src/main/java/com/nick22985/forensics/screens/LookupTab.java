@@ -170,7 +170,7 @@ public final class LookupTab implements ForensicsTab {
 			}
 			this.actions.retainAll(ids);
 			if (this.actions.isEmpty()) {
-				this.actions.add(ids.get(0));
+				this.actions.add(everything == null ? ids.get(0) : everything);
 			}
 			Row what = this.labelled(this.ctx.tr("lookup.action"));
 			MultiDropdown<String> picker = new MultiDropdown<>(ids, this.actions, id -> Text.literal(this.label(actions, id)), chosen -> this.summary(actions, chosen),
@@ -290,13 +290,21 @@ public final class LookupTab implements ForensicsTab {
 	private Row recent(Lookup lookup) {
 		Row row = new Row(ROW);
 		String ago = TimeUtil.ago(lookup.at(), Instant.now());
+		Lookups lookups = this.ctx.services().get(Lookups.class);
+		boolean more = lookups.hasMore(lookup);
+		int buttons = more ? AGAIN_WIDTH * 2 + 2 : AGAIN_WIDTH;
 		row.decorate((canvas, self) -> {
-			int agoX = self.x() + self.width() - AGAIN_WIDTH - 6 - canvas.textWidth(ago);
+			int agoX = self.x() + self.width() - buttons - 6 - canvas.textWidth(ago);
 			DrawUtil.textClipped(canvas, lookup.command(), self.x() + 2, self.y() + 5, agoX - self.x() - 6, Theme.AQUA);
 			DrawUtil.text(canvas, ago, agoX, self.y() + 5, Theme.FAINT);
 		});
-		Button again = new Button(this.ctx.tr("lookup.again"), () -> this.ctx.services().get(Lookups.class).rerun(lookup));
+		Button again = new Button(this.ctx.tr("lookup.again"), () -> lookups.rerun(lookup));
 		row.placeRight(again, 2, 1, AGAIN_WIDTH, Theme.BUTTON_HEIGHT);
+		if (more) {
+			Button next = new Button(this.ctx.tr("lookup.more"), () -> lookups.more(lookup));
+			next.tooltip(this.ctx.tr("lookup.more.desc", this.ctx.services().get(ForensicsSettings.class).driver().maxPages()));
+			row.placeRight(next, AGAIN_WIDTH + 4, 1, AGAIN_WIDTH, Theme.BUTTON_HEIGHT);
+		}
 		return row;
 	}
 
@@ -362,12 +370,17 @@ public final class LookupTab implements ForensicsTab {
 	private void sent(List<String> commands) {
 		if (commands == null) {
 			this.screen.host().toast(this.ctx.tr("lookup.failed"), this.ctx.tr("lookup.unsupported"));
+		} else if (commands.isEmpty() && !this.ctx.services().get(ForensicsSettings.class).on()) {
+			this.screen.host().toast(this.ctx.tr("lookup.off"), this.ctx.tr("lookup.off.desc"));
 		} else if (commands.isEmpty()) {
 			this.screen.host().toast(this.ctx.tr("lookup.duplicate"), this.ctx.tr("lookup.duplicate.desc"));
 		}
 	}
 
 	private Text status() {
+		if (!this.ctx.services().get(ForensicsSettings.class).on()) {
+			return this.ctx.tr("lookup.off");
+		}
 		QueryDriver driver = this.ctx.services().get(QueryDriver.class);
 		Query current = driver.current();
 		if (current != null) {

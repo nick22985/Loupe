@@ -17,7 +17,7 @@ class QueryDriverTest {
 	private final List<String> sent = new ArrayList<>();
 	private final List<QueryStatus> done = new ArrayList<>();
 	private DriverConfig config = new DriverConfig(true, 3, 1000, 5000, 1000);
-	private final QueryDriver driver = new QueryDriver(this.clock::get, this.sent::add, () -> this.config);
+	private final QueryDriver driver = new QueryDriver(this.clock::get, this.sent::add, () -> this.config, () -> true);
 
 	@Test
 	void rateLimitsAndKeepsQueueOrder() {
@@ -163,6 +163,22 @@ class QueryDriverTest {
 		this.driver.submit(Query.of("/lb y"));
 		this.driver.tick();
 		assertFalse(this.driver.stopped());
+	}
+
+	@Test
+	void resetDropsTheQueryWithoutStopping() {
+		this.driver.submit(Query.of("/lb x").paged(page -> "/lb page " + page).onDone(this.done::add));
+		this.driver.tick();
+		this.driver.reset();
+		assertFalse(this.driver.busy());
+		assertFalse(this.driver.stopped());
+		assertEquals(List.of(QueryStatus.CANCELLED), this.done);
+		this.advance(1000);
+		this.driver.submit(Query.of("/lb y").paged(page -> "/lb page " + page));
+		this.driver.tick();
+		this.driver.accept(List.of(new PageInfo(1, 7, "p")));
+		this.advance(1000);
+		assertEquals(List.of("/lb x", "/lb y", "/lb page 2"), this.sent);
 	}
 
 	@Test

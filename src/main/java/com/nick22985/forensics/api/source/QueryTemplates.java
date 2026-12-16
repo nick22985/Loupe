@@ -25,6 +25,8 @@ public final class QueryTemplates {
 	public static final String AREA_BLOCKS = "area_blocks";
 	public static final String PLAYER = "player";
 	public static final String INSPECT = "inspect";
+	public static final String TRACE = "trace";
+	public static final String TRACE_DROPS = "trace_drops";
 	public static final String DEFAULT_TIME_FORMAT = "dd.MM.yyyy HH:mm:ss";
 	private final Map<String, String> templates;
 	private final DateTimeFormatter timeFormat;
@@ -49,6 +51,15 @@ public final class QueryTemplates {
 	public LookupAction action(String id) {
 		for (LookupAction action : this.actions) {
 			if (action.id().equals(id)) {
+				return action;
+			}
+		}
+		return this.fallback();
+	}
+
+	public LookupAction fallback() {
+		for (LookupAction action : this.actions) {
+			if (action.argument().isBlank()) {
 				return action;
 			}
 		}
@@ -120,6 +131,18 @@ public final class QueryTemplates {
 
 	public String inspect() {
 		return this.fill(INSPECT, Map.of());
+	}
+
+	public List<String> trace(List<String> items, Duration since) {
+		Map<String, String> values = Map.of("item", this.names(items), "since", this.since(since));
+		List<String> commands = new ArrayList<>();
+		for (String name : List.of(TRACE, TRACE_DROPS)) {
+			String command = this.fill(name, values);
+			if (command != null) {
+				commands.add(command);
+			}
+		}
+		return commands;
 	}
 
 	public String probe() {

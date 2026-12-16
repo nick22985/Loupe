@@ -18,6 +18,13 @@ class TimeUtilTest {
 	private static final List<DateFormat> FORMATS = List.of(DateFormat.of("yy-MM-dd HH:mm:ss"), DateFormat.of("MM-dd HH:mm:ss"), DateFormat.of("MM-dd HH:mm"));
 
 	@Test
+	void relativeToleranceGrowsWithAge() {
+		Instant now = Instant.parse("2026-06-01T12:00:00Z");
+		assertEquals(Duration.ofMinutes(1), TimeUtil.relativeTolerance(now.minusSeconds(600), now));
+		assertEquals(Duration.ofMinutes(144), TimeUtil.relativeTolerance(now.minus(Duration.ofDays(2)), now));
+	}
+
+	@Test
 	void readsDatesWithAndWithoutYear() {
 		Instant now = Instant.parse("2026-06-01T12:00:00Z");
 		ParsedTime full = TimeUtil.absolute("25-03-04 05:06:07", FORMATS, ZoneOffset.UTC, now);

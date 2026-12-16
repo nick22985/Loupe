@@ -1,5 +1,6 @@
 package com.nick22985.forensics.screens;
 
+import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.lib.hook.ClientTickEvent;
 import com.nick22985.lib.hook.CoreHooks;
 import com.nick22985.lib.keybind.Keybind;
@@ -30,7 +31,7 @@ public final class ScreenKeys {
 		while (this.open.consumeClick()) {
 			pressed = true;
 		}
-		if (pressed && event.inWorld() && !this.ctx.client().screens().anyOpen()) {
+		if (pressed && event.inWorld() && this.ctx.services().get(ForensicsSettings.class).on() && !this.ctx.client().screens().anyOpen()) {
 			this.launcher.open();
 		}
 	}

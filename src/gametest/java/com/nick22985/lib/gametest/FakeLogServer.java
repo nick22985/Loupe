@@ -1,9 +1,15 @@
 package com.nick22985.lib.gametest;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.nick22985.lib.fabric.util.McTextUtil;
+import com.nick22985.lib.text.HoverEvent;
+import com.nick22985.lib.text.Style;
+import com.nick22985.lib.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 //? if >=26.4 {
 /*import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -22,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class FakeLogServer {
 	private static final String ARGS = "args";
+	private static final Pattern POPUP = Pattern.compile("<COMPONENT>POPUP\\|([^|]*)\\|(.*?)</COMPONENT>");
 	//? if >=26.4 {
 	/*private static final List<FakeLogServer> INSTALLED = new CopyOnWriteArrayList<>();
 
@@ -81,8 +88,24 @@ public final class FakeLogServer {
 			this.received.add(args);
 		}
 		for (String line : this.replies.apply(args)) {
-			source.sendSystemMessage(Component.literal(line));
+			source.sendSystemMessage(this.component(line));
 		}
 		return 1;
+	}
+
+	private Component component(String line) {
+		Matcher matcher = POPUP.matcher(line);
+		if (!matcher.find()) {
+			return Component.literal(line);
+		}
+		List<Text> parts = new ArrayList<>();
+		int last = 0;
+		do {
+			parts.add(Text.literal(line.substring(last, matcher.start())));
+			parts.add(Text.literal(matcher.group(2), Style.EMPTY.withHoverEvent(HoverEvent.showText(Text.literal(matcher.group(1))))));
+			last = matcher.end();
+		} while (matcher.find());
+		parts.add(Text.literal(line.substring(last)));
+		return McTextUtil.toMc(Text.join(parts));
 	}
 }

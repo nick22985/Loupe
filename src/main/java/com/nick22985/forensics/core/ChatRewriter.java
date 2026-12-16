@@ -3,6 +3,7 @@ package com.nick22985.forensics.core;
 import com.nick22985.forensics.api.Edit;
 import com.nick22985.forensics.api.ForensicsSettings;
 import com.nick22985.forensics.api.util.EditTextUtil;
+import com.nick22985.forensics.api.util.ItemUtil;
 import com.nick22985.lib.hook.ChatReceiveEvent;
 import com.nick22985.lib.module.ModuleContext;
 import com.nick22985.lib.platform.BlockPos;
@@ -15,7 +16,9 @@ import com.nick22985.lib.text.Text;
 import com.nick22985.lib.text.TextColor;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * @author nick22985 Created on 12/2/26 for NBT-Editor
@@ -40,14 +43,26 @@ public final class ChatRewriter {
 			return;
 		}
 		Text original = held == null ? event.original() : Text.join(List.of(held, Text.literal("\n"), event.original()));
-		Text hover = Text.join(List.of(original, Text.literal("\n"), this.ctx.tr("chat.select").withStyle(Style.EMPTY.withColor(Formatting.GRAY))));
+		Text kind = this.ctx.tr("chat.kind", EditTextUtil.symbol(edit.action()), this.ctx.tr("legend." + edit.action().name().toLowerCase(Locale.ROOT)));
+		Text hover = Text.join(List.of(original, Text.literal("\n"), kind.withStyle(Style.EMPTY.withColor(TextColor.rgb(EditTextUtil.colour(edit.action())))), Text.literal("\n"),
+			this.ctx.tr("chat.select").withStyle(Style.EMPTY.withColor(Formatting.GRAY))));
 		Style style = Style.EMPTY.withColor(this.colour(edit))
 			.withClickEvent(new ClickEvent(ClickAction.RUN_COMMAND, EditTextUtil.pickCommand(edit)))
 			.withHoverEvent(HoverEvent.showText(hover));
 		Style teleport = Style.EMPTY.withColor(Formatting.DARK_AQUA)
 			.withClickEvent(new ClickEvent(ClickAction.RUN_COMMAND, EditTextUtil.pickCommand(edit) + " tp"))
 			.withHoverEvent(HoverEvent.showText(this.ctx.tr("chat.teleport")));
-		event.replace(Text.join(List.of(Text.literal(EditTextUtil.summary(edit, ZoneId.systemDefault(), Instant.now()), style), Text.literal(" "), Text.literal("[tp]", teleport))));
+		List<Text> parts = new ArrayList<>();
+		if (edit.item() == null) {
+			parts.add(Text.literal(EditTextUtil.summary(edit, ZoneId.systemDefault(), Instant.now()), style));
+		} else {
+			parts.add(Text.literal(EditTextUtil.lead(edit, ZoneId.systemDefault(), Instant.now()), style));
+			parts.add(Text.literal(EditTextUtil.block(edit), style.withHoverEvent(HoverEvent.showText(ItemUtil.tooltip(edit.item())))));
+			parts.add(Text.literal(EditTextUtil.tail(edit), style));
+		}
+		parts.add(Text.literal(" "));
+		parts.add(Text.literal("[tp]", teleport));
+		event.replace(Text.join(parts));
 	}
 
 	private TextColor colour(Edit edit) {

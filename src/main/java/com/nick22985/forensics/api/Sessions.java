@@ -19,9 +19,22 @@ public final class Sessions {
 
 	private final Map<SessionKey, Session> sessions = new LinkedHashMap<>();
 	private final Map<String, Set<String>> seen = new HashMap<>();
+	private final ItemList list;
 	private WorldMap worlds = WorldMap.defaults();
 	private String server;
 	private String dimension;
+
+	public Sessions() {
+		this(new ItemList());
+	}
+
+	public Sessions(ItemList list) {
+		this.list = list;
+	}
+
+	public ItemList itemList() {
+		return this.list;
+	}
 
 	public void server(String server) {
 		this.server = server;
@@ -58,7 +71,7 @@ public final class Sessions {
 	}
 
 	public Session session(SessionKey key) {
-		return this.sessions.computeIfAbsent(key, Session::new);
+		return this.sessions.computeIfAbsent(key, created -> new Session(created, this.list));
 	}
 
 	public Session find(SessionKey key) {

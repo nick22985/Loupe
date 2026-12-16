@@ -19,6 +19,73 @@ class EditStoreTest {
 		return new Edit(Instant.ofEpochSecond(second), TimePrecision.EXACT, player, Action.DESTROYED, BlockId.of("minecraft:diamond_ore"), null, new BlockPos(x, 12, z), "world", "test", null);
 	}
 
+	private static Edit relative(Instant time) {
+		return new Edit(time, TimePrecision.RELATIVE, "Steve", Action.DESTROYED, BlockId.of("minecraft:stone"), null, new BlockPos(1, 12, 0), "world", "test", null);
+	}
+
+	@Test
+	void matchesRelativeLinesSeenAgain() {
+		EditStore store = new EditStore();
+		Instant now = Instant.ofEpochSecond(100_000);
+		assertTrue(store.add(relative(now.minusSeconds(600)), 1, now));
+		assertTrue(store.add(relative(now.minusSeconds(636)), 1, now));
+		Instant later = now.plusSeconds(120);
+		assertFalse(store.add(relative(later.minusSeconds(740)), 2, later));
+		assertFalse(store.add(relative(later.minusSeconds(750)), 2, later));
+		assertEquals(2, store.size());
+		assertTrue(store.add(relative(later.minusSeconds(5)), 2, later));
+		assertTrue(store.add(relative(later.minusSeconds(745)), 2, later));
+		assertEquals(4, store.size());
+	}
+
+	private static Edit taken(Instant time, String world, String amount) {
+		return new Edit(time, TimePrecision.RELATIVE, "summ_r", Action.REMOVED, BlockId.of("minecraft:paper"), null, new BlockPos(5138, 133, -1394), world, "test", amount);
+	}
+
+	@Test
+	void matchesInspectorLinesAgainstLookupWorldNames() {
+		EditStore store = new EditStore();
+		Instant now = Instant.ofEpochSecond(100_000);
+		assertTrue(store.add(taken(now.minusSeconds(3600), "earth", "x64"), 1, now));
+		Instant later = now.plusSeconds(30);
+		assertFalse(store.add(taken(later.minusSeconds(3630), "minecraft:overworld", "x64"), 2, later));
+		assertTrue(store.add(new Edit(Instant.ofEpochSecond(5), TimePrecision.EXACT, "Steve", Action.DESTROYED, BlockId.of("minecraft:stone"), null, new BlockPos(0, 0, 0), "minecraft:overworld", "test", null)));
+		assertFalse(store.add(new Edit(Instant.ofEpochSecond(5), TimePrecision.EXACT, "Steve", Action.DESTROYED, BlockId.of("minecraft:stone"), null, new BlockPos(0, 0, 0), "earth", "test", null)));
+		assertEquals(2, store.size());
+	}
+
+	@Test
+	void matchesRelativeLinesByAmount() {
+		EditStore store = new EditStore();
+		Instant now = Instant.ofEpochSecond(100_000);
+		assertTrue(store.add(taken(now.minusSeconds(3600), "earth", "x192"), 1, now));
+		assertTrue(store.add(taken(now.minusSeconds(3600), "earth", "x64"), 1, now.plusMillis(1)));
+		assertTrue(store.add(taken(now.minusSeconds(3610), "earth", "x64"), 1, now));
+		Instant later = now.plusSeconds(90);
+		assertFalse(store.add(taken(later.minusSeconds(3690), "earth", "x64"), 2, later));
+		assertFalse(store.add(taken(later.minusSeconds(3700), "earth", "x64"), 3, later));
+		assertFalse(store.add(taken(later.minusSeconds(3690), "minecraft:overworld", "x192"), 4, later));
+		assertEquals(3, store.size());
+	}
+
+	@Test
+	void fillsInItemsOnEditsSeenAgain() {
+		EditStore store = new EditStore();
+		Instant now = Instant.ofEpochSecond(100_000);
+		assertTrue(store.add(taken(now.minusSeconds(3600), "earth", "x1"), 1, now));
+		EditItem boots = new EditItem("MYTHICAL FISHING BOOTS", List.of());
+		assertFalse(store.add(taken(now.minusSeconds(3610), "earth", "x1").withItem(boots), 2, now));
+		assertEquals(1, store.size());
+		assertEquals(boots, store.edits().get(0).item());
+		assertEquals(boots, store.at(new BlockPos(5138, 133, -1394)).get(0).item());
+		assertEquals(boots, store.player("summ_r").get(0).item());
+		assertTrue(store.add(taken(now.minusSeconds(3605), "earth", "x1").withItem(new EditItem("OTHER BOOTS", List.of())), 3, now));
+		Edit exact = new Edit(Instant.ofEpochSecond(5), TimePrecision.EXACT, "Steve", Action.ADDED, BlockId.of("minecraft:paper"), null, new BlockPos(0, 0, 0), "world", "test", "x1");
+		assertTrue(store.add(exact));
+		assertFalse(store.add(exact.withItem(boots)));
+		assertEquals(boots, store.at(new BlockPos(0, 0, 0)).get(0).item());
+	}
+
 	@Test
 	void dropsDuplicatesIgnoringPlayerCase() {
 		EditStore store = new EditStore();

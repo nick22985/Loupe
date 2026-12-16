@@ -4,6 +4,7 @@ import com.nick22985.forensics.api.Action;
 import com.nick22985.forensics.api.Annotation;
 import com.nick22985.forensics.api.BlockId;
 import com.nick22985.forensics.api.Edit;
+import com.nick22985.forensics.api.EditItem;
 import com.nick22985.forensics.api.SessionData;
 import com.nick22985.forensics.api.TimePrecision;
 import com.nick22985.lib.platform.BlockPos;
@@ -14,6 +15,7 @@ import java.io.Writer;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,8 +41,13 @@ public final class SessionFileUtil {
 			}
 		}
 		for (Edit edit : edits) {
-			out.write(line("E", edit.time().toString(), edit.precision().serializedName(), edit.player(), String.valueOf(edit.action().code()), block(edit.block()), block(edit.replacedBy()),
+			List<String> fields = new ArrayList<>(Arrays.asList(edit.time().toString(), edit.precision().serializedName(), edit.player(), String.valueOf(edit.action().code()), block(edit.block()), block(edit.replacedBy()),
 				String.valueOf(edit.pos().x()), String.valueOf(edit.pos().y()), String.valueOf(edit.pos().z()), edit.world(), edit.source(), edit.extra()));
+			if (edit.item() != null) {
+				fields.add(edit.itemName());
+				fields.add(String.join("\n", edit.item().lines()));
+			}
+			out.write(line("E", fields.toArray(String[]::new)));
 		}
 		for (Annotation annotation : annotations) {
 			out.write(line("A", String.valueOf(annotation.pos().x()), String.valueOf(annotation.pos().y()), String.valueOf(annotation.pos().z()), annotation.world(), annotation.created().toString(), annotation.text()));
@@ -174,7 +181,7 @@ public final class SessionFileUtil {
 			throw new IllegalArgumentException("edit without a player or block");
 		}
 		BlockPos pos = new BlockPos(Integer.parseInt(fields.get(7)), Integer.parseInt(fields.get(8)), Integer.parseInt(fields.get(9)));
-		return new Edit(Instant.parse(fields.get(1)), precision, fields.get(3), action, block, block(fields.get(6)), pos, fields.get(10), fields.get(11), empty(fields.get(12)));
+		return new Edit(Instant.parse(fields.get(1)), precision, fields.get(3), action, block, block(fields.get(6)), pos, fields.get(10), fields.get(11), empty(fields.get(12)), item(fields));
 	}
 
 	private static Annotation annotation(List<String> fields) {
@@ -183,6 +190,13 @@ public final class SessionFileUtil {
 		}
 		BlockPos pos = new BlockPos(Integer.parseInt(fields.get(1)), Integer.parseInt(fields.get(2)), Integer.parseInt(fields.get(3)));
 		return new Annotation(pos, fields.get(4), Instant.parse(fields.get(5)), fields.get(6));
+	}
+
+	private static EditItem item(List<String> fields) {
+		if (fields.size() < 15 || fields.get(13).isEmpty() && fields.get(14).isEmpty()) {
+			return null;
+		}
+		return new EditItem(empty(fields.get(13)), fields.get(14).isEmpty() ? List.of() : List.of(fields.get(14).split("\n")));
 	}
 
 	private static String empty(String value) {

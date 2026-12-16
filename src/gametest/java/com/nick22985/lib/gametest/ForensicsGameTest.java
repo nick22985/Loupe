@@ -9,10 +9,12 @@ import com.nick22985.forensics.api.Session;
 import com.nick22985.forensics.api.Sessions;
 import com.nick22985.forensics.api.SessionFiles;
 import com.nick22985.forensics.api.Sources;
+import com.nick22985.forensics.api.query.QueryDriver;
 import com.nick22985.forensics.api.source.LogSource;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.Services;
+import com.nick22985.lib.render.WorldLayer;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -110,6 +112,16 @@ public class ForensicsGameTest implements FabricClientGameTest {
 				throw new AssertionError("/forensics insight didn't print a summary");
 			}
 
+			this.until(context, client -> !services.get(QueryDriver.class).busy(), "The ratio lookup never finished");
+			lb.clear();
+			this.run(context, kernel, "lb page 150");
+			this.until(context, client -> lb.received().contains("page 151"), "Typing a page past the page limit didn't fetch the next page");
+			this.until(context, client -> !services.get(QueryDriver.class).busy(), "Paging from page 150 never finished");
+			lb.clear();
+			this.run(context, kernel, "forensics page 150");
+			this.until(context, client -> lb.received().equals(List.of("page 150", "page 151")), "/forensics page didn't fetch from page 150 on");
+			this.until(context, client -> !services.get(QueryDriver.class).busy(), "/forensics page never finished");
+
 			this.run(context, kernel, "forensics pick 10 -60 10 " + this.start.toEpochMilli() + " " + PLAYER);
 			lb.clear();
 			this.run(context, kernel, "forensics pre 5");
@@ -164,8 +176,29 @@ public class ForensicsGameTest implements FabricClientGameTest {
 			if (this.chatContains(context, "Unknown") || this.chatContains(context, "forensics.forensics.")) {
 				throw new AssertionError("A command failed or a message wasn't translated: " + context.computeOnClient(this::chat));
 			}
+			this.run(context, kernel, "forensics clear");
+			this.run(context, kernel, "forensics off");
+			this.run(context, kernel, "lb player " + PLAYER + " coords");
+			context.waitTicks(20);
+			if (this.size(context, services) != 0) {
+				throw new AssertionError("Forensics read a lookup while it was off");
+			}
+			boolean linked = context.computeOnClient(client -> this.chat(client).stream().takeWhile(line -> !line.startsWith("Forensics is off")).anyMatch(line -> line.contains("[tp]")));
+			if (linked || !this.chatContains(context, PLAYER + " destroyed diamond_ore at 10:-60:10")) {
+				throw new AssertionError("Forensics changed chat while it was off: " + context.computeOnClient(this::chat));
+			}
+			if (context.computeOnClient(client -> this.layer(kernel, "forensics_edits").visible())) {
+				throw new AssertionError("Edits were still drawn while Forensics was off");
+			}
+			this.run(context, kernel, "forensics on");
+			this.run(context, kernel, "lb player " + PLAYER + " coords");
+			this.until(context, client -> this.size(services) == EDITS, "Forensics didn't read lookups after it was turned back on");
 			this.run(context, kernel, "forensics file delete gametest");
 		}
+	}
+
+	private WorldLayer layer(Kernel kernel, String id) {
+		return kernel.registries().get(WorldLayer.REGISTRY).get(id).orElseThrow(() -> new AssertionError("No world layer " + id));
 	}
 
 	private List<String> reply(String args) {
@@ -193,6 +226,10 @@ public class ForensicsGameTest implements FabricClientGameTest {
 			lines.add(this.line(8, 200, "destroyed diamond_ore", 21, 11));
 			lines.add(this.line(9, 360, "destroyed deepslate_diamond_ore", 30, 10));
 			lines.add("Page 2/2");
+		} else if (args.equals("page 150")) {
+			lines.add("Page 150/151");
+		} else if (args.equals("page 151")) {
+			lines.add("Page 151/151");
 		} else {
 			lines.add("No results found.");
 		}
