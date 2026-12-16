@@ -28,6 +28,7 @@ public final class LibClient implements ClientModInitializer {
 		runtime.dropHandler(hooks::filesDropped);
 		runtime.clickHandler(hooks::slotClicked);
 		runtime.clientCommands(platform.commands()::handles);
+		runtime.sentCommands(platform.commands()::runSent);
 		runtime.registries().preload();
 		runtime.start(platform);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> runtime.stop());

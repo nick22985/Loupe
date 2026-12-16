@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 //? if >=1.19.4
 import net.minecraft.network.protocol.BundlePacket;
+//? if >=1.20.5
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 
 /**
  * @author nick22985 Created on 12/6/26 for NBT-Editor
@@ -47,6 +49,15 @@ public final class McPacketUtil {
 		}
 		//?}
 		return List.of(packet);
+	}
+
+	public static String unsignedCommand(Packet<?> packet) {
+		//? if >=1.20.5 {
+		if (packet instanceof ServerboundChatCommandPacket command) {
+			return command.command();
+		}
+		//?}
+		return null;
 	}
 
 	public static String name(Packet<?> packet) {

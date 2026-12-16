@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -55,6 +56,14 @@ public class CommandGameTest implements FabricClientGameTest {
 			CompoundTag diamond = this.find(context, kernel, "minecraft:diamond");
 			if (ItemStackUtil.count(diamond) != 3) {
 				throw new AssertionError("/get item gave " + diamond);
+			}
+
+			this.reset(context, world);
+			context.runOnClient(client -> client.getConnection().send(new ServerboundChatCommandPacket("get item emerald 2")));
+			context.waitTicks(15);
+			CompoundTag emerald = this.find(context, kernel, "minecraft:emerald");
+			if (ItemStackUtil.count(emerald) != 2) {
+				throw new AssertionError("A /get item packet sent around Fabric's command hook gave " + emerald);
 			}
 
 			this.reset(context, world);

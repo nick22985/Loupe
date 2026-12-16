@@ -69,6 +69,7 @@ public final class LibRuntime {
 	private BiPredicate<Screen, Slot> clickHandler = (screen, slot) -> false;
 	private BooleanSupplier longChat = () -> false;
 	private Predicate<String> clientCommand = command -> false;
+	private Predicate<String> sentCommand = command -> false;
 	private PickListener pickListener;
 	private boolean commonReady;
 	private Kernel kernel;
@@ -192,6 +193,14 @@ public final class LibRuntime {
 
 	public boolean clientCommand(String message) {
 		return message.startsWith("/") && this.clientCommand.test(message.substring(1));
+	}
+
+	public void sentCommands(Predicate<String> runner) {
+		this.sentCommand = runner;
+	}
+
+	public boolean commandSent(String command) {
+		return this.sentCommand.test(command);
 	}
 
 	public void initCommon() {

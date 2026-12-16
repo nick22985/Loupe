@@ -1,6 +1,7 @@
 package com.nick22985.lib.fabric.mixin;
 
 import com.nick22985.lib.fabric.LibRuntime;
+import com.nick22985.lib.fabric.util.McPacketUtil;
 import io.netty.channel.ChannelHandlerContext;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -35,19 +36,23 @@ public abstract class ConnectionMixin {
 	}
 
 	//? if >=1.21.6 {
-	@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V", at = @At("HEAD"))
+	@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$sent(Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo info) {
 	//?} else if >=1.20.2 {
-	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V", at = @At("HEAD"))
+	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$sent(Packet<?> packet, PacketSendListener listener, boolean flush, CallbackInfo info) {
 	*///?} else if >=1.19 {
-	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"))
+	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$sent(Packet<?> packet, PacketSendListener listener, CallbackInfo info) {
 	*///?} else {
-	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V", at = @At("HEAD"))
+	/*@Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$sent(Packet<?> packet, GenericFutureListener<? extends Future<? super Void>> listener, CallbackInfo info) {
 	*///?}
 		if (this.getReceiving() == PacketFlow.CLIENTBOUND) {
+			if (LibRuntime.INSTANCE.commandSent(McPacketUtil.unsignedCommand(packet))) {
+				info.cancel();
+				return;
+			}
 			LibRuntime.INSTANCE.tap().packet(packet, false);
 		}
 	}

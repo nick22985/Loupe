@@ -120,6 +120,24 @@ public final class FabricCommandService implements CommandService {
 		return this.local.getRoot().getChild(space < 0 ? stripped : stripped.substring(0, space)) != null;
 	}
 
+	public boolean runSent(String command) {
+		if (command == null || !this.handles(command) || !McClientUtil.mc().isSameThread()) {
+			return false;
+		}
+		try {
+			this.local.execute(command, LocalCommandSource.INSTANCE);
+		} catch (CommandSyntaxException e) {
+			if (e.getType() == CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand() || e.getType() == CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherParseException()) {
+				return false;
+			}
+			this.chat.message(McTextUtil.fromMc(McTextUtil.literal(e.getMessage()).copy().withStyle(ChatFormatting.RED)));
+		} catch (RuntimeException e) {
+			LibRuntime.INSTANCE.log().error("Command /" + command + " failed", e);
+			this.chat.message(McTextUtil.fromMc(McTextUtil.literal(String.valueOf(e.getMessage())).copy().withStyle(ChatFormatting.RED)));
+		}
+		return true;
+	}
+
 	@Override
 	public void execute(String command) {
 		String stripped = command.startsWith("/") ? command.substring(1) : command;
