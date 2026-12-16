@@ -21,9 +21,13 @@ import com.nick22985.lib.fabric.mixin.AbstractContainerScreenAccessor;
 import com.nick22985.lib.fabric.ui.McSlotHighlights;
 import com.nick22985.lib.fabric.ui.SlotHighlightHost;
 import com.nick22985.lib.fabric.util.McClientUtil;
+import com.nick22985.lib.fabric.util.McTextUtil;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.module.Services;
 import com.nick22985.lib.platform.BlockPos;
+import com.nick22985.lib.text.ClickAction;
+import com.nick22985.lib.text.ClickEvent;
+import com.nick22985.lib.text.TextSpan;
 import com.nick22985.lib.ui.Modifiers;
 import com.nick22985.lib.ui.MouseButton;
 import com.nick22985.lib.ui.MouseInput;
@@ -113,6 +117,15 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			if (this.size(services) != EDITS) {
 				throw new AssertionError("Running the lookup again left " + this.size(services) + " edits instead of " + EDITS);
+			}
+			List<String> picks = context.computeOnClient(this::picks);
+			if (picks.isEmpty()) {
+				throw new AssertionError("The repeated lookup's lines have no pick command");
+			}
+			context.runOnClient(client -> services.get(Selection.class).clear());
+			this.run(context, kernel, picks.get(0).substring(1));
+			if (context.computeOnClient(client -> services.get(Selection.class).edit()) == null) {
+				throw new AssertionError("Clicking a line from the repeated lookup didn't select its edit: " + picks.get(0));
 			}
 			context.takeScreenshot("coreprotect-chat");
 			boolean items = context.computeOnClient(client -> services.get(Sessions.class).active().store().edits().stream()
@@ -559,22 +572,44 @@ public class CoreProtectGameTest implements FabricClientGameTest {
 	}
 
 	private List<String> chat(Minecraft client) {
+		List<String> lines = new ArrayList<>();
+		for (Component message : this.messages(client)) {
+			lines.add(message.getString());
+		}
+		return lines;
+	}
+
+	private List<String> picks(Minecraft client) {
+		List<String> commands = new ArrayList<>();
+		for (Component message : this.messages(client)) {
+			for (TextSpan span : McTextUtil.fromMc(message).flatten()) {
+				ClickEvent click = span.style().clickEvent();
+				if (click != null && click.action() == ClickAction.RUN_COMMAND && click.value().startsWith("/forensics pick ") && !click.value().endsWith(" tp")) {
+					commands.add(click.value());
+					break;
+				}
+			}
+		}
+		return commands;
+	}
+
+	private List<Component> messages(Minecraft client) {
 		//? if >=26.2 {
 		ChatComponent chat = client.gui.hud.getChat();
 		//?} else
 		//ChatComponent chat = client.gui.getChat();
-		List<String> lines = new ArrayList<>();
+		List<Component> messages = new ArrayList<>();
 		try {
 			Field field = ChatComponent.class.getDeclaredField("allMessages");
 			field.setAccessible(true);
 			for (Object message : (List<?>) field.get(chat)) {
 				Method content = message.getClass().getMethod("content");
-				lines.add(((Component) content.invoke(message)).getString());
+				messages.add((Component) content.invoke(message));
 			}
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("Couldn't read the chat", e);
 		}
-		return lines;
+		return messages;
 	}
 
 	private void forget(Path path) {

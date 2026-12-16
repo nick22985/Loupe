@@ -107,7 +107,10 @@ public final class ChatIntake {
 			if (result instanceof EditFound found) {
 				shown = found.edit();
 				if (!probing) {
-					this.log(server, found.edit(), now);
+					Edit stored = this.log(server, found.edit(), now);
+					if (stored != null) {
+						shown = stored;
+					}
 				}
 			} else if (result instanceof QueryHeader) {
 				this.batch++;
@@ -125,12 +128,12 @@ public final class ChatIntake {
 		}
 	}
 
-	private void log(String server, Edit edit, Instant now) {
+	private Edit log(String server, Edit edit, Instant now) {
 		if (this.lastLogged != null && Duration.between(this.lastLogged, now).compareTo(BATCH_GAP) > 0) {
 			this.batch++;
 		}
 		this.lastLogged = now;
-		this.sessions.sessionFor(server, edit.world()).store().add(edit, this.batch, now);
+		return this.sessions.sessionFor(server, edit.world()).store().merge(edit, this.batch, now);
 	}
 
 	private Text release(LogParser parser, List<ParseResult> results) {

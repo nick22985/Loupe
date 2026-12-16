@@ -33,8 +33,15 @@ public final class EditStore {
 	private long revision;
 
 	public boolean add(Edit edit, long batch, Instant now) {
+		int before = this.edits.size();
+		this.merge(edit, batch, now);
+		return this.edits.size() > before;
+	}
+
+	public Edit merge(Edit edit, long batch, Instant now) {
 		if (edit.precision() != TimePrecision.RELATIVE) {
-			return this.add(edit);
+			this.add(edit);
+			return this.stored(edit.key());
 		}
 		if (batch != this.batch) {
 			this.batch = batch;
@@ -44,13 +51,21 @@ public final class EditStore {
 		if (logged != null) {
 			this.claimed.add(logged.key());
 			this.upgrade(logged, edit.item());
-			return false;
+			return this.stored(logged.key());
 		}
-		if (!this.add(edit)) {
-			return false;
+		if (this.add(edit)) {
+			this.batches.put(edit.key(), batch);
 		}
-		this.batches.put(edit.key(), batch);
-		return true;
+		return this.stored(edit.key());
+	}
+
+	private Edit stored(EditKey key) {
+		for (Edit other : this.at(key.pos())) {
+			if (other.key().equals(key)) {
+				return other;
+			}
+		}
+		return null;
 	}
 
 	private Edit logged(Edit edit, long batch, Instant now) {

@@ -38,6 +38,20 @@ class EditStoreTest {
 		assertEquals(4, store.size());
 	}
 
+	@Test
+	void mergeReturnsTheStoredEditForALineSeenAgain() {
+		EditStore store = new EditStore();
+		Instant now = Instant.ofEpochSecond(100_000);
+		Edit first = relative(now.minusSeconds(600));
+		assertEquals(first, store.merge(first, 1, now));
+		Instant later = now.plusSeconds(120);
+		Edit again = relative(later.minusSeconds(730));
+		Edit stored = store.merge(again, 2, later);
+		assertEquals(first, stored);
+		assertTrue(store.at(again.pos()).contains(stored));
+		assertFalse(store.at(again.pos()).contains(again));
+	}
+
 	private static Edit taken(Instant time, String world, String amount) {
 		return new Edit(time, TimePrecision.RELATIVE, "summ_r", Action.REMOVED, BlockId.of("minecraft:paper"), null, new BlockPos(5138, 133, -1394), world, "test", amount);
 	}
