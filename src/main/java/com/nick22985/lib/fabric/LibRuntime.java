@@ -34,6 +34,7 @@ import java.util.Enumeration;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
@@ -66,6 +67,7 @@ public final class LibRuntime {
 	private final ReloadLog reloadLog = new ReloadLog();
 	private final ReloadTracker reloads = new ReloadTracker(this.reloadLog);
 	private final ViewState view = new ViewState();
+	private final CompletableFuture<Kernel> started = new CompletableFuture<>();
 	private ChatHandler chatHandler = (message, kind, sender) -> false;
 	private BiConsumer<Screen, List<Path>> dropHandler = (screen, paths) -> {
 	};
@@ -138,6 +140,10 @@ public final class LibRuntime {
 
 	public Kernel kernel() {
 		return this.kernel;
+	}
+
+	public CompletableFuture<Kernel> started() {
+		return this.started;
 	}
 
 	public void chatHandler(ChatHandler handler) {
@@ -230,6 +236,7 @@ public final class LibRuntime {
 		this.kernel.start(this.discover());
 		new SettingsCommand(this.kernel).register();
 		new ToolCommand(this.kernel).register();
+		this.started.complete(this.kernel);
 	}
 
 	public void stop() {

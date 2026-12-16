@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
 /**
@@ -38,6 +39,7 @@ public final class UpdateChecker {
 	private UpdateState state = UpdateState.IDLE;
 	private UpdatePlan plan;
 	private UpdatePlan waiting;
+	private volatile CompletableFuture<UpdatePlan> request;
 	private boolean checked;
 	private String checkError;
 	private String downloadError;
@@ -121,7 +123,20 @@ public final class UpdateChecker {
 		this.state = UpdateState.CHECKING;
 		this.checkError = null;
 		this.changed();
-		this.ctx.platform().scheduler().async(this::fetch).whenComplete((plan, error) -> this.ctx.platform().scheduler().client(() -> this.checked(plan, error, automatic)));
+		this.request = this.ctx.platform().scheduler().async(this::fetch);
+		this.request.whenComplete((plan, error) -> this.ctx.platform().scheduler().client(() -> this.checked(plan, error, automatic)));
+	}
+
+	public UpdatePlan await() {
+		CompletableFuture<UpdatePlan> request = this.request;
+		if (request == null) {
+			return null;
+		}
+		try {
+			return request.join();
+		} catch (CompletionException e) {
+			return null;
+		}
 	}
 
 	private UpdatePlan fetch() {

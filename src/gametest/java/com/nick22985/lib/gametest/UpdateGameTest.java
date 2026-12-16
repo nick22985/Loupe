@@ -21,6 +21,10 @@ import com.nick22985.lib.util.HexUtil;
 import com.nick22985.lib.util.TextResolveUtil;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+//? if >=1.20.4 {
+import com.terraformersmc.modmenu.ModMenu;
+import com.terraformersmc.modmenu.api.ModMenuApi;
+//?}
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
@@ -42,6 +46,7 @@ import net.minecraft.client.Minecraft;
  */
 public class UpdateGameTest implements FabricClientGameTest {
 	private static final String PROPERTY = "nick22985lib.updates.api";
+	private static final String LIB = "nick22985lib";
 	private static final String VERSION = "99.0.0-alpha.1";
 	private static final String NOTES = "## Added\\n- **Auto updates** from GitHub releases\\n- A `/loupe update` command\\n\\n## Fixed\\n- Pick block in creative keeps the item data";
 	private static final byte[] JAR = "new loupe jar".getBytes(StandardCharsets.UTF_8);
@@ -66,6 +71,19 @@ public class UpdateGameTest implements FabricClientGameTest {
 				this.shot(context, "update-manual");
 				context.setScreen(() -> null);
 				context.waitTicks(5);
+				//? if >=1.20.4 {
+				context.runOnClient(client -> ModMenu.checkForUpdates());
+				this.await(context, "ModMenu's update check", client -> ModMenu.MODS.get(LIB).hasUpdate());
+				String link = ModMenu.MODS.get(LIB).getUpdateInfo().getDownloadLink();
+				if (!checker.plan().release().page().equals(link)) {
+					throw new AssertionError("ModMenu links " + link + " instead of the release page");
+				}
+				context.setScreen(() -> ModMenuApi.createModsScreen(null));
+				context.waitTicks(10);
+				this.shot(context, "update-modmenu");
+				context.setScreen(() -> null);
+				context.waitTicks(5);
+				//?}
 
 				context.runOnClient(client -> checker.check(true));
 				context.waitTicks(30);
