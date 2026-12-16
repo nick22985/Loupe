@@ -8,4 +8,6 @@ import java.util.function.Predicate;
  */
 public interface PacketService {
 	void watch(Predicate<String> detail, Consumer<PacketMessage> watcher);
+
+	void watchConnections(Consumer<ConnectionEvent> watcher);
 }

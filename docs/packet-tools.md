@@ -11,8 +11,17 @@ Packet Tools shows what your client and the server are saying to each other. It'
 | `/packets open <name>` | Opens a saved log in the packet logger |
 | `/channels` | Opens the channel viewer. It shows plugin messages both ways as text or hex, and which channels the server and the client use |
 | `/channels list` | Prints both sides' channels in chat |
+| `/connections` | Opens the Connections tab, which is also in the `/tools` bar |
+| `/connections list` | Lists the last connections the client opened in chat: join requests, status pings, logins, disconnects with their reason, and errors. Hover a line for the stack that opened it |
+| `/connections open` | Opens `packettools/logs/connections.log`, which has every connection event with its full stack trace |
 
 Hover a container's title to see its sync id and revision. Click the title to copy it as JSON. Under Controls → Packet Tools you can bind keys to open the logger and the viewer.
+
+## Connection watch
+
+Connection watch records every connection the client opens and which code opened it, so you can tell when something like another mod logs you in twice. If a login starts while another login is still open, or two joins start within 10 seconds, it warns you in chat (once you're in a world) and writes a `!!` line to `connections.log`. The "from" part of a line names the first class outside Minecraft, Fabric and Loupe in the stack, or a mod's mixin if there's no such class. The log file keeps going across sessions, and it moves to `connections.old.log` once it passes 4 MB.
+
+The Connections tab lists the same events with their time, connection number, step, address and where they came from. Warned steps show in red. Click an event to see its thread, origin, any warning and the full stack trace. You can filter by step, address, mod or thread, copy the selected event (or every shown event if none is selected), open the log file, or clear the list.
 
 ## Saving packet logs
 

@@ -8,6 +8,8 @@ import com.nick22985.lib.fabric.ui.HostScreen;
 import com.nick22985.lib.fabric.util.McIdUtil;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.lib.platform.ChannelMessage;
+import com.nick22985.lib.platform.ConnectionEvent;
+import com.nick22985.lib.platform.ConnectionStep;
 import com.nick22985.lib.platform.PacketMessage;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
@@ -28,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -35,11 +38,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.network.protocol.login.ServerboundHelloPacket;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -56,12 +62,31 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 		Kernel kernel = LibRuntime.INSTANCE.kernel();
 		List<ChannelMessage> channels = new CopyOnWriteArrayList<>();
 		List<PacketMessage> packets = new CopyOnWriteArrayList<>();
+		List<ConnectionEvent> connections = new CopyOnWriteArrayList<>();
 		context.runOnClient(client -> {
 			kernel.platform().client().channels().watch(channels::add);
 			kernel.platform().client().packets().watch(name -> true, packets::add);
+			kernel.platform().client().packets().watchConnections(connections::add);
 		});
+		Path connectionLog = context.computeOnClient(client -> kernel.platform().game().gameDir().resolve("packettools/logs/connections.log"));
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setAllowCommands(true)).create()) {
 			context.waitTicks(20);
+			this.expectConnection(connections, ConnectionStep.OPENED, ConnectionStep.CONNECTED, ConnectionStep.LOGIN, ConnectionStep.LOGGED_IN);
+			context.runOnClient(client -> {
+				Connection second = new Connection(PacketFlow.CLIENTBOUND);
+				LibRuntime.INSTANCE.connections().sent(second, new ServerboundHelloPacket("Second", UUID.randomUUID()));
+				LibRuntime.INSTANCE.connections().closed(second);
+			});
+			context.waitTicks(5);
+			String logged = this.read(connectionLog);
+			if (!logged.contains("!! ") || !logged.contains("started a login")) {
+				throw new AssertionError("A second login while the world was open wasn't flagged in " + connectionLog + ":\n" + logged);
+			}
+			this.expectScreen(context, kernel, "connections", "ConnectionsScreen");
+			context.takeScreenshot("packettools-connections");
+			this.clickWidget(context, LineList.class, 0.3, -6);
+			context.takeScreenshot("packettools-connections-detail");
+			this.close(context);
 			byte[] sent = "s|cuboid".getBytes(StandardCharsets.UTF_8);
 			RawPayload payload = new RawPayload(new CustomPacketPayload.Type<>(McIdUtil.parse(CHANNEL)), sent);
 			world.getServer().runOnServer(server -> {
@@ -108,6 +133,8 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 			this.clickTool(context, kernel, "channels");
 			this.expectShown(context, "ChannelsScreen", "the Channels tool tab");
 			context.takeScreenshot("packettools-tools-channels");
+			this.clickTool(context, kernel, "connections");
+			this.expectShown(context, "ConnectionsScreen", "the Connections tool tab");
 			this.clickTool(context, kernel, "packets");
 			this.expectShown(context, "PacketsScreen", "the Packets tool tab");
 			this.close(context);
@@ -208,6 +235,24 @@ public class PacketToolsGameTest implements FabricClientGameTest {
 				throw new AssertionError("Clicking the container info copied " + clipboard);
 			}
 			this.close(context);
+		}
+		context.waitTicks(20);
+		this.expectConnection(connections, ConnectionStep.CLOSED);
+	}
+
+	private void expectConnection(List<ConnectionEvent> seen, ConnectionStep... steps) {
+		for (ConnectionStep step : steps) {
+			if (seen.stream().noneMatch(event -> event.step() == step)) {
+				throw new AssertionError("The connection watch missed " + step + ", saw " + seen.stream().map(event -> "#" + event.connection() + " " + event.step()).toList());
+			}
+		}
+	}
+
+	private String read(Path path) {
+		try {
+			return Files.isRegularFile(path) ? Files.readString(path, StandardCharsets.UTF_8) : "";
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
 		}
 	}
 

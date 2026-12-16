@@ -4,6 +4,7 @@ import com.nick22985.lib.config.ConfigStore;
 import com.nick22985.lib.fabric.client.ReloadTracker;
 import com.nick22985.lib.fabric.client.ViewState;
 import com.nick22985.lib.fabric.slot.SlotGuard;
+import com.nick22985.lib.fabric.net.ConnectionTracker;
 import com.nick22985.lib.fabric.net.FabricTransport;
 import com.nick22985.lib.fabric.net.PacketTap;
 import com.nick22985.lib.fabric.server.FabricServerPlatform;
@@ -59,6 +60,7 @@ public final class LibRuntime {
 	private final NetService net = new NetService(this.transport, this.log.child("net"));
 	private final SlotGuard slots = new SlotGuard(this.hooks);
 	private final PacketTap tap = new PacketTap();
+	private final ConnectionTracker connections = new ConnectionTracker();
 	private final DialogLog dialogLog = new DialogLog();
 	private final ReloadLog reloadLog = new ReloadLog();
 	private final ReloadTracker reloads = new ReloadTracker(this.reloadLog);
@@ -111,6 +113,10 @@ public final class LibRuntime {
 
 	public PacketTap tap() {
 		return this.tap;
+	}
+
+	public ConnectionTracker connections() {
+		return this.connections;
 	}
 
 	public DialogLog dialogLog() {

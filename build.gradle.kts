@@ -276,6 +276,7 @@ tasks {
 			add("ChatScreenAccessor")
 			add("ChatScreenInputMixin")
 			add("ConnectionMixin")
+			add("ConnectScreenMixin")
 			add("OptionsAccessor")
 			add("ResourceReloadMixin")
 			add("SimpleReloadInstanceMixin")
