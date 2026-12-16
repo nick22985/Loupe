@@ -11,6 +11,7 @@ import com.nick22985.lib.text.Formatting;
 import com.nick22985.lib.text.HoverEvent;
 import com.nick22985.lib.text.Style;
 import com.nick22985.lib.text.Text;
+import com.nick22985.lib.util.ErrorUtil;
 import com.nick22985.lib.util.ReleaseUtil;
 import com.nick22985.lib.util.VersionUtil;
 import java.io.IOException;
@@ -161,9 +162,9 @@ public final class UpdateChecker {
 	private void checked(UpdatePlan plan, Throwable error, boolean automatic) {
 		this.checked = true;
 		if (error != null) {
-			Throwable cause = this.cause(error);
-			this.ctx.log().warn("Update check failed: " + cause.getMessage());
-			this.checkError = String.valueOf(cause.getMessage());
+			Throwable cause = ErrorUtil.unwrap(error);
+			this.ctx.log().warn("Update check failed", cause);
+			this.checkError = ErrorUtil.describe(cause);
 			this.state = UpdateState.IDLE;
 			this.changed();
 			return;
@@ -215,18 +216,14 @@ public final class UpdateChecker {
 				throw new CompletionException(e);
 			}
 		}).whenComplete((result, error) -> scheduler.client(() -> {
-			Throwable cause = this.cause(error);
+			Throwable cause = ErrorUtil.unwrap(error);
 			if (cause != null) {
-				this.ctx.log().warn("Update download failed: " + cause.getMessage());
-				this.downloadError = String.valueOf(cause.getMessage());
+				this.ctx.log().warn("Update download failed", cause);
+				this.downloadError = ErrorUtil.describe(cause);
 			}
 			this.state = cause == null ? UpdateState.READY : UpdateState.FAILED;
 			this.changed();
 		}));
-	}
-
-	private Throwable cause(Throwable error) {
-		return error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
 	}
 
 	private void changed() {

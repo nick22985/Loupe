@@ -28,7 +28,15 @@ public final class ErrorUtil {
 		if (cause == null) {
 			return Text.translatable("nick22985lib.error.unknown");
 		}
+		return Text.literal(ErrorUtil.describe(cause));
+	}
+
+	public static String describe(Throwable error) {
+		Throwable cause = unwrap(error);
+		if (cause == null) {
+			return "";
+		}
 		String message = cause.getMessage();
-		return Text.literal(message == null || message.isEmpty() ? cause.getClass().getSimpleName() : message);
+		return message == null || message.isEmpty() ? cause.getClass().getSimpleName() : message;
 	}
 }
