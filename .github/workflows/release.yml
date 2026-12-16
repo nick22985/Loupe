@@ -31,26 +31,21 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  checks:
-    needs: version
-    runs-on: kube-4-loupe
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
-      - run: ./gradlew checkStructure checkLang :26.3:test --stacktrace
-
   build:
-    needs: [version, checks]
+    needs: version
     runs-on: kube-4-loupe
     strategy:
       matrix:
-        version: ["1.17.1", "1.18.2", "1.19.2", "1.19.3", "1.19.4", "1.20.1", "1.20.2", "1.20.4", "1.20.6", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4"]
+        include:
+          - group: "1.17-1.19"
+            versions: "1.17.1 1.18.2 1.19.2 1.19.3 1.19.4"
+          - group: "1.20-1.21.1"
+            versions: "1.20.1 1.20.2 1.20.4 1.20.6 1.21.1"
+          - group: "1.21.3-1.21.10"
+            versions: "1.21.3 1.21.4 1.21.5 1.21.8 1.21.10"
+          - group: "1.21.11-26"
+            versions: "1.21.11 26.1.2 26.2 26.3 26.4"
+            checks: "checkStructure checkLang :26.3:test"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -60,11 +55,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - run: ./gradlew :${{ matrix.version }}:collectBundled --stacktrace
+      - run: ./gradlew ${{ matrix.checks }} $(printf ':%s:collectBundled ' ${{ matrix.versions }}) --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: bundle-${{ matrix.version }}
-          path: build/bundle/${{ needs.version.outputs.version }}/${{ matrix.version }}/*.jar
+          name: bundle-${{ matrix.group }}
+          path: build/bundle/${{ needs.version.outputs.version }}/
           if-no-files-found: error
 
   release:
@@ -75,6 +70,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: bundle-*
+          merge-multiple: true
           path: build/bundle/${{ needs.version.outputs.version }}
       - uses: actions/setup-java@v4
         with:
