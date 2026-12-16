@@ -44,10 +44,12 @@ public final class FabricKeybind implements Keybind {
 	@Override
 	public boolean matches(KeyInput input) {
 		int nativeKey = McInputUtil.toNative(input.key());
-		//? if >=1.21.9 {
-		return this.mapping.matches(new KeyEvent(nativeKey, input.scancode(), 0));
+		//? if >=26.4 {
+		/*return this.mapping.matches(new KeyEvent(nativeKey, input.scanCode(), 0, false));
+		*///?} else if >=1.21.9 {
+		return this.mapping.matches(new KeyEvent(nativeKey, input.scanCode(), 0));
 		//?} else
-		//return this.mapping.matches(nativeKey, input.scancode());
+		//return this.mapping.matches(nativeKey, input.scanCode());
 	}
 
 	@Override

@@ -25,7 +25,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.renderer.GameRenderer;
 *///?}
-//? if >=1.21.6 {
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else if >=1.21.6 {
 import net.minecraft.client.renderer.RenderPipelines;
 //?} else if >=1.21.2
 //import net.minecraft.client.renderer.RenderType;
@@ -194,7 +196,9 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 	private void blitSprite(Identifier sprite, int x, int y, int width, int height) {
 		int drawX = x + this.offsetX;
 		int drawY = y + this.offsetY;
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*this.graphics.blitSprite(GuiPipeline.TEXTURED, sprite, drawX, drawY, width, height);
+		*///?} else if >=1.21.6 {
 		this.graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, drawX, drawY, width, height);
 		//?} else if >=1.21.2 {
 		/*this.graphics.blitSprite(RenderType::guiTextured, sprite, drawX, drawY, width, height);
@@ -217,7 +221,9 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 	private void blit(Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 		int drawX = x + this.offsetX;
 		int drawY = y + this.offsetY;
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*this.graphics.blit(GuiPipeline.TEXTURED, texture, drawX, drawY, u, v, width, height, textureWidth, textureHeight);
+		*///?} else if >=1.21.6 {
 		this.graphics.blit(RenderPipelines.GUI_TEXTURED, texture, drawX, drawY, u, v, width, height, textureWidth, textureHeight);
 		//?} else if >=1.21.2 {
 		/*this.graphics.blit(RenderType::guiTextured, texture, drawX, drawY, u, v, width, height, textureWidth, textureHeight);
@@ -251,7 +257,9 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 		int height = y2 - y1;
 		int imageWidth = image.width();
 		int imageHeight = image.height();
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*this.graphics.blit(GuiPipeline.TEXTURED, texture.id(), drawX, drawY, 0F, 0F, width, height, imageWidth, imageHeight, imageWidth, imageHeight);
+		*///?} else if >=1.21.6 {
 		this.graphics.blit(RenderPipelines.GUI_TEXTURED, texture.id(), drawX, drawY, 0F, 0F, width, height, imageWidth, imageHeight, imageWidth, imageHeight);
 		//?} else if >=1.21.2 {
 		/*this.graphics.blit(RenderType::guiTextured, texture.id(), drawX, drawY, 0F, 0F, width, height, imageWidth, imageHeight, imageWidth, imageHeight);
@@ -407,7 +415,9 @@ public final class McCanvas extends McTextMetrics implements Canvas {
 	}
 
 	public void flushTooltip(int mouseX, int mouseY) {
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*this.graphics.extractDeferredElements();
+		*///?} else if >=26.1 {
 		this.graphics.extractDeferredElements(mouseX, mouseY, this.partialTick);
 		//?} else if >=1.21.9 {
 		/*this.graphics.renderDeferredElements();

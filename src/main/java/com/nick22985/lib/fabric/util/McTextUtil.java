@@ -154,6 +154,9 @@ public final class McTextUtil {
 			return cached;
 		}
 		List<Text> parts = new ArrayList<>();
+		//? if >=26.4 {
+		/*toMc(text).visitUnbounded((style, part) -> {
+		*///?} else
 		toMc(text).visit((style, part) -> {
 			if (!part.isEmpty()) {
 				parts.add(fromMc(literal(part).setStyle(style)));

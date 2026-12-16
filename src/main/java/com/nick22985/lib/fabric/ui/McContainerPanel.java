@@ -47,7 +47,9 @@ public final class McContainerPanel {
 	}
 
 	public void register() {
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*ScreenEvents.afterExtract(this.screen).register((target, graphics) -> this.render(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks()));
+		*///?} else if >=26.1 {
 		ScreenEvents.afterExtract(this.screen).register((target, graphics, mouseX, mouseY, delta) -> this.render(graphics, mouseX, mouseY, delta));
 		//?} else
 		//ScreenEvents.afterRender(this.screen).register((target, graphics, mouseX, mouseY, delta) -> this.render(graphics, mouseX, mouseY, delta));

@@ -5,6 +5,7 @@ import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.mixin.AbstractContainerScreenAccessor;
 import com.nick22985.lib.fabric.mixin.OptionsAccessor;
 import com.nick22985.lib.fabric.ui.HostScreen;
+import com.nick22985.lib.fabric.util.McScreenUtil;
 import com.nick22985.lib.keybind.KeybindSpec;
 import com.nick22985.lib.module.Kernel;
 import com.nick22985.nbteditor.clientchest.ClientChest;
@@ -165,7 +166,7 @@ public class KeybindGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(position[0], position[1]);
 		context.waitTicks(3);
 		boolean hovered = context.computeOnClient(client -> {
-			Slot slot = ((AbstractContainerScreenAccessor) this.screen(client)).nick22985lib$hoveredSlot();
+			Slot slot = McScreenUtil.hoveredSlot((AbstractContainerScreen<?>) this.screen(client));
 			return slot != null && slot.getContainerSlot() == inventorySlot;
 		});
 		if (!hovered) {

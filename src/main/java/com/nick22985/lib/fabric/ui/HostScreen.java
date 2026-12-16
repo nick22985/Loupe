@@ -92,7 +92,20 @@ public final class HostScreen extends Screen {
 		this.host.close(this.ui);
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
+		this.draw(new McCanvas(graphics, this, graphics.partialTicks()), graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		if (this.ui.vanillaBackground()) {
+			super.extractBackground(graphics);
+		}
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);

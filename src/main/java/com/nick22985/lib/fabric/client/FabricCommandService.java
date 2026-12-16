@@ -90,19 +90,28 @@ public final class FabricCommandService implements CommandService {
 
 	@Override
 	public boolean serverKnows(String root) {
-		ClientPacketListener connection = McClientUtil.mc().getConnection();
-		return connection != null && connection.getCommands().getRoot().getChild(root) != null;
+		return this.serverCommand(root) != null;
 	}
 
 	@Override
 	public List<String> serverChildren(String root) {
-		ClientPacketListener connection = McClientUtil.mc().getConnection();
 		List<String> names = new ArrayList<>();
-		if (connection == null || connection.getCommands().getRoot().getChild(root) == null) {
-			return names;
+		com.mojang.brigadier.tree.CommandNode<?> command = this.serverCommand(root);
+		if (command != null) {
+			command.getChildren().forEach(child -> names.add(child.getName()));
 		}
-		connection.getCommands().getRoot().getChild(root).getChildren().forEach(child -> names.add(child.getName()));
 		return names;
+	}
+
+	private com.mojang.brigadier.tree.CommandNode<?> serverCommand(String root) {
+		ClientPacketListener connection = McClientUtil.mc().getConnection();
+		if (connection == null) {
+			return null;
+		}
+		//? if >=26.4 {
+		/*return connection.commandSuggestions().dispatcher.getRoot().getChild(root);
+		*///?} else
+		return connection.getCommands().getRoot().getChild(root);
 	}
 
 	public boolean handles(String command) {

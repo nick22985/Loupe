@@ -4,20 +4,29 @@ package com.nick22985.lib.fabric.render;
 import com.nick22985.lib.fabric.util.McIdUtil;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.renderer.RenderPipelines;
 //?}
-//? if >=26.3 {
+//? if >=26.4 {
+/*import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.LineRenderPipelineVariant;
+*///?} else if >=26.3 {
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 //?} else if >=26.1 {
 /*import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.renderer.RenderPipelines;
 *///?} else if >=1.21.5 {
 /*import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import net.minecraft.client.renderer.RenderPipelines;
 *///?}
 //? if >=26.1 {
 import java.util.Optional;
@@ -50,7 +59,13 @@ public final class McLineTypes {
 
 	private RenderType create(String key, float width, boolean depth) {
 		String name = "nick22985lib_lines_" + key.replace('.', '_');
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*if (depth) {
+			return RenderTypes.linesTranslucent();
+		}
+		LineRenderPipelineVariant variant = new LineRenderPipelineVariant(name, new ColorTargetState(BlendFunction.TRANSLUCENT), new DepthStencilState(CompareOp.ALWAYS_PASS, false), false);
+		return RenderType.create(name, RenderSetup.builder(stage -> RenderPipelines.lines(new RenderPipelines.LinesParameters(variant, stage))).createRenderSetup());
+		*///?} else if >=26.1 {
 		if (depth) {
 			return RenderTypes.linesTranslucent();
 		}

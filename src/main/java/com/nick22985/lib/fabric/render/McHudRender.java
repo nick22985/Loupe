@@ -27,7 +27,9 @@ public final class McHudRender {
 	}
 
 	public void register() {
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*HudElementRegistry.addLast(McIdUtil.of("nick22985lib", "hud"), graphics -> this.render(graphics, graphics.deltaTracker().getGameTimeDeltaPartialTick(true)));
+		*///?} else if >=1.21.6 {
 		HudElementRegistry.addLast(McIdUtil.of("nick22985lib", "hud"), (graphics, delta) -> this.render(graphics, delta.getGameTimeDeltaPartialTick(true)));
 		//?} else if >=1.21 {
 		/*HudRenderCallback.EVENT.register((graphics, delta) -> this.render(graphics, delta.getGameTimeDeltaPartialTick(true)));

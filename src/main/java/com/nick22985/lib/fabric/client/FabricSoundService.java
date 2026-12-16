@@ -16,6 +16,9 @@ import net.minecraft.sounds.SoundEvents;
 public final class FabricSoundService implements SoundService {
 	@Override
 	public void click() {
+		//? if >=26.4 {
+		/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+		*///?} else
 		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 	}
 
@@ -27,6 +30,9 @@ public final class FabricSoundService implements SoundService {
 		}
 		SoundEvent sound = BuiltInRegistries.SOUND_EVENT.getValue(id);
 		if (sound != null) {
+			//? if >=26.4 {
+			/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), pitch, volume));
+			*///?} else
 			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
 		}
 	}

@@ -109,3 +109,8 @@ mod.mc_compat = "~26.3"
 deps.fabric_api = "0.166.2+26.3"
 deps.modmenu = "xckkBHD5"
 deps.nbtac = "oyCeoqzt"
+
+["26.4"]
+mod.mc_compat = "~26.4"
+deps.fabric_api = "0.169.2+26.4"
+deps.modmenu = "hlDwy5VJ"

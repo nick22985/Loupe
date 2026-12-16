@@ -31,6 +31,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.block.Block;
+//? if >=26.4 {
+/*import net.minecraft.world.level.block.sounds.BlockSoundSet;
+*///?} else
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -179,8 +182,13 @@ public final class FabricWorldService implements WorldService {
 			return;
 		}
 		if (placed) {
+			//? if >=26.4 {
+			/*BlockSoundSet sound = state.getSounds(level);
+			sound.placeSound().ifPresent(place -> level.playLocalSound(mcPos.getX() + 0.5, mcPos.getY() + 0.5, mcPos.getZ() + 0.5, place.value(), SoundSource.BLOCKS, (sound.volume() + 1.0F) / 2.0F, sound.pitch() * 0.8F, false));
+			*///?} else {
 			SoundType sound = state.getSoundType();
 			level.playLocalSound(mcPos.getX() + 0.5, mcPos.getY() + 0.5, mcPos.getZ() + 0.5, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F, false);
+			//?}
 		} else {
 			level.levelEvent(2001, mcPos, Block.getId(state));
 		}

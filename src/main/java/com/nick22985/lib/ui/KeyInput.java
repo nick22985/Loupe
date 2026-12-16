@@ -3,7 +3,7 @@ package com.nick22985.lib.ui;
 /**
  * @author nick22985 Created on 11/20/26 for NBT-Editor
  */
-public record KeyInput(int key, int scancode, Modifiers modifiers) {
+public record KeyInput(int key, int scanCode, Modifiers modifiers) {
 	public boolean is(int key) {
 		return this.key == key;
 	}

@@ -1,6 +1,9 @@
 package com.nick22985.lib.fabric.mixin;
 
 import com.nick22985.lib.fabric.LibRuntime;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.components.inventory.SlotWidget;
+*///?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -19,7 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin({AbstractContainerScreen.class, CreativeModeInventoryScreen.class})
 public abstract class ContainerScreenClickMixin {
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Inject(method = "slotClicked(Lnet/minecraft/client/gui/components/inventory/SlotWidget;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
+	private void nick22985lib$slotClicked(SlotWidget widget, int slotId, int button, ContainerInput type, CallbackInfo info) {
+		boolean pickup = type == ContainerInput.PICKUP;
+		Slot slot = widget == null ? null : widget.slot();
+	*///?} else if >=26.1 {
 	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
 	private void nick22985lib$slotClicked(Slot slot, int slotId, int button, ContainerInput type, CallbackInfo info) {
 		boolean pickup = type == ContainerInput.PICKUP;

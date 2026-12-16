@@ -33,7 +33,9 @@ public final class McChatWarning {
 	}
 
 	public void register() {
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*ScreenEvents.afterExtract(this.screen).register((target, graphics) -> this.render(graphics, graphics.partialTicks()));
+		*///?} else if >=26.1 {
 		ScreenEvents.afterExtract(this.screen).register((target, graphics, mouseX, mouseY, delta) -> this.render(graphics, delta));
 		//?} else
 		//ScreenEvents.afterRender(this.screen).register((target, graphics, mouseX, mouseY, delta) -> this.render(graphics, delta));

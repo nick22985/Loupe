@@ -1,9 +1,16 @@
 package com.nick22985.lib.gametest;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.CommandDispatcher;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+//? if >=26.4 {
+/*import java.util.concurrent.CopyOnWriteArrayList;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.commands.arguments.StringArgument;
+*///?} else
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -15,6 +22,14 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class FakeLogServer {
 	private static final String ARGS = "args";
+	//? if >=26.4 {
+	/*private static final List<FakeLogServer> INSTALLED = new CopyOnWriteArrayList<>();
+
+	static {
+		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> INSTALLED.forEach(installed -> installed.register(dispatcher)));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> INSTALLED.clear());
+	}
+	*///?}
 	private final String root;
 	private final Function<String, List<String>> replies;
 	private final List<String> received = new ArrayList<>();
@@ -25,13 +40,28 @@ public final class FakeLogServer {
 	}
 
 	public void install(MinecraftServer server) {
-		Commands commands = server.getCommands();
-		commands.getDispatcher().register(Commands.literal(this.root)
-			.executes(context -> this.reply(context.getSource(), ""))
-			.then(Commands.argument(ARGS, StringArgumentType.greedyString()).executes(context -> this.reply(context.getSource(), StringArgumentType.getString(context, ARGS)))));
+		//? if >=26.4 {
+		/*INSTALLED.add(this);
+		server.reloadResources(server.getPackRepository().getSelectedIds()).thenRun(() -> this.sendCommands(server));
+		*///?} else {
+		this.register(server.getCommands().getDispatcher());
+		this.sendCommands(server);
+		//?}
+	}
+
+	private void sendCommands(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			commands.sendCommands(player);
+			server.getCommands().sendCommands(player);
 		}
+	}
+
+	private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(Commands.literal(this.root)
+			.executes(context -> this.reply(context.getSource(), ""))
+			//? if >=26.4 {
+			/*.then(Commands.argument(ARGS, StringArgument.greedyString()).executes(context -> this.reply(context.getSource(), StringArgument.getString(context, ARGS)))));
+			*///?} else
+			.then(Commands.argument(ARGS, StringArgumentType.greedyString()).executes(context -> this.reply(context.getSource(), StringArgumentType.getString(context, ARGS)))));
 	}
 
 	public synchronized List<String> received() {
