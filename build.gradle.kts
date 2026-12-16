@@ -272,6 +272,7 @@ tasks {
 			add("AbstractContainerScreenAccessor")
 			add("ScreenFilesDropMixin")
 			add("ContainerScreenClickMixin")
+			if (sc.current.parsed >= "1.21.8") add("SlotHighlightMixin")
 			add("ChatScreenAccessor")
 			add("ChatScreenInputMixin")
 			add("ConnectionMixin")
