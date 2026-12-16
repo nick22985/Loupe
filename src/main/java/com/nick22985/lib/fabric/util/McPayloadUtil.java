@@ -42,8 +42,11 @@ public final class McPayloadUtil {
 		//?} else if >=1.20.2 {
 		/*return ((CustomPacketPayload) payload).id().toString();
 		*///?} else {
-		/*FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+		/*FriendlyByteBuf data = McPayloadUtil.data(payload);
+		int index = data.readerIndex();
+		FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
 		((Packet<?>) payload).write(buf);
+		data.readerIndex(index);
 		return buf.readIdentifier().toString();
 		*///?}
 	}
@@ -84,7 +87,7 @@ public final class McPayloadUtil {
 			return null;
 		}
 		*///?} else {
-		/*FriendlyByteBuf buf = payload instanceof ClientboundCustomPayloadPacket custom ? custom.getData() : ((ServerboundCustomPayloadPacket) payload).getData();
+		/*FriendlyByteBuf buf = McPayloadUtil.data(payload);
 		byte[] data = new byte[buf.readableBytes()];
 		buf.getBytes(buf.readerIndex(), data);
 		return data;
@@ -96,6 +99,12 @@ public final class McPayloadUtil {
 		buf.readBytes(data);
 		return data;
 	}
+
+	//? if <1.20.2 {
+	/*private static FriendlyByteBuf data(Object payload) {
+		return payload instanceof ClientboundCustomPayloadPacket custom ? custom.getData() : ((ServerboundCustomPayloadPacket) payload).getData();
+	}
+	*///?}
 
 	//? if >=1.20.5 {
 	private static FriendlyByteBuf buffer() {
