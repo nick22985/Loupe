@@ -5,6 +5,7 @@ You'll need Java 25. The build uses [Stonecutter](https://stonecutter.kikugie.de
 ```
 ./gradlew :26.3:build                         # one version plus its unit tests, jars in versions/26.3/build/libs/
 ./gradlew :26.3:buildAndCollect               # the same, copied to build/libs/<mod version>/
+./gradlew buildAndCollect bundleJar           # every version, plus out/loupe-<mod version>.jar with all of them
 ./gradlew checkStructure checkLang :26.3:test # structure and translation checks plus unit tests
 ./gradlew :26.3:runClientGameTest             # client gametests, 1.21.4 and later
 ./gradlew :1.17.1:runSmoke                    # smoke run of the built jar, before 1.21.4
@@ -35,6 +36,7 @@ The repo builds the lib and six mods, all with the same version number.
 | Packet Tools | `packettools` | `com.nick22985.packettools` | `packettools-<version>+<mc>.jar`, with the lib inside |
 | Pack Tools | `packtools` | `com.nick22985.packtools` | `packtools-<version>+<mc>.jar`, with the lib inside |
 | Designer | `designer` | `com.nick22985.designer` | `designer-<version>+<mc>.jar`, with the lib inside |
+| Loupe | `loupe` | none | `loupe-<version>.jar`, with the lib and every mod for every Minecraft version inside |
 
 Everything is in one source tree, built once per Minecraft version.
 
@@ -86,4 +88,6 @@ Other mods can add their own modules. Depend on `nick22985lib` and add a `nick22
 2. Add a section for that version to `CHANGELOG.md`.
 3. Push the tag `v<version>`.
 
-The release workflow builds every version and publishes a GitHub release with all the jars and that changelog section.
+The release workflow builds every version and publishes a GitHub release with `loupe-<version>.jar` and that changelog section. The separate mod jars aren't released. When a release has the loupe jar, the updater swaps every installed Loupe jar for it, so separate jars become one. Updaters from 1.0.0-alpha.2 and earlier only look for separate jars, so those players have to download it by hand once.
+
+`loupe-<version>.jar` is built last from every version's jars. `collectBundled`, which `buildAndCollect` also runs, copies the lib and slim copies of the mod jars, without the lib inside, to `build/bundle/<mod version>/<mc>/`, and `bundleJar` nests everything there in one jar at `out/loupe-<mod version>.jar`. Fabric loads nested jars only when their dependencies fit, so only the build for the running Minecraft version loads. Run `bundleJar` after `collectBundled` or `buildAndCollect` for every version you want in it; it bundles whatever is in that folder.

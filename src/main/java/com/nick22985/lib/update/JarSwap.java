@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -23,21 +25,29 @@ public final class JarSwap {
 		if (game.isPresent()) {
 			game.get().onExit().get(WAIT_MINUTES, TimeUnit.MINUTES);
 		}
-		for (int i = 1; i + 2 < args.length; i += 3) {
-			Path old = Path.of(args[i]);
-			Path staged = Path.of(args[i + 1]);
-			Path target = Path.of(args[i + 2]);
+		int i = 1;
+		while (i + 2 < args.length) {
+			Path staged = Path.of(args[i]);
+			Path target = Path.of(args[i + 1]);
+			int count = Integer.parseInt(args[i + 2]);
+			List<Path> old = new ArrayList<>();
+			for (int j = 0; j < count; j++) {
+				old.add(Path.of(args[i + 3 + j]));
+			}
+			i += 3 + count;
 			System.out.println(swap(old, staged, target) ? "Replaced " + old + " with " + target : "Could not replace " + old);
 		}
 	}
 
-	private static boolean swap(Path old, Path staged, Path target) throws InterruptedException {
+	private static boolean swap(List<Path> old, Path staged, Path target) throws InterruptedException {
 		if (Files.notExists(staged)) {
 			return Files.exists(target);
 		}
 		for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
 			try {
-				Files.deleteIfExists(old);
+				for (Path jar : old) {
+					Files.deleteIfExists(jar);
+				}
 				Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
 				return true;
 			} catch (IOException e) {

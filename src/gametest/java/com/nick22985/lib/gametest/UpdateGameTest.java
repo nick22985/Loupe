@@ -5,7 +5,6 @@ import com.nick22985.lib.config.Setting;
 import com.nick22985.lib.fabric.LibRuntime;
 import com.nick22985.lib.fabric.ui.HostScreen;
 import com.nick22985.lib.module.Kernel;
-import com.nick22985.lib.platform.ModFile;
 import com.nick22985.lib.ui.UiScreen;
 import com.nick22985.lib.ui.Widget;
 import com.nick22985.lib.ui.WidgetGroup;
@@ -182,7 +181,7 @@ public class UpdateGameTest implements FabricClientGameTest {
 	private UpdatePlan plan(String base, Path old) {
 		ReleaseAsset asset = new ReleaseAsset("nbteditor-" + VERSION + "+26.3.jar", base + "/jar", JAR.length, this.sha256(JAR));
 		Release release = new Release(VERSION, "Loupe " + VERSION, NOTES.replace("\\n", "\n"), base + "/page", true, List.of(asset));
-		UpdateFile file = new UpdateFile(new ModFile("nbteditor", "1.0.0-alpha.1+26.3", old), asset, old.resolveSibling(asset.name()));
+		UpdateFile file = new UpdateFile(List.of(old), asset, old.resolveSibling(asset.name()));
 		return new UpdatePlan(release, List.of(file), List.of("packtools"));
 	}
 

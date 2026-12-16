@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 
 /**
  * @author nick22985 Created on 12/16/26 for NBT-Editor
@@ -45,8 +46,13 @@ public final class UpdateInstaller {
 			List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
 			for (String line : lines.subList(Math.min(1, lines.size()), lines.size())) {
 				String[] parts = line.split("\t");
-				if (parts.length == 3 && Files.exists(Path.of(parts[1]))) {
-					this.pending.add(new PendingSwap(Path.of(parts[0]), Path.of(parts[1]), Path.of(parts[2])));
+				if (parts.length >= 3 && Files.exists(Path.of(parts[1]))) {
+					List<Path> old = new ArrayList<>();
+					old.add(Path.of(parts[0]));
+					for (int i = 3; i < parts.length; i++) {
+						old.add(Path.of(parts[i]));
+					}
+					this.pending.add(new PendingSwap(List.copyOf(old), Path.of(parts[1]), Path.of(parts[2])));
 				}
 			}
 			this.version = this.pending.isEmpty() || lines.isEmpty() ? null : lines.get(0).trim();
@@ -76,7 +82,7 @@ public final class UpdateInstaller {
 			} finally {
 				Files.deleteIfExists(part);
 			}
-			staged.add(new PendingSwap(file.installed().path(), out, file.target()));
+			staged.add(new PendingSwap(file.old(), out, file.target()));
 			done++;
 		}
 		progress.accept(done);
@@ -103,14 +109,16 @@ public final class UpdateInstaller {
 					Files.move(swap.staged(), parked, StandardCopyOption.REPLACE_EXISTING);
 				}
 			} catch (IOException e) {
-				this.log.warn("Could not move " + swap.staged() + " next to " + swap.old() + ": " + e.getMessage());
+				this.log.warn("Could not move " + swap.staged() + " next to " + swap.target() + ": " + e.getMessage());
 				left.add(swap);
 				continue;
 			}
 			try {
-				Files.deleteIfExists(swap.old());
+				for (Path old : swap.old()) {
+					Files.deleteIfExists(old);
+				}
 				Files.move(parked, swap.target(), StandardCopyOption.REPLACE_EXISTING);
-				this.log.info("Updated " + swap.old().getFileName() + " to " + swap.target().getFileName());
+				this.log.info("Updated " + swap.old().stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", ")) + " to " + swap.target().getFileName());
 			} catch (IOException e) {
 				left.add(new PendingSwap(swap.old(), parked, swap.target()));
 			}
@@ -171,7 +179,11 @@ public final class UpdateInstaller {
 			List<String> lines = new ArrayList<>();
 			lines.add(this.version == null ? "" : this.version);
 			for (PendingSwap swap : this.pending) {
-				lines.add(swap.old() + "\t" + swap.staged() + "\t" + swap.target());
+				StringBuilder line = new StringBuilder(swap.old().get(0) + "\t" + swap.staged() + "\t" + swap.target());
+				for (Path old : swap.old().subList(1, swap.old().size())) {
+					line.append('\t').append(old);
+				}
+				lines.add(line.toString());
 			}
 			Files.createDirectories(this.dir);
 			Files.write(file, lines, StandardCharsets.UTF_8);
@@ -193,9 +205,12 @@ public final class UpdateInstaller {
 			}
 			List<String> command = new ArrayList<>(List.of(this.javaBinary(), "-cp", classes.toString(), JarSwap.class.getName(), Long.toString(ProcessHandle.current().pid())));
 			for (PendingSwap swap : swaps) {
-				command.add(swap.old().toString());
 				command.add(swap.staged().toString());
 				command.add(swap.target().toString());
+				command.add(Integer.toString(swap.old().size()));
+				for (Path old : swap.old()) {
+					command.add(old.toString());
+				}
 			}
 			new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(this.dir.resolve(SWAP_LOG).toFile()).start();
 			this.log.info("The game still holds " + swaps.size() + " old jar(s), so a helper will swap them after it closes");

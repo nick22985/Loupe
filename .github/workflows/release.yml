@@ -60,11 +60,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
-      - run: ./gradlew :${{ matrix.version }}:buildAndCollect --stacktrace
+      - run: ./gradlew :${{ matrix.version }}:collectBundled --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.version }}
-          path: build/libs/${{ needs.version.outputs.version }}/*.jar
+          name: bundle-${{ matrix.version }}
+          path: build/bundle/${{ needs.version.outputs.version }}/${{ matrix.version }}/*.jar
           if-no-files-found: error
 
   release:
@@ -74,9 +74,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: release-*
-          path: jars
-          merge-multiple: true
+          pattern: bundle-*
+          path: build/bundle/${{ needs.version.outputs.version }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build the loupe jar
+        run: ./gradlew bundleJar --stacktrace
       - name: Extract release notes
         run: |
           version="${{ needs.version.outputs.version }}"
@@ -97,4 +105,4 @@ jobs:
           tag="${{ needs.version.outputs.tag }}"
           prerelease=""
           case "$tag" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$tag" jars/*.jar --title "Loupe ${{ needs.version.outputs.version }}" --notes-file notes.md $prerelease
+          gh release create "$tag" "out/loupe-${{ needs.version.outputs.version }}.jar" --title "Loupe ${{ needs.version.outputs.version }}" --notes-file notes.md $prerelease

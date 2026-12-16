@@ -6,6 +6,7 @@ import com.nick22985.lib.update.Release;
 import com.nick22985.lib.update.ReleaseAsset;
 import com.nick22985.lib.update.UpdateFile;
 import com.nick22985.lib.update.UpdatePlan;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import java.util.Map;
  * @author nick22985 Created on 12/16/26 for NBT-Editor
  */
 public final class ReleaseUtil {
+	public static final String BUNDLE = "loupe";
 	private static final String SHA256 = "sha256:";
 
 	private ReleaseUtil() {
@@ -66,8 +68,21 @@ public final class ReleaseUtil {
 	public static UpdatePlan plan(Release release, List<ModFile> installed) {
 		List<UpdateFile> files = new ArrayList<>();
 		List<String> missing = new ArrayList<>();
+		List<Path> bundled = new ArrayList<>();
+		ReleaseAsset bundle = release.asset(BUNDLE + "-" + release.version() + ".jar");
+		boolean bundling = bundle != null && !bundle.url().isEmpty();
+		boolean outdated = false;
 		for (ModFile mod : installed) {
-			if (mod.path() == null || !VersionUtil.newer(release.version(), mod.version())) {
+			if (mod.path() == null) {
+				continue;
+			}
+			boolean newer = VersionUtil.newer(release.version(), mod.version());
+			if (bundling) {
+				bundled.add(mod.path());
+				outdated |= newer;
+				continue;
+			}
+			if (!newer) {
 				continue;
 			}
 			String build = VersionUtil.build(mod.version());
@@ -76,7 +91,10 @@ public final class ReleaseUtil {
 				missing.add(mod.id());
 				continue;
 			}
-			files.add(new UpdateFile(mod, asset, mod.path().resolveSibling(asset.name())));
+			files.add(new UpdateFile(List.of(mod.path()), asset, mod.path().resolveSibling(asset.name())));
+		}
+		if (outdated) {
+			files.add(new UpdateFile(List.copyOf(bundled), bundle, bundled.get(0).resolveSibling(bundle.name())));
 		}
 		return new UpdatePlan(release, List.copyOf(files), List.copyOf(missing));
 	}

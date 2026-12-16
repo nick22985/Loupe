@@ -359,11 +359,34 @@ tasks {
 		}
 	}
 
+	val bundledJars = modGroups.map { group ->
+		register<Jar>("${group}BundledModJar") {
+			this.group = "build"
+			description = "Builds the $group mod jar without $modId inside, for the loupe jar"
+			archiveBaseName = group
+			archiveVersion = project.version.toString()
+			destinationDirectory = layout.buildDirectory.dir("bundled")
+			dependsOn(generateKernelResources)
+			from(sourceSets.main.get().output.classesDirs) { include("com/nick22985/$group/**") }
+			from(kernelOut.map { it.dir("mods/$group") })
+			from(rootProject.file("LICENSE")) { rename { "${it}_$group" } }
+		}
+	}
+
 	named("build") { dependsOn(groupJars) }
+
+	val collectBundled = register<Sync>("collectBundled") {
+		group = "build"
+		description = "Copies $modId and the mod jars without it to build/bundle/{mod version}/{game version}/ for the loupe jar"
+		from(loomx.modJar.flatMap { it.archiveFile })
+		from(bundledJars.map { jar -> jar.flatMap { it.archiveFile } })
+		into(rootProject.layout.buildDirectory.dir("bundle/${sc.properties["mod.version"]}/${sc.current.version}"))
+	}
 
 	register<Copy>("buildAndCollect") {
 		group = "build"
 		description = "Builds the mod jars and copies them to build/libs/{mod version}/"
+		dependsOn(collectBundled)
 		from(loomx.modJar.flatMap { it.archiveFile })
 		from(groupJars.map { jar -> jar.flatMap { it.archiveFile } })
 		into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))

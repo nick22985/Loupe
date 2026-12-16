@@ -145,6 +145,7 @@ public final class UpdateChecker {
 
 	private List<ModFile> installed() {
 		Set<String> ids = new LinkedHashSet<>();
+		ids.add(ReleaseUtil.BUNDLE);
 		ids.add(LIB);
 		for (ModuleInfo info : this.ctx.kernel().modules()) {
 			ids.add(this.ctx.kernel().namespace(info.id()));

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nick22985.lib.log.StdoutLog;
-import com.nick22985.lib.platform.ModFile;
 import com.nick22985.lib.util.HexUtil;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -56,6 +55,29 @@ class UpdateInstallerTest {
 	}
 
 	@Test
+	void replacesSeveralJarsWithOne() throws Exception {
+		Path mods = Files.createDirectories(this.temp.resolve("mods"));
+		Path lib = Files.writeString(mods.resolve("nick22985lib-1.0.0+26.3.jar"), "old lib");
+		Path editor = Files.writeString(mods.resolve("nbteditor-1.0.0+26.3.jar"), "old editor");
+		ReleaseAsset asset = new ReleaseAsset("loupe-1.1.0.jar", "https://example.com/all.jar", NEW_JAR.length, this.sha256(NEW_JAR));
+		Release release = new Release("1.1.0", "Loupe 1.1.0", "", "https://example.com", false, List.of(asset));
+		UpdatePlan plan = new UpdatePlan(release, List.of(new UpdateFile(List.of(lib, editor), asset, mods.resolve(asset.name()))), List.of());
+		Path updates = this.temp.resolve("updates");
+		new UpdateInstaller(updates, (download, out) -> Files.write(out, NEW_JAR), new StdoutLog("test")).download(plan, count -> {
+		});
+
+		UpdateInstaller reloaded = new UpdateInstaller(updates, (download, out) -> {
+		}, new StdoutLog("test"));
+		reloaded.load();
+		reloaded.apply();
+
+		assertFalse(Files.exists(lib));
+		assertFalse(Files.exists(editor));
+		assertArrayEquals(NEW_JAR, Files.readAllBytes(mods.resolve("loupe-1.1.0.jar")));
+		assertNull(reloaded.pendingVersion());
+	}
+
+	@Test
 	void rejectsBadChecksum() throws IOException {
 		Path old = Files.writeString(Files.createDirectories(this.temp.resolve("mods")).resolve("nbteditor-1.0.0+26.3.jar"), "old jar");
 		UpdateInstaller installer = new UpdateInstaller(this.temp.resolve("updates"), (asset, out) -> Files.write(out, NEW_JAR), new StdoutLog("test"));
@@ -69,7 +91,7 @@ class UpdateInstallerTest {
 	private UpdatePlan plan(Path old, String sha256) {
 		ReleaseAsset asset = new ReleaseAsset("nbteditor-1.1.0+26.3.jar", "https://example.com/n.jar", NEW_JAR.length, sha256);
 		Release release = new Release("1.1.0", "Loupe 1.1.0", "", "https://example.com", false, List.of(asset));
-		UpdateFile file = new UpdateFile(new ModFile("nbteditor", "1.0.0+26.3", old), asset, old.resolveSibling(asset.name()));
+		UpdateFile file = new UpdateFile(List.of(old), asset, old.resolveSibling(asset.name()));
 		return new UpdatePlan(release, List.of(file), List.of());
 	}
 

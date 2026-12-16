@@ -67,3 +67,56 @@ tasks.register<Exec>("checkLang") {
 	description = "Fails on unknown keys, broken placeholders or bad metadata in translations, prints each language's coverage and writes build/lang/en_us.json"
 	commandLine("python3", rootProject.file("tools/check-lang.py").absolutePath, rootProject.projectDir.absolutePath)
 }
+
+val loupeVersion = Regex("^mod\\.version\\s*=\\s*\"(.+)\"", RegexOption.MULTILINE).find(file("stonecutter.properties.toml").readText())!!.groupValues[1]
+val bundleParts = layout.buildDirectory.dir("bundle/$loupeVersion")
+val bundleManifest = layout.buildDirectory.file("generated/bundle/fabric.mod.json")
+
+val generateBundleManifest by tasks.registering {
+	val modNames = file("src/main/mods").listFiles { dir -> dir.resolve("mod.properties").exists() }.orEmpty().sortedBy { it.name }.map { dir ->
+		java.util.Properties().apply { dir.resolve("mod.properties").reader(Charsets.UTF_8).use { load(it) } }.getProperty("name", dir.name)
+	}
+	mustRunAfter(subprojects.map { "${it.path}:collectBundled" })
+	inputs.files(bundleParts.map { it.asFileTree })
+	inputs.property("version", loupeVersion)
+	inputs.property("mods", modNames)
+	outputs.file(bundleManifest)
+	doLast {
+		val jars = bundleParts.get().asFile.walk().filter { it.isFile && it.extension == "jar" }.map { it.name }.sorted().toList()
+		if (jars.isEmpty()) {
+			throw GradleException("No jars in ${bundleParts.get().asFile}. Run buildAndCollect for the versions to bundle first")
+		}
+		jars.groupBy { it }.filterValues { it.size > 1 }.keys.firstOrNull()?.let { throw GradleException("$it is in ${bundleParts.get().asFile} twice") }
+		val json = linkedMapOf<String, Any?>(
+			"schemaVersion" to 1,
+			"id" to "loupe",
+			"version" to loupeVersion,
+			"name" to "Loupe",
+			"description" to "${modNames.dropLast(1).joinToString(", ")} and ${modNames.last()} for every supported Minecraft version in one jar. Fabric loads the build that matches your game.",
+			"authors" to listOf("nick22985"),
+			"contact" to mapOf("sources" to "https://github.com/nick22985/NBT-Editor"),
+			"license" to "MIT",
+			"icon" to "assets/loupe/icon.png",
+			"environment" to "*",
+			"jars" to jars.map { mapOf("file" to "META-INF/jars/$it") },
+			"depends" to mapOf("fabricloader" to ">=0.18.0")
+		)
+		bundleManifest.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)) + "\n", Charsets.UTF_8)
+	}
+}
+
+tasks.register<Jar>("bundleJar") {
+	group = "build"
+	description = "Packs every version's jars from build/bundle/{mod version}/ into out/loupe-{mod version}.jar"
+	dependsOn(generateBundleManifest)
+	archiveFileName = "loupe-$loupeVersion.jar"
+	destinationDirectory = layout.projectDirectory.dir("out")
+	from(bundleManifest)
+	from(file("src/main/resources/assets/nick22985lib/icon.png")) { into("assets/loupe") }
+	from(file("LICENSE")) { rename { "${it}_loupe" } }
+	from(bundleParts) {
+		include("**/*.jar")
+		eachFile { relativePath = RelativePath(true, "META-INF", "jars", name) }
+		includeEmptyDirs = false
+	}
+}

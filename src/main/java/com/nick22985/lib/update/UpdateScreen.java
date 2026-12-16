@@ -14,6 +14,7 @@ import com.nick22985.lib.util.ReleaseUtil;
 import com.nick22985.lib.util.SettingControlUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author nick22985 Created on 12/16/26 for NBT-Editor
@@ -145,7 +146,8 @@ public final class UpdateScreen extends PanelScreen {
 	private void release(List<Row> rows, UpdatePlan plan, int width) {
 		rows.add(this.header(this.checker.tr("available", plan.release().name())));
 		for (UpdateFile file : plan.files()) {
-			rows.add(this.line(this.checker.tr("file", file.installed().path().getFileName().toString(), file.target().getFileName().toString()), Theme.TEXT));
+			String old = file.old().stream().map(path -> path.getFileName().toString()).collect(Collectors.joining(", "));
+			this.wrapped(rows, this.checker.tr("file", old, file.target().getFileName().toString()), width, Theme.TEXT);
 		}
 		if (!plan.missing().isEmpty()) {
 			this.wrapped(rows, this.checker.tr("missing", this.checker.gameVersion(), String.join(", ", plan.missing())), width, Theme.YELLOW);

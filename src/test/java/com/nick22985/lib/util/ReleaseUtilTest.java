@@ -1,12 +1,14 @@
 package com.nick22985.lib.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nick22985.lib.json.JsonException;
 import com.nick22985.lib.platform.ModFile;
 import com.nick22985.lib.update.Release;
+import com.nick22985.lib.update.ReleaseAsset;
 import com.nick22985.lib.update.UpdatePlan;
 import java.nio.file.Path;
 import java.util.List;
@@ -59,5 +61,46 @@ class ReleaseUtilTest {
 		assertEquals(mods.resolve("nbteditor-1.1.0+26.3.jar"), plan.files().get(0).target());
 		assertEquals(List.of("forensics"), plan.missing());
 		assertTrue(plan.installable());
+	}
+
+	@Test
+	void plansTheAllVersionsJarAndSkipsTheModsInsideIt() {
+		Path mods = Path.of("mods");
+		UpdatePlan plan = ReleaseUtil.plan(this.bundleRelease(), List.of(
+			new ModFile("loupe", "1.0.0", mods.resolve("loupe-1.0.0.jar")),
+			new ModFile("nick22985lib", "1.0.0+26.3", null),
+			new ModFile("nbteditor", "1.0.0+26.3", null)));
+		assertEquals(1, plan.files().size());
+		assertEquals(List.of(mods.resolve("loupe-1.0.0.jar")), plan.files().get(0).old());
+		assertEquals(mods.resolve("loupe-1.1.0.jar"), plan.files().get(0).target());
+		assertEquals(List.of(), plan.missing());
+	}
+
+	@Test
+	void replacesSeparateJarsWithTheAllVersionsJar() {
+		Path mods = Path.of("mods");
+		UpdatePlan plan = ReleaseUtil.plan(this.bundleRelease(), List.of(
+			new ModFile("nick22985lib", "1.0.0+26.3", mods.resolve("nick22985lib-1.0.0+26.3.jar")),
+			new ModFile("nbteditor", "1.0.0+26.3", mods.resolve("nbteditor-1.0.0+26.3.jar")),
+			new ModFile("forensics", "1.0.0+26.3", mods.resolve("forensics-1.0.0+26.3.jar")),
+			new ModFile("builder", "1.1.0+26.3", mods.resolve("builder-1.1.0+26.3.jar"))));
+		assertEquals(1, plan.files().size());
+		assertEquals(List.of(mods.resolve("nick22985lib-1.0.0+26.3.jar"), mods.resolve("nbteditor-1.0.0+26.3.jar"), mods.resolve("forensics-1.0.0+26.3.jar"), mods.resolve("builder-1.1.0+26.3.jar")), plan.files().get(0).old());
+		assertEquals(mods.resolve("loupe-1.1.0.jar"), plan.files().get(0).target());
+		assertEquals(List.of(), plan.missing());
+	}
+
+	@Test
+	void plansNothingWhenEveryJarIsCurrent() {
+		Path mods = Path.of("mods");
+		UpdatePlan plan = ReleaseUtil.plan(this.bundleRelease(), List.of(new ModFile("loupe", "1.1.0", mods.resolve("loupe-1.1.0.jar"))));
+		assertEquals(List.of(), plan.files());
+		assertFalse(plan.installable());
+	}
+
+	private Release bundleRelease() {
+		ReleaseAsset single = new ReleaseAsset("nbteditor-1.1.0+26.3.jar", "https://example.com/n.jar", 10, null);
+		ReleaseAsset bundle = new ReleaseAsset("loupe-1.1.0.jar", "https://example.com/all.jar", 50, null);
+		return new Release("1.1.0", "Loupe 1.1.0", "", "https://example.com", false, List.of(single, bundle));
 	}
 }
