@@ -1,6 +1,6 @@
 mod.id = "nick22985lib"
 mod.name = "nick22985 Lib"
-mod.version = "1.0.0-alpha.4"
+mod.version = "1.0.0-alpha.5"
 
 deps.fabric_loader = "0.20.1"
 loomx.loom_version = "1.19-SNAPSHOT"

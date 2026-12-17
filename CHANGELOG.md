@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-alpha.5
+
+- The Loupe jar is about 12 MB instead of about 60 MB. Classes and translations that several Minecraft versions have in common are stored once, in shared jars that load only on the versions they serve.
+
 ## 1.0.0-alpha.4
 
 - The update check no longer fails at startup with a ConcurrentModificationException. It read the list of mods while they were still loading.
